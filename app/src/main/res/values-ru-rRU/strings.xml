@@ -182,7 +182,7 @@
     <string name="dialog_ok">ОК</string>
     <string name="action_save">Сохранить</string>
     <string name="create_from_string_text">Введите судоку в виде строки. Пустые клетки обозначаются как . или 0</string>
-    <string name="create_from_string_hint">Судоку</string>
+    <string name="create_from_string_hint">Пазл</string>
     <string name="create_incorrect_puzzle">Неверное судоку</string>
     <string name="multiple_solution_text">У данного судоку существует несколько решений. Верное судоку всегда имеет только одно уникальное решение</string>
     <string name="no_solution_text">У данного судоку нет решений</string>
@@ -228,7 +228,7 @@
     <string name="create_folder_name">Название папки</string>
     <string name="folder_import">Импортировать</string>
     <string name="dialog_delete_folder_text">Папка с названием %1$s будет удалена</string>
-    <string name="help">Помощь</string>
+    <string name="help">Справка</string>
     <string name="folders_help">Здесь, вы можете управлять вашими папками и импортировать судоку из файла</string>
     <string name="folder_import_supported_types">Поддерживаются данные типы файлов:
 \n.sdm (или .txt с такой же структурой)
@@ -345,7 +345,6 @@
         <item quantity="many">Последние %1$d игр</item>
         <item quantity="other">Последние %1$d игр</item>
     </plurals>
-
     <string name="telegram" translatable="false">Telegram</string>
     <string name="telegram_link">Присоединяйтесь в Telegram</string>
     <string name="donation_title">Пожертвование</string>
