@@ -125,7 +125,7 @@
     <string name="win_rate_percentage">%1$d%%</string>
     <string name="tip_card_win_streak_summ">Une série de victoires est remise à zéro lorsque vous perdez (atteinte de la limite d\'erreurs), abandonnez, ou commencez une nouvelle partie sans avoir terminé la précédente, alors faites attention</string>
     <string name="tip_card_records_list_title">Liste des records</string>
-    <string name="tip_card_records_list_summ">Cette liste contient vos 5 meilleurs records, ou moins, en fonction du nombre de fois que vous avez joué. Vous pouvez supprimer des enregistrements que vous n\'aimez pas en appuyant longuement dessus</string>
+    <string name="tip_card_records_list_summ">Cette liste contient vos 5 meilleurs records. Vous pouvez supprimer des enregistrements que vous n\'aimez pas en appuyant longuement sur l\'entrée</string>
     <string name="statistics_no_records">Vous n\'avez pas encore de records</string>
     <string name="history_title">Historique</string>
     <string name="history_no_games">Vous n\'avez pas encore joué</string>
@@ -149,13 +149,13 @@
     <string name="learn_tab_app">App</string>
     <string name="learn_app_toolbar">Barre d\'outils</string>
     <string name="learn_app_toolbar_desc">Un panneau situé sous le clavier</string>
-    <string name="learn_app_toolbar_notes_menu">Vous pouvez appuyer longuement sur le bouton Notes pour ouvrir le menu des notes, où vous pouvez effectuer des opérations telles que l\'effacement ou le calcul des notes et la modification de la visibilité des notes.</string>
+    <string name="learn_app_toolbar_notes_menu">Vous pouvez appuyer sur le bouton Notes et le maintenir enfoncé pour ouvrir le menu Notes, où vous pouvez effacer ou calculer les notes et basculer leur visibilité</string>
     <string name="learn_sudoku_rules">Règles du Sudoku</string>
     <string name="sudoku_rules_mistakes">Il y a une erreur ici, pouvez-vous la repérer? Peut-être même deux</string>
     <string name="sudoku_rules_mistakes_highlight">Mettre en évidence les erreurs</string>
-    <string name="sudoku_rules_mistakes_explanation">La première erreur est deux 2 dans le sixième bloc. Vous souvenez-vous de la règle selon laquelle il ne peut pas y avoir de numéros en double dans un bloc? La deuxième erreur est le chiffre 6 en ligne 2, colonne 8 (L2C8) car il y a déjà un 6 dans cette colonne en L5C8 (Ligne 5 Colonne 8)</string>
+    <string name="sudoku_rules_mistakes_explanation">La première erreur est deux 2s dans le sixième bloc. Souvenez-vous de la règle selon laquelle il ne peut pas y avoir de numéros en double dans un bloc? La deuxième erreur est le chiffre 6 en ligne 2, colonne 8 (L2C8), car il y a déjà un 6 dans cette colonne (L5C8)</string>
     <string name="naked_pairs_title">Paires nues</string>
-    <string name="naked_pairs_explanation">Il y a deux cellules qui partagent les deux mêmes marques. Pour le moment, nous ne pouvons pas dire lequel est le 2 et lequel est le 3\nMais parce que les règles du Sudoku nous disent que chaque bloc n\'a qu\'un seul "2" et un seul "3", nous pouvons supposer que l\'un d\'eux est le 2 et l\'autre est le 3</string>
+    <string name="naked_pairs_explanation">Il y a deux cellules qui partagent les deux mêmes marques de crayons. Pour le moment, nous ne pouvons pas dire lequel est le 2 et lequel est le 3\nMais parce que les règles du Sudoku nous disent que chaque bloc n\'a qu\'un seul 2 et un seul 3, nous pouvons supposer que l\'un d\'eux est le 2 et l\'autre est le 3</string>
     <string name="naked_pairs_end">Maintenant, cela ne nous aiderait pas s\'il n\'y avait pas d\'autres marques "2" ou "3" dans ce bloc. Mais puisqu\'il y en a, on peut les supprimer! Les autres cellules du bloc ne peuvent pas être des "2" ou "3"</string>
     <string name="learn_basic_title">Basique</string>
     <string name="learn_basic_1">Choisissons le bloc numéro 7. Il y a déjà quatre cellules remplies</string>
@@ -312,4 +312,5 @@
     <string name="libraries_licenses">Licences</string>
     <string name="auto_backups_directory">Répertoire de sauvegarde</string>
     <string name="about_github_source_code">Code source sur GitHub</string>
+    <string name="type_killer_9x9">Killer 9x9</string>
 </resources>
