@@ -344,4 +344,21 @@
     <string name="app_version">版本 %1$s (%2$s)</string>
     <string name="donation_description">永无广告的免费应用。您可以通过下面支持</string>
     <string name="perf_other_summary">记住上次类型和难度，保持屏幕常亮，重置状态…</string>
+    <string name="hint_wrong_value_title">错误的数值</string>
+    <string name="hint_wron_value_detail">在格子 %2$s 里的数值 %1$s 有误</string>
+    <string name="nav_back">返回</string>
+    <string name="action_apply">应用</string>
+    <string name="label_beta">Beta</string>
+    <string name="auto_update_title">自动更新</string>
+    <string name="update_whats_new">更新内容</string>
+    <string name="action_download">下载</string>
+    <string name="update_found">有新的更新</string>
+    <string name="update_channel_stable">稳定版</string>
+    <string name="update_channel_stable_summary">获取稳定版本更新</string>
+    <string name="update_channel_beta">Beta</string>
+    <string name="update_channel_beta_summary">获取Beta版更新，优先体验新功能和问题修复</string>
+    <string name="update_channel_disable">关闭</string>
+    <string name="update_channel_disable_summary">关闭自动更新</string>
+    <string name="hint_full_house_group_detail">单元格 %1$s 是这个盒子里唯一空缺的格子，所以你可以用 %2$s 来填充</string>
+    <string name="hint_full_house_group_title">满格</string>
 </resources>
