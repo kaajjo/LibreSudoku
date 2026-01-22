@@ -373,4 +373,10 @@
     <string name="monet_neutral">Neutrale</string>
     <string name="monet_vibrant">Vibrante</string>
     <string name="action_download">Scarica</string>
+    <string name="date_last_played">Data ultima partita</string>
+    <string name="monet_monochrome">Monocromatico</string>
+    <string name="theme_cyan">Ciano</string>
+    <string name="onboard_settings_description">Personalizza l\'applicazione in base ai tuoi gusti</string>
+    <string name="telegram_link">Unisciti a noi su Telegram</string>
+    <string name="generating_number_of">Generando %1$s/%2$s</string>
 </resources>
