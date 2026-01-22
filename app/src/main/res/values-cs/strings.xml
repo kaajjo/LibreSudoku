@@ -258,7 +258,7 @@
     <string name="pref_crash_reporting">Hlášení o selhání</string>
     <string name="pref_crash_reporting_subtitle">Pomozte nám opravit chyby. Aplikace sama o sobě neodesílá žádné protokoly, budete vyzváni k odeslání hlášení o pádu e-mailem</string>
     <string name="dialog_crash_report_text">Jejda, LibreSudoku právě spadlo. Chcete poslat hlášení o pádu vývojářům?</string>
-    <string name="pref_fun_keyboard_over_num">panel funkcí nad hodnotami</string>
+    <string name="pref_fun_keyboard_over_num">Panel funkcí nad hodnotami</string>
     <string name="pref_fun_keyboard_over_num_subtitle">Umístit panel funkcí nad klávesnici hodnot</string>
     <string name="pref_date_format_custom_label">Vlastní</string>
     <string name="theme_blue">Modrý</string>
@@ -311,4 +311,19 @@
     <string name="restore_description">Obnovení zálohy z souboru</string>
     <string name="redo">Znovu</string>
     <string name="backup_option_settings">Nastavení</string>
+    <string name="color_picker_title">Vyber barvu</string>
+    <string name="theme_custom">Uživatelský</string>
+    <string name="hosted_weblate">S překladem můžete pomoci na Hosted Weblate</string>
+    <string name="about_github_source_code">Zdrojový kód na GitHubu</string>
+    <string name="libraries_licenses">Licence</string>
+    <string name="parse_color_fail">Není barva</string>
+    <string name="onboard_restore_backup">Obnov ze zálohy</string>
+    <string name="donation_title">Dárcovství</string>
+    <string name="donation_description">Tato aplikace je zdarma a navždy bez reklam. Podpořit mě můžete níže</string>
+    <string name="theme_orange">Oranžový</string>
+    <string name="theme_cyan">Šedý</string>
+    <string name="type_killer_9x9">Zabiják 9x9</string>
+    <string name="type_killer_6x6">Zabiják 6x6</string>
+    <string name="type_killer_12x12">Zabiják 12x12</string>
+    <string name="app_version">Verze %1$s (%2$s)</string>
 </resources>
