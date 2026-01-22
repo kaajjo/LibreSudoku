@@ -370,4 +370,7 @@
     <string name="perf_assistance_summary">Controllo errori, evidenzia valori uguali, usi rimanenti…</string>
     <string name="advanced_hint_summary">Un sistema di suggerimenti sperimentale</string>
     <string name="update_channel_stable">Stabile</string>
+    <string name="monet_neutral">Neutrale</string>
+    <string name="monet_vibrant">Vibrante</string>
+    <string name="action_download">Scarica</string>
 </resources>
