@@ -199,7 +199,7 @@
     <string name="saved_game_completed">Oyun tamamlandı</string>
     <string name="saved_game_difficulty">Zorluk: %1$s</string>
     <string name="learn_app_toolbar_notes_menu">Notları temizleyebileceğiniz veya hesaplayabileceğiniz ve görünürlüklerini değiştirebileceğiniz Notlar menüsünü açmak için Notlar düğmesini basılı tutabilirsiniz</string>
-    <string name="sudoku_rules_mistakes_explanation">İlk hata, altıncı kutudaki iki 2\'dir. Bir kutuda aynı değerden iki tane olamaz kuralını hatırlıyor musunuz? İkinci hata 2. satır 8. sütundaki (R2C8) 6 sayısıdır çünkü R5C8\'de o sütunda zaten 6 var</string>
+    <string name="sudoku_rules_mistakes_explanation">İlk hata, altıncı kutudaki ikinci 2\'dir. Bir kutuda aynı değerden iki tane olamaz kuralını hatırlıyor musunuz? İkinci hata 2. satır 8. sütundaki (R2C8) 6 sayısıdır çünkü R5C8\'de o sütunda zaten 6 var</string>
     <string name="multiple_solution_text">Bu bulmacanın birden fazla çözümü vardır. Doğru sudoku bulmacasının tek bir benzersiz çözümü olmalıdır</string>
     <string name="learn_hidden_pairs_2">Bu iki hücrenin yalnızca bu iki sayıyı içereceği ve diğerlerini içermeyeceği sonucuna varabilirsiniz. Böylece bu hücrelerden gereksiz işaretleri kaldırabilirsiniz. Çıplak çiftlerde olduğu gibi, bu işlem sütun ve satırlarda da aynı şekilde çalışır</string>
     <string name="last_played_section_title">Yakın zamanda oynanmış oyunlar</string>
@@ -353,7 +353,7 @@
     <string name="nav_back">Geri</string>
     <string name="action_apply">Uygula</string>
     <string name="update_channel_beta">Beta</string>
-    <string name="update_channel_disable">Devre dışı bırak</string>
+    <string name="update_channel_disable">Devre dışı</string>
     <string name="update_channel_disable_summary">Otomatik güncellemeleri devre dışı bırak</string>
     <string name="update_found_version">Güncelleme bulundu %1$s</string>
     <string name="check_for_updates_error">Güncellemeler kontrol edilemedi</string>
@@ -375,4 +375,13 @@
     <string name="check_for_update_latest_summary">Böyle devam et!</string>
     <string name="auto_updates_summary">Güncellemeleri otomatik olarak kontrol et</string>
     <string name="hint_full_house_group_detail">%1$s Hücresi bu kutudaki son boş hücre olduğundan, onu %2$s ile doldurabilrsin</string>
+    <string name="auto_update_title">Otomatik Güncelleme</string>
+    <string name="update_channel_beta_summary">Beta sürümlerini edinin, yeni özelliklere ve düzeltmelere önce erişin</string>
+    <string name="font_size_automatic">Otomatik</string>
+    <string name="update_channel_stable">Kararlı</string>
+    <string name="update_channel_stable_summary">Test edilmiş kararlı sürümleri alın</string>
+    <string name="whats_new_in_version">%1$s\'deki yenilikler</string>
+    <string name="check_for_update_error_summary">Bağlantınızı kontrol edin veya daha sonra yeniden deneyin (GitHub API kullanım sınırı aşılmış olabilir)</string>
+    <string name="new_update_found_action">Güncellemek için ayarlara gidin</string>
+    <string name="update_channel">Güncelleme kanalı</string>
 </resources>
