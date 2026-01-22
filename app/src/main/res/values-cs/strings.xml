@@ -4,7 +4,7 @@
     <string name="learn_basic_2">Nyní se podívejme na číslo 8. Číslo 8 ve 4. řádku 3. sloupce (R4C3) blokuje celý sloupec v našem rámečku. Číslo 8 tam tedy nemůže být</string>
     <string name="action_save">Uložit</string>
     <string name="tip_card_win_streak_summ">Vítězná série se vynuluje, pokud prohrajete (dosáhnete limitu chyb), vzdáte se nebo začnete novou hru, aniž byste dokončili tu předchozí, takže buďte opatrní</string>
-    <string name="tip_card_records_list_title">Seznam záznamů</string>
+    <string name="tip_card_records_list_title">Seznam rekordů</string>
     <string name="history_no_games">Ještě jste nehráli</string>
     <string name="history_item_can_continue">V této hře můžete pokračovat</string>
     <string name="saved_game_screen_title">Hra #%1$d</string>
