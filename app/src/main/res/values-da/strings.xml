@@ -157,7 +157,7 @@
     <string name="saved_game_mistakes_limit">Fejlgrænse overskredet</string>
     <string name="learn_app_toolbar_notes_menu">Du kan trykke længe på noteknappen for at åbne notemenuen, hvor du kan rydde eller beregne noter og skifte deres synlighed</string>
     <string name="sudoku_rules_mistakes">Der er en fejl her, kan du få øje på den\? Måske endda to</string>
-    <string name="sudoku_rules_mistakes_explanation">Den første fejl er to 2\'ere i det sjette felt. Huske reglen om, at der ikke må være dubletnumre i en boks? Den anden fejl er tallet 6 i række 2, kolonne 8 (R2C8), fordi der allerede er 6 i denne kolonne i R5C8</string>
+    <string name="sudoku_rules_mistakes_explanation">Den første fejl er to 2\'ere i det sjette felt. Husker du reglen om, at der ikke må være dubletnumre i en boks? Den anden fejl er tallet 6 i række 2, kolonne 8 (R2C8), fordi der allerede er et 6-tal i denne kolonne (R5C8)</string>
     <string name="learn_basic_title">Grundlæggende</string>
     <string name="learn_basic_1">Lad os vælge boks nummer 7. Der er allerede fire celler udfyldt</string>
     <string name="learn_basic_4">Og vi står tilbage med kun én celle, hvor tallet 8 kan stå</string>
@@ -349,4 +349,23 @@
     <string name="app_version">Version %1$s (%2$s)</string>
     <string name="monet_tonalspot">Tonalpunkt</string>
     <string name="type_killer_12x12">Killer 12x12</string>
+    <string name="font_size_automatic">Automatisk</string>
+    <string name="hint_wron_value_detail">Værdien %1$s i feltet %2$s er forkert</string>
+    <string name="update_found">Ny opdatering fundet</string>
+    <string name="update_channel_beta">Beta</string>
+    <string name="settings_advanced_hint_category_techniques">Teknikker</string>
+    <string name="update_channel_stable_summary">Få stabile, testede udgivelser</string>
+    <string name="update_found_version">Opdatering fundet %1$s</string>
+    <string name="hint_full_house_group_title">Fuldt hus</string>
+    <string name="nav_back">Tilbage</string>
+    <string name="action_apply">Anvend</string>
+    <string name="label_beta">Beta</string>
+    <string name="auto_update_title">Automatisk opdatering</string>
+    <string name="update_whats_new">Hvad er nyt</string>
+    <string name="update_channel_stable">Stabil</string>
+    <string name="update_channel_disable">Deaktiver</string>
+    <string name="update_channel_disable_summary">Deaktiver automatiske opdateringer</string>
+    <string name="action_retry">Prøv igen</string>
+    <string name="check_for_update_checking_summary">Dette kan tage noget tid</string>
+    <string name="hint_wrong_value_title">Forkert værdi</string>
 </resources>
