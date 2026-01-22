@@ -383,4 +383,5 @@
     <string name="export_empty_cell">空的格子</string>
     <string name="advanced_hint_no_hint">无法得到提示。也许现在对我们来说太难了</string>
     <string name="update_channel">更新通道</string>
+    <string name="advanced_hint_summary">一个实验性的提示系统</string>
 </resources>
