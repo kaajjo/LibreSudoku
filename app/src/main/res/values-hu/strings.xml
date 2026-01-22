@@ -37,7 +37,7 @@
     <string name="pref_gameplay">Játékmenet</string>
     <string name="pref_disable_hints">Tippek kikapcsolása</string>
     <string name="nav_bar_statistics">Statisztika</string>
-    <string name="dialog_new_game_text">Nem fejezted be a játékot, tényleg szeretnél egy újat elkezdeni\?</string>
+    <string name="dialog_new_game_text">Van egy befejezetlen játékod, tényleg szeretnél egy újat elkezdeni?</string>
     <string name="action_delete">Törlés</string>
     <string name="action_continue">Folytatás</string>
     <string name="difficulty_simple">Egyszerű</string>
@@ -58,7 +58,7 @@
     <string name="pref_mistakes_check">Hibaellenőrzés</string>
     <string name="pref_mistakes_check_off">Ki</string>
     <string name="pref_show_timer">Időzitő mutatása</string>
-    <string name="pref_reset_timer">Időzitő visszaállítasa játék újraindításakor</string>
+    <string name="pref_reset_timer">Az időzitő visszaállítása a játék újraindításakor</string>
     <string name="pref_mistakes_check_violations">Szabályok megsértése</string>
     <string name="pref_mistakes_check_final">Végső megoldással</string>
     <string name="pref_highlight_identical">Azonos számok kiemelése</string>
@@ -138,7 +138,7 @@
     <string name="learn_app_toolbar">Eszköztár</string>
     <string name="saved_game_give_up">Feladtad</string>
     <string name="history_no_games">Még nem játszottál</string>
-    <string name="sudoku_rules_mistakes_explanation">Az első hiba két 2-es a hatodik mezőben. Emlékszel arra a szabályra, hogy egy dobozban nem lehet dupla érték? A második hiba a 6-os szám a 2. sor 8. oszlopában (R2C8), mert ebben az oszlopban már van egy 6-os az R5C8-ban</string>
+    <string name="sudoku_rules_mistakes_explanation">Az első hiba a két 2-es a hatodik résztáblázatban. Emlékszel arra a szabályra, hogy egy résztáblázatban nem lehet dupla érték? A második hiba a 6-os szám a 2. sor 8. oszlopában (R2C8), mert ebben az oszlopban már van egy 6-os (R5C8)</string>
     <string name="learn_screen_title">Segítség</string>
     <string name="sudoku_rules_mistakes_highlight">Hibák kiemelése</string>
     <string name="saved_game_screen_title">Játék #%1$d</string>
@@ -154,4 +154,15 @@
     <string name="history_title">Előzmények</string>
     <string name="saved_game_difficulty">Nehézség: %1$s</string>
     <string name="saved_game_initial">Kezdeti</string>
+    <string name="naked_pairs_title">Látható párok</string>
+    <string name="naked_pairs_end">A helyzet az, ha nem lenne más 2-es vagy 3-as abban a résztáblázatban, nem segítene rajtunk, de mivel van, így el tudjuk őket távolítani, mivel nem lehet több 2-ből vagy 3-ból</string>
+    <string name="learn_basic_title">Alapok</string>
+    <string name="learn_basic_3">Valamint, a 8-as az R7C5 helyen szintén gátolja a sort a résztáblázatunkban</string>
+    <string name="type_killer_6x6">Killer 6x6</string>
+    <string name="type_killer_9x9">Killer 9x9</string>
+    <string name="naked_pairs_explanation">Két cella azonos értékű jegyzeteken osztozik. Jelenleg, nem tudjuk megmondani, melyik a 2-es vagy a 3-as.\nAzonban a Sudoku szabályai leszögezik, hogy minden résztáblázat csak egy 2-essel és egy 3-assal rendelkezhet, feltételezhetjük, hogy az egyikük a 2-es a másikuk pedig a 3-as.</string>
+    <string name="about_github_source_code">A forráskód a GitHubon</string>
+    <string name="learn_basic_1">Válasszuk ki a 7. résztáblázatot, amiben már 4 cella ki van töltve</string>
+    <string name="learn_basic_2">Most vessünk egy pillantást a 8-as számra. A 8-as a 4. sorban és 3. oszlopban elhelyezkedve (R4C3) gátolja az egész oszlopot a résztáblázatunkban. Tehát a 8-as számunk nem kerülhet ide</string>
+    <string name="type_killer_12x12">Killer 12x12</string>
 </resources>
