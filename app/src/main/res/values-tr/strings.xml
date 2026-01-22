@@ -186,7 +186,7 @@
     <string name="dialog_yes">Evet</string>
     <string name="action_show_notes">Notları göster</string>
     <string name="action_clear_notes">Notları temizle</string>
-    <string name="intro_rules">Oyunun amacı, tüm hücreleri 1\'den 9\'a kadar sayılarla doldurmaktır. Böylece değerler herhangi bir sütunda, satırda veya daha küçük kutuda (3x3) tekrar etmez</string>
+    <string name="intro_rules">Oyunun amacı, tüm hücreleri 1\'den 9\'a kadar sayılarla doldurmaktır, böylece değerler herhangi bir sütunda, satırda veya daha küçük kutuda (3x3) tekrar etmez</string>
     <string name="toolbar_hint_description">Seçili hücreye doğru değeri ekler. Ayarlardan devre dışı bırakılabilir</string>
     <string name="game_completed_text">Oyunu tamamladınız. Kalabilir veya ana menüye dönebilirsiniz</string>
     <string name="dialog_generating">Oluşturuluyor…</string>
@@ -374,7 +374,7 @@
     <string name="check_for_updates_checking">Güncellemeler kontrol ediliyor…</string>
     <string name="check_for_update_latest_summary">Böyle devam et!</string>
     <string name="auto_updates_summary">Güncellemeleri otomatik olarak kontrol et</string>
-    <string name="hint_full_house_group_detail">%1$s Hücresi bu kutudaki son boş hücre olduğundan, onu %2$s ile doldurabilrsin</string>
+    <string name="hint_full_house_group_detail">%1$s hücresi bu kutudaki son boş hücre olduğundan, onu %2$s ile doldurabilrsin</string>
     <string name="auto_update_title">Otomatik Güncelleme</string>
     <string name="update_channel_beta_summary">Beta sürümlerini edinin, yeni özelliklere ve düzeltmelere önce erişin</string>
     <string name="font_size_automatic">Otomatik</string>
@@ -384,4 +384,11 @@
     <string name="check_for_update_error_summary">Bağlantınızı kontrol edin veya daha sonra yeniden deneyin (GitHub API kullanım sınırı aşılmış olabilir)</string>
     <string name="new_update_found_action">Güncellemek için ayarlara gidin</string>
     <string name="update_channel">Güncelleme kanalı</string>
+    <string name="hint_full_house_group_title">Son boş hücre</string>
+    <string name="hint_naked_single_title">Açık tekli</string>
+    <string name="hint_naked_single_detail">%1$s hücresinde yalnızca bir olası değer kaldı, bu nedenle bu hücreye %2$s yerleştirebilirsiniz</string>
+    <string name="hint_hidden_single_title">Gizli tekli</string>
+    <string name="hint_hidden_single_detail">%1$s hücresi, bu grupta %2$s yerleştirilebilecek tek hücredir</string>
+    <string name="advanced_hint_in_development">Daha fazla teknik geliştirme aşamasında…</string>
+    <string name="advanced_hint_no_hint">İpucu bulunamadı. Belki de şu anda bizim için çok zordur</string>
 </resources>
