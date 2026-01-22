@@ -16,7 +16,7 @@
     <string name="difficulty_moderate">Средне</string>
     <string name="difficulty_hard">Сложно</string>
     <string name="difficulty_challenge">Экстремально</string>
-    <string name="difficulty_custom">Кастомная</string>
+    <string name="difficulty_custom">Своя</string>
     <string name="type_default_6x6">6x6</string>
     <string name="type_default_9x9">9x9</string>
     <string name="type_default_12x12">12x12</string>
@@ -28,7 +28,7 @@
     <string name="more_title">Больше</string>
     <string name="about_title">О приложении</string>
     <string name="pref_appearance">Внешний вид</string>
-    <string name="pref_dark_theme">Темная тема</string>
+    <string name="pref_dark_theme">Тёмная тема</string>
     <string name="pref_dark_theme_follow">Как в системе</string>
     <string name="pref_dark_theme_off">Отключена</string>
     <string name="pref_dark_theme_on">Включена</string>
@@ -37,7 +37,7 @@
     <string name="pref_board_font_size_medium">Средний</string>
     <string name="pref_board_font_size_large">Большой</string>
     <string name="pref_input">Метод ввода</string>
-    <string name="pref_input_cell_first">Сперва клетка</string>
+    <string name="pref_input_cell_first">Сперва ячейка</string>
     <string name="pref_input_digit_first">Сперва число</string>
     <string name="pref_delete_stats">Удалить всю статистику</string>
     <string name="pref_delete_stats_summ">Это удалит всю вашу статистику, сохраненные игры и рекорды. Это действие нельзя отменить</string>
@@ -85,7 +85,7 @@
     <string name="action_show_solution">Показать решение</string>
     <string name="onboard_title">Добро пожаловать</string>
     <string name="intro_what_is_sudoku">Классическое судоку выглядит так</string>
-    <string name="intro_rules">Цель игры - заполнить все клетки числами от 1 до 9. Так, чтобы числа не повторялись ни в какой из строк, столбцов или маленьких квадратов (3x3)</string>
+    <string name="intro_rules">Цель игры - заполнить все клетки числами от 1 до 9, так что числа не повторялись ни в какой из строк, столбцов или маленьких блоков (3x3)</string>
     <string name="onboard_recommendation_prefs">Рекомендуем посетить настройки, чтобы максимально удобно настроить игру под вас</string>
     <string name="action_start">Начать</string>
     <string name="toolbar_undo_description">Отмена действия. Что делает понятно из названия</string>
