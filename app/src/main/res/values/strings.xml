@@ -92,7 +92,7 @@
     <string name="action_show_mine_sudoku">Show mine</string>
     <string name="onboard_title">Welcome</string>
     <string name="intro_what_is_sudoku">A classic sudoku looks as follows</string>
-    <string name="intro_rules">The goal of the game is to fill all the cells with numbers from 1 to 9. So that the values do not repeat in any column, row or smaller box (3x3)</string>
+    <string name="intro_rules">The goal of the game is to fill all the cells with numbers from 1 to 9, so that the values do not repeat in any column, row or smaller box (3x3)</string>
     <string name="onboard_recommendation_prefs">We recommend that you have a look at the settings tab so that you can customize the application for your needs</string>
     <string name="action_start">Start</string>
     <string name="toolbar_undo_description">Undo. Just undo</string>

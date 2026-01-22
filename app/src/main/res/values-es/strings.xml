@@ -96,7 +96,7 @@
     <string name="learn_basic_title">Básico</string>
     <string name="dialog_ok">De acuerdo</string>
     <string name="action_save">Guardar</string>
-    <string name="intro_rules">El objetivo del juego es llenar todas las casillas con números del 1 al 9. De modo que los valores no se repitan en ninguna columna, fila o casilla más pequeña (3x3)</string>
+    <string name="intro_rules">El objetivo del juego es llenar todas las casillas con números del 1 al 9, de modo que los valores no se repitan en ninguna columna, fila o casilla más pequeña (3x3)</string>
     <string name="action_clear_notes">Borrar notas</string>
     <string name="page_previous">Anterior</string>
     <string name="page_next">Siguiente</string>
