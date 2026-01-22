@@ -115,7 +115,7 @@
     <string name="learn_sudoku_rules">数独规则</string>
     <string name="sudoku_rules_mistakes_highlight">突出错误</string>
     <string name="sudoku_rules_mistakes">这里有一个错误，你能发现它吗？甚至可能有两个</string>
-    <string name="sudoku_rules_mistakes_explanation">第一个错误是第六个盒子里的两个 2。还记得框中不能有双精度值的规则吗？第二个错误是第 2 行第 8 列 （R2C8） 中的数字 6，因为 R5C8 中的该列中已经有了一个 6</string>
+    <string name="sudoku_rules_mistakes_explanation">第一个错误是第六个盒子里的两个 2。还记得一个盒子中不能有两个相同值的规则吗？第二个错误是第 2 行第 8 列 （R2C8） 中的数字 6，因为 R5C8 中的该列中已经有了一个 6</string>
     <string name="naked_pairs_title">裸对</string>
     <string name="learn_basic_1">让我们选择7号框。已经有四个单元格被填充</string>
     <string name="learn_basic_4">我们只剩下一个单元格，可以放置数字 8</string>
