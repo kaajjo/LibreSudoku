@@ -198,4 +198,7 @@
     <string name="learn_basic_4">Csak egyetlen cellával maradtunk, ahol a 8-as szám lehet</string>
     <string name="learn_basic_5">Ugyanaz a logika érvényes a sorokra és az oszlopokra. Nézd meg az első sort. A 4-es szám az R7C3 helyen blokkolja a harmadik oszlopot a sorunkban. A 4-es szám R3C5-ben egyszerre két oszlopot blokkol (4. és 6.) mivel nem lehet több négyes ugyanabban a résztáblázatban. R6C7 blokkolja a 7-es oszlopot</string>
     <string name="can_continue_label">Lehet folytatni</string>
+    <string name="learn_basic_6">Így csak egy cella maradt, amibe a 4-es szám kerülhet. Ez a cella az R1C3-as</string>
+    <string name="learn_hidden_pairs_title">Rejtett párok</string>
+    <string name="learn_hidden_pairs_1">A rejtett párok majdnem ugyanazok, mint a láthatóak, az egyetlen különbség az, hogy el vannak rejtve a többi között. Ebben a két cellában van valami közös, ezekbe kerülhet a 6-os és a 9-es is, valamint csak is ebbe a két cellába kerülhet ez a két szám</string>
 </resources>
