@@ -5,14 +5,14 @@
     <string name="new_game">Új játék</string>
     <string name="dialog_new_game">Játék folyamatban</string>
     <string name="dialog_new_game_positive">Elkezdés</string>
-    <string name="action_cancel">Vissza</string>
+    <string name="action_cancel">Mégse</string>
     <string name="action_confirm">Igen</string>
     <string name="action_play">Játék</string>
     <string name="difficulty_unspecified">Meghatározatlan</string>
     <string name="difficulty_easy">Könnyű</string>
     <string name="difficulty_moderate">Közepes</string>
     <string name="difficulty_hard">Nehéz</string>
-    <string name="difficulty_custom">Egyedi</string>
+    <string name="difficulty_custom">Egyéni</string>
     <string name="type_default_6x6">6x6</string>
     <string name="type_default_9x9">9x9</string>
     <string name="type_unspecified">Meghatározatlan</string>
@@ -29,7 +29,7 @@
     <string name="pref_input_cell_first">Cella először</string>
     <string name="pref_delete_stats">Statisztika visszaállítása</string>
     <string name="action_deleted">Törölt</string>
-    <string name="pref_app_theme">App téma</string>
+    <string name="pref_app_theme">Alkalmazástéma</string>
     <string name="theme_dynamic">Dinamikus</string>
     <string name="theme_green">Zöld</string>
     <string name="theme_yellow">Sárga</string>
