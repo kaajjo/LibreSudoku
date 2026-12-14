@@ -10,7 +10,7 @@ import kotlin.random.Random
  * @param puzzle Row-major givens, with zero for empty cells.
  * @param solution Complete row-major solution matching the givens.
  * @param uniquenessChecks Number of completed clue-removal checks.
- * @param searchNodes Total DLX nodes visited during the initial solve and removal checks.
+ * @param searchNodes Search nodes for the full solution and this pass of removal checks
  */
 class GeneratedPuzzle internal constructor(puzzle: IntArray, solution: IntArray, val uniquenessChecks: Int, val searchNodes: Long) {
     private val puzzleData=puzzle.copyOf(); private val solutionData=solution.copyOf()
@@ -69,6 +69,7 @@ object ClassicPuzzleGenerator {
         val solution=engine.solvedBoard; val board=solution.copyOf()
         var nodes=engine.searchNodes; var checks=0
         if (target==0) return GeneratedPuzzle(board,solution,checks,nodes)
+        val forced = if (alternativeCheck) ForcedClueCheck(topology, solution) else null
         val canRemove=BooleanArray(cells) { true }
         val filledPeers=IntArray(cells) { topology.peers[it].size }
         val indices=IntArray(k); val weights=IntArray(k); val order=IntArray(cells) { it }
@@ -99,11 +100,21 @@ object ClassicPuzzleGenerator {
                 val value=board[cell]; board[cell]=0
                 var accept=false
                 try {
-                    accept=if (alternativeCheck) !engine.hasAlternativeAfterRemoval(board,cell,value,checkpoint,maxSearchNodesPerCheck)
-                    else when (val count=engine.solve(board,2,checkpoint,maxSearchNodesPerCheck,false)) {
-                        1 -> true; 2 -> false; else -> error("Lost the known solution; count=$count")
+                    if (forced != null && forced.isForced(board, cell, checkpoint)) {
+                        accept = true
+                    } else {
+                        accept = if (alternativeCheck) {
+                            !engine.hasAlternativeAfterRemoval(board, cell, value, checkpoint, maxSearchNodesPerCheck)
+                        } else {
+                            when (val count = engine.solve(board, 2, checkpoint, maxSearchNodesPerCheck, false)) {
+                                1 -> true
+                                2 -> false
+                                else -> error("Lost the known solution; count=$count")
+                            }
+                        }
+                        nodes += engine.searchNodes
                     }
-                    checks++;nodes+=engine.searchNodes
+                    checks++
                 } finally {
                     if (!accept) board[cell]=value
                 }

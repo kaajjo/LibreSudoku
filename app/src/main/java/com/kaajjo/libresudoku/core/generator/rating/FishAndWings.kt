@@ -51,36 +51,82 @@ internal object FishTechniques {
      * @param s Current candidate state and evaluation control; detection does not apply the returned move.
      */
     fun finnedXWing(s: LogicalState): LogicalStep? {
-        val n = s.n; val t = s.topology
-        for (orientation in 0..1) for (digit in 1..n) {
+        val n = s.n
+        val t = s.topology
+        for (orientation in 0..1) {
+            val rows = orientation == 0
+            val baseSpan = if (rows) t.geometry.boxHeight else t.geometry.boxWidth
+            val coverSpan = if (rows) t.geometry.boxWidth else t.geometry.boxHeight
             val pos = IntArray(n)
-            for (b in 0 until n) for (c in 0 until n) {
-                val cell = if (orientation == 0) b*n+c else c*n+b
-                if (s.has(cell,digit)) pos[b] = pos[b] or (1 shl c)
-            }
-            for (b1 in 0 until n) for (b2 in b1+1 until n) {
-                val common = (0 until n).filter { pos[b1] and pos[b2] and (1 shl it) != 0 }.toIntArray()
-                var result: LogicalStep? = null
-                combinations(common.size, 2, s.control) { combo ->
-                    val coverMask = (1 shl common[combo[0]]) or (1 shl common[combo[1]])
-                    val fins = ArrayList<Int>(); val support = ArrayList<Int>()
-                    for (b in intArrayOf(b1,b2)) for (c in 0 until n) if (pos[b] and (1 shl c) != 0) {
-                        val cell = if (orientation == 0) b*n+c else c*n+b
-                        support += cell
-                        if (coverMask and (1 shl c) == 0) fins += cell
-                    }
-                    if (fins.isEmpty() || fins.any { t.box[it] != t.box[fins[0]] }) return@combinations false
-                    val changes = ArrayList<Candidate>()
-                    for (b in 0 until n) if (b != b1 && b != b2) for (j in combo) {
-                        val c = common[j]; val cell = if (orientation == 0) b*n+c else c*n+b
-                        if (s.has(cell,digit) && fins.all { t.sees(cell,it) }) changes += Candidate(cell,digit)
-                    }
-                    result = s.eliminate(Technique.FINNED_X_WING, changes, support, listOf(digit),
-                        listOf(orientation*n+b1, orientation*n+b2, (1-orientation)*n+common[combo[0]],
-                            (1-orientation)*n+common[combo[1]], 2*n+t.box[fins[0]]))
-                    result != null
+            fun cell(b: Int, c: Int) = if (rows) b * n + c else c * n + b
+
+            for (digit in 1..n) {
+                for (b in 0 until n) {
+                    var mask = 0
+                    for (c in 0 until n) if (s.has(cell(b, c), digit)) mask = mask or (1 shl c)
+                    pos[b] = mask
                 }
-                if (result != null) return result
+                for (b1 in 0 until n) for (b2 in b1 + 1 until n) {
+                    val common = pos[b1] and pos[b2]
+                    val count = population(common)
+                    if (count < 2) continue
+                    val all = pos[b1] or pos[b2]
+                    // The target shares a box with every fin and lies on one of two covers
+                    // Thus at most one occupied cover coordinate lies outside that box
+                    val bothHaveFins = population(pos[b1]) > 2 && population(pos[b2]) > 2
+                    if (population(all) !in 3..(coverSpan + 1) ||
+                        (bothHaveFins && b1 / baseSpan != b2 / baseSpan)) {
+                        // Charge skipped pairs too, preserving budgets and checkpoint boundaries
+                        repeat(count * (count - 1) / 2) { s.control.tick() }
+                        continue
+                    }
+
+                    // Iterate cover pairs in the same lexicographic order as combinations()
+                    var first = common
+                    while (first != 0) {
+                        val c1 = Integer.numberOfTrailingZeros(first)
+                        first = first and (first - 1)
+                        var second = first
+                        while (second != 0) {
+                            s.control.tick()
+                            val c2 = Integer.numberOfTrailingZeros(second)
+                            second = second and (second - 1)
+                            val covers = (1 shl c1) or (1 shl c2)
+                            val fins = all and covers.inv()
+                            val start = Integer.numberOfTrailingZeros(fins) / coverSpan * coverSpan
+                            val boxMask = ((1 shl coverSpan) - 1) shl start
+                            if ((fins and boxMask.inv()) != 0 || (covers and boxMask) == 0) continue
+
+                            // A target outside both bases cannot share a line with a fin:
+                            // only their common box can make the elimination valid
+                            val base = if ((pos[b1] and fins) != 0) b1 else b2
+                            val baseStart = base / baseSpan * baseSpan
+                            val changes = ArrayList<Candidate>()
+                            for (b in baseStart until baseStart + baseSpan) {
+                                if (b == b1 || b == b2) continue
+                                var targets = pos[b] and covers and boxMask
+                                while (targets != 0) {
+                                    val c = Integer.numberOfTrailingZeros(targets)
+                                    changes += Candidate(cell(b, c), digit)
+                                    targets = targets and (targets - 1)
+                                }
+                            }
+                            if (changes.isEmpty()) continue
+                            val support = ArrayList<Int>()
+                            for (b in intArrayOf(b1, b2)) for (c in 0 until n) {
+                                if ((pos[b] and (1 shl c)) != 0) support += cell(b, c)
+                            }
+                            val box = t.box[changes.first().cell]
+                            return s.eliminate(
+                                Technique.FINNED_X_WING, changes, support, listOf(digit),
+                                listOf(
+                                    orientation * n + b1, orientation * n + b2,
+                                    (1 - orientation) * n + c1, (1 - orientation) * n + c2, 2 * n + box
+                                )
+                            )
+                        }
+                    }
+                }
             }
         }
         return null

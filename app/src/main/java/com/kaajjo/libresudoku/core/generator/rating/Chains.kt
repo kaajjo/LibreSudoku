@@ -9,6 +9,19 @@ internal object ChainTechniques {
     private enum class Mode { X, XY, AIC }
 
     /**
+     * Scratch space owned by one pass. Only entries stamped for this BFS are read
+     */
+    class Buffers(n: Int) {
+        private val literals = 2 * n * n * n
+        val stamp = IntArray(literals)
+        val parent = IntArray(literals)
+        val parentUnit = IntArray(literals)
+        val depth = IntArray(literals)
+        val queue = IntArray(literals)
+        val positionMasks = Array(3 * n) { IntArray(n) }
+    }
+
+    /**
      * Searches a bounded static implication graph for a chain deduction.
      *
      * @param s Current candidate state and evaluation control; the returned move is not applied.
@@ -17,17 +30,24 @@ internal object ChainTechniques {
     fun find(s: LogicalState, technique: Technique): LogicalStep? {
         val mode = when (technique) { Technique.X_CHAIN -> Mode.X; Technique.XY_CHAIN -> Mode.XY; else -> Mode.AIC }
         val t = s.topology; val n = s.n
-        val candidates = t.cells*n; val literals = candidates*2
-        val positionMasks = Array(3*n) { IntArray(n) }
-        for (u in t.units.indices) for (p in 0 until n) {
-            var m = s.masks[t.units[u][p]]
-            while (m != 0) {
-                val v = firstValue(m)-1; m = m and (m-1)
-                positionMasks[u][v] = positionMasks[u][v] or (1 shl p)
+        val buffers = s.chainBuffers()
+        val positionMasks = buffers.positionMasks
+        if (mode != Mode.XY) {
+            for (row in positionMasks) row.fill(0)
+            for (u in t.units.indices) for (p in 0 until n) {
+                var m = s.masks[t.units[u][p]]
+                while (m != 0) {
+                    val v = firstValue(m)-1; m = m and (m-1)
+                    positionMasks[u][v] = positionMasks[u][v] or (1 shl p)
+                }
             }
         }
-        val stamp = IntArray(literals); val parent = IntArray(literals); val parentUnit = IntArray(literals)
-        val depth = IntArray(literals); val queue = IntArray(literals)
+        val stamp = buffers.stamp
+        stamp.fill(0)
+        val parent = buffers.parent
+        val parentUnit = buffers.parentUnit
+        val depth = buffers.depth
+        val queue = buffers.queue
         var iteration = 0
         fun cand(id: Int) = Candidate(id/n,id%n+1)
         fun path(end: Int): List<InferenceLink> {
@@ -96,8 +116,13 @@ internal object ChainTechniques {
                             }
                         }
                     } else {
-                        if (mode == Mode.AIC) for (other in values(s.masks[c] and bit(v).inv())) {
-                            enqueue(lit,(c*n+other-1)*2,-1)
+                        if (mode == Mode.AIC) {
+                            var others = s.masks[c] and bit(v).inv()
+                            while (others != 0) {
+                                val other = firstValue(others)
+                                enqueue(lit, (c*n+other-1)*2, -1)
+                                others = others and (others - 1)
+                            }
                         }
                         for (p in t.peers[c]) if (s.has(p,v) && (mode != Mode.XY || population(s.masks[p]) == 2)) {
                             enqueue(lit,(p*n+v-1)*2,t.sharedUnit(c,p))

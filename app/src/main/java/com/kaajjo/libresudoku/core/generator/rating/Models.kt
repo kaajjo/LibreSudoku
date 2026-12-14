@@ -216,7 +216,17 @@ internal class Topology(val geometry: SudokuGeometry) {
         u < 2 * n -> IntArray(n) { it * n + u - n }
         else -> (0 until cells).filter { box[it] == u - 2 * n }.toIntArray()
     } }
+    // Hidden singles and locked candidates search boxes, then rows, then columns
+    val boxesFirst = IntArray(3 * n) { (it + 2 * n) % (3 * n) }
     val cellUnits = Array(cells) { intArrayOf(row[it], n + col[it], 2 * n + box[it]) }
+    // Bit p is set in overlap[u][v] if units[u][p] also belongs to v
+    val overlap = Array(units.size) { u ->
+        val mask = IntArray(units.size)
+        for (p in units[u].indices) for (v in cellUnits[units[u][p]]) {
+            mask[v] = mask[v] or (1 shl p)
+        }
+        mask
+    }
     fun sees(a: Int, b: Int): Boolean = a != b && (row[a] == row[b] || col[a] == col[b] || box[a] == box[b])
     val peers = Array(cells) { a -> (0 until cells).filter { sees(a, it) }.toIntArray() }
     fun sharedUnit(a: Int, b: Int): Int = when {

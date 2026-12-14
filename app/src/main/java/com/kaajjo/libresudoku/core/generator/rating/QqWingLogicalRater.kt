@@ -82,7 +82,9 @@ class QqWingLogicalRater(private val limits: EvaluationLimits = EvaluationLimits
         s: LogicalState, tier: LogicTier, captureSteps: Boolean,
         observer: ((LogicTier,LogicalStep,IntArray,IntArray) -> Unit)?=null
     ): LogicReport {
-        val counts=IntArray(Technique.values().size); val steps=ArrayList<LogicalStep>()
+        val counts = IntArray(Technique.entries.size)
+        val steps = ArrayList<LogicalStep>()
+        val compact = !captureSteps && observer == null
         var effortScore=0
         var techniqueFloor: LogicTier?=null
         fun report(status: LogicStatus)=LogicReport(
@@ -93,12 +95,18 @@ class QqWingLogicalRater(private val limits: EvaluationLimits = EvaluationLimits
             s.control.check()
             if (s.contradiction()) return report(LogicStatus.CONTRADICTION)
             if (s.board.all { it!=0 }) return report(LogicStatus.SOLVED)
-            val step=nextStep(s,tier) ?: return report(LogicStatus.STALLED)
-            s.apply(step); counts[step.technique.ordinal]++
-            effortScore+=RatingPolicy.weight(step.technique)
-            techniqueFloor=RatingPolicy.stronger(techniqueFloor,step.technique.tier)
-            if (captureSteps) steps+=step
-            observer?.invoke(tier,step,s.board.copyOf(),s.masks.copyOf())
+            val single = if (compact) BasicTechniques.applySingle(s, tier != LogicTier.NAKED_SINGLES) else null
+            val technique = single ?: run {
+                val step = (if (compact) afterSingles(s, tier) else nextStep(s, tier))
+                    ?: return report(LogicStatus.STALLED)
+                s.apply(step)
+                if (captureSteps) steps += step
+                observer?.invoke(tier, step, s.board.copyOf(), s.masks.copyOf())
+                step.technique
+            }
+            counts[technique.ordinal]++
+            effortScore += RatingPolicy.weight(technique)
+            techniqueFloor = RatingPolicy.stronger(techniqueFloor, technique.tier)
         }
     }
 
@@ -111,6 +119,10 @@ class QqWingLogicalRater(private val limits: EvaluationLimits = EvaluationLimits
      */
     internal fun nextStep(s: LogicalState,tier: LogicTier): LogicalStep? {
         BasicTechniques.singles(s,tier!=LogicTier.NAKED_SINGLES)?.let { return it }
+        return afterSingles(s, tier)
+    }
+
+    private fun afterSingles(s: LogicalState, tier: LogicTier): LogicalStep? {
         if (tier==LogicTier.NAKED_SINGLES || tier==LogicTier.SINGLES) return null
         // Retain the old internal passes for replay/debug callers, but do not rate with them.
         if (tier!=LogicTier.PAIRS) BasicTechniques.locked(s)?.let { return it }

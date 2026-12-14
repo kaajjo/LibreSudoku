@@ -24,7 +24,8 @@ internal object AlsTechniques {
                     var union = 0
                     for (i in indices) union = union or s.masks[pool[i]]
                     if (population(union) == k + 1) {
-                        val cells = indices.map { pool[it] }.sorted().toIntArray()
+                        // Topology units and combination indices are both in ascending order
+                        val cells = IntArray(k) { pool[indices[it]] }
                         var key = k.toLong()
                         for (c in cells) key = (key shl 10) or (c + 1).toLong()
                         if (seen.add(key)) sets += Als(cells, union, u)
@@ -40,25 +41,32 @@ internal object AlsTechniques {
             val b = sets[j];
             val common = a.symbols and b.symbols
             if (population(common) < 2 || a.cells.any { it in b.cells }) continue
-            for (x in values(common)) {
-                val ax = a.cells.filter { s.has(it, x) };
-                val bx = b.cells.filter { s.has(it, x) }
-                if (!ax.all { ac -> bx.all { bc -> t.sees(ac, bc) } }) continue
-                for (z in values(common and bit(x).inv())) {
-                    val az = a.cells.filter { s.has(it, z) };
-                    val bz = b.cells.filter { s.has(it, z) }
-                    val support = a.cells + b.cells
-                    val changes = s.commonEliminations(z, (az + bz).toIntArray(), support)
+            var restricted = common
+            while (restricted != 0) {
+                val x = firstValue(restricted)
+                restricted = restricted and (restricted - 1)
+                val restrictedToPeers = a.cells.all { ac ->
+                    !s.has(ac, x) || b.cells.all { bc -> !s.has(bc, x) || t.sees(ac, bc) }
+                }
+                if (!restrictedToPeers) continue
+                val support = a.cells + b.cells
+                var others = common and bit(x).inv()
+                while (others != 0) {
+                    val z = firstValue(others)
+                    others = others and (others - 1)
+                    val witnesses = support.filter { s.has(it, z) }.toIntArray()
+                    val changes = s.commonEliminations(z, witnesses, support)
+                    if (changes.isEmpty()) continue
                     // If z were excluded from both ALS, both would become locked and require x.
                     // The RCC prevents both x occurrences being true, so z occurs in at least one ALS.
-                    s.eliminate(
+                    return s.eliminate(
                         Technique.ALS_XZ,
                         changes,
                         support.toList(),
                         listOf(x, z),
                         listOf(a.unit, b.unit),
                         split = a.cells.size
-                    )?.let { return it }
+                    )
                 }
             }
         }

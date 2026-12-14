@@ -2,9 +2,46 @@ package com.kaajjo.libresudoku.core.generator.dlx
 
 import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
 import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.core.qqwing.RemovalOrder
+import com.kaajjo.libresudoku.core.qqwing.RemovalPlan
 import kotlin.random.Random
 
 object DlxGenerator {
+    /**
+     * The controller counts each call to [next] as one generation attempt
+     */
+    internal class Search(
+        private val type: GameType,
+        private val plan: RemovalPlan,
+        private val topK: Int,
+        private val random: Random,
+        private val nodeLimit: Long,
+        private val checkpoint: () -> Unit
+    ) {
+        private var passes: ShuffledClueRemoval? = null
+
+        private fun target(): Int {
+            val range = plan.range
+            return if (range.first == range.last) range.first else random.nextInt(range.first, range.last + 1)
+        }
+
+        fun next(skipSingles: Boolean): GeneratedPuzzle? {
+            if (plan.order == RemovalOrder.TOP_K) {
+                return generateWithSolution(type, target(), random, topK, nodeLimit, checkpoint)
+            }
+            // Choose a target once per full solution, even for a variable range
+            val current = passes ?: ShuffledClueRemoval(ClassicGameTypes.geometryOf(type),
+                target(), plan.order, random, nodeLimit, checkpoint)
+            val candidate = current.next(skipSingles)
+            passes = current.takeIf { it.hasNext }
+            return candidate
+        }
+
+        fun discardSolution() {
+            passes = null
+        }
+    }
+
     /**
      * Generates a unique classical puzzle.
      *

@@ -87,25 +87,34 @@ internal object SingleDigitPatterns {
      */
     fun coloring(s: LogicalState, wrapOnly: Boolean? = null): LogicalStep? {
         val t = s.topology
+        // Each cell has at most three conjugate neighbors, one per unit. Visit
+        // those units in row/column/box order to preserve the BFS witness
+        val left = IntArray(t.units.size)
+        val right = IntArray(t.units.size)
+        val color = IntArray(t.cells)
+        val queue = IntArray(t.cells)
+        val visited = BooleanArray(t.cells)
         for (digit in 1..s.n) {
             s.control.check()
-            val adjacency = Array(t.cells) { ArrayList<Pair<Int,Int>>(3) }
+            left.fill(-1)
             for (u in t.units.indices) {
-                val pair = s.positions(u,digit)
-                if (pair.size == 2) {
-                    adjacency[pair[0]].add(pair[1] to u); adjacency[pair[1]].add(pair[0] to u)
-                }
+                val mask = s.positionMask(u, digit)
+                if (population(mask) != 2) continue
+                left[u] = t.units[u][Integer.numberOfTrailingZeros(mask)]
+                right[u] = t.units[u][Integer.numberOfTrailingZeros(mask and (mask - 1))]
             }
-            val visited = BooleanArray(t.cells)
+            visited.fill(false)
             for (start in s.board.indices) {
-                if (visited[start] || adjacency[start].isEmpty()) continue
-                val color = IntArray(t.cells) { -1 }; val queue = IntArray(t.cells)
+                if (visited[start] || !s.has(start, digit) || t.cellUnits[start].none { left[it] >= 0 }) continue
+                color.fill(-1)
                 var head = 0; var tail = 1; queue[0] = start; color[start]=0; visited[start]=true
                 val links = ArrayList<InferenceLink>(); var bipartite = true
                 while (head < tail) {
                     s.control.tick()
                     val c = queue[head++]
-                    for ((other,u) in adjacency[c]) {
+                    for (u in t.cellUnits[c]) {
+                        if (left[u] < 0) continue
+                        val other = if (c == left[u]) right[u] else left[u]
                         if (color[other] == -1) {
                             color[other] = color[c] xor 1; visited[other]=true; queue[tail++]=other
                             links += InferenceLink(Candidate(c,digit),Candidate(other,digit),LinkKind.STRONG,u)
@@ -131,6 +140,7 @@ internal object SingleDigitPatterns {
                         for (p in members) if (t.sees(c,p)) { if (color[p] == 0) sees0=true else sees1=true }
                         if (sees0 && sees1) changes += Candidate(c,digit)
                     }
+                    if (changes.isEmpty()) continue
                     s.eliminate(Technique.COLOR_TRAP,changes,members.toList(),listOf(digit),links=links,
                         colors=members.map { ColoredCandidate(Candidate(it,digit),color[it]) })?.let { return it }
                 }

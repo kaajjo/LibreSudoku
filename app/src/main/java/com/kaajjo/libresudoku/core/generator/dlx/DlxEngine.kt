@@ -237,7 +237,10 @@ internal class DlxEngine(
         checkpoint: () -> Unit = {},
         maxSearchNodes: Long = 2_000_000L,
         saveFirstSolution: Boolean = true
-    ): Int = execute(initialBoard, maxSolutions, -1, checkpoint, maxSearchNodes, saveFirstSolution)
+    ): Int {
+        resetForRequest()
+        return execute(initialBoard, maxSolutions, -1, checkpoint, maxSearchNodes, saveFirstSolution)
+    }
 
     /**
      * PRECONDITION: restoring removedValue at removedCell makes the board uniquely solvable.
@@ -255,6 +258,7 @@ internal class DlxEngine(
         board: IntArray, removedCell: Int, removedValue: Int,
         checkpoint: () -> Unit = {}, maxSearchNodes: Long = 2_000_000L
     ): Boolean {
+        resetForRequest()
         require(board.size == boardSize * boardSize)
         require(removedCell in board.indices && board[removedCell] == 0)
         require(removedValue in 1..boardSize)
@@ -269,6 +273,16 @@ internal class DlxEngine(
     private var captureSolution = true
     private var busy = false
 
+    // Reject reentry before touching the in-flight search. Even a failed
+    // argument check must not expose the previous request's answer
+    private fun resetForRequest() {
+        check(!busy) { "DLX is not concurrent or reentrant; own one instance per request" }
+        solutionCount = 0
+        limitReached = false
+        searchNodes = 0L
+        solvedBoardBuffer.fill(0)
+    }
+
     private fun execute(
         initialBoard: IntArray, maxSolutions: Int, excludedRowId: Int,
         checkpoint: () -> Unit, maxSearchNodes: Long, saveFirstSolution: Boolean
@@ -276,10 +290,7 @@ internal class DlxEngine(
         require(maxSolutions >= 1)
         require(maxSearchNodes > 0L)
         require(initialBoard.size == boardSize * boardSize)
-        check(!busy) { "DLX is not concurrent or reentrant; own one instance per request" }
         busy = true
-        solutionCount = 0; limitReached = false; searchNodes = 0L
-        solvedBoardBuffer.fill(0)
         checkpointAction = checkpoint; searchNodeLimit = maxSearchNodes; captureSolution = saveFirstSolution
         var depth = 0
         var excluded = -1

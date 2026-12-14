@@ -3,7 +3,12 @@ package com.kaajjo.libresudoku.core.qqwing
 import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
 import com.kaajjo.libresudoku.core.generator.dlx.DlxGenerator
 import com.kaajjo.libresudoku.core.generator.dlx.DlxSearchBudgetExceeded
-import com.kaajjo.libresudoku.core.generator.rating.*
+import com.kaajjo.libresudoku.core.generator.rating.ClassicDifficultyAdapter
+import com.kaajjo.libresudoku.core.generator.rating.EvaluationBudgetExceeded
+import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
+import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
+import com.kaajjo.libresudoku.core.generator.rating.RatingPolicy
+import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.qqwing.models.QQWingResult
 import com.kaajjo.libresudoku.core.qqwing.models.RatingMetadata
 import com.kaajjo.libresudoku.core.qqwing.models.SolveResult
@@ -26,7 +31,7 @@ class GenerationTimeBudgetExceeded: RuntimeException("Generation elapsed-time bu
  * @param maxGenerationAttempts Optional positive attempt cap overriding the size/difficulty profile.
  * @param exposeSimple Whether naked-single-only puzzles may use the separate Simple category.
  * @param evaluationLimits Per-candidate logical evaluation limits; an exhausted candidate is discarded.
- * @param maxSearchNodesPerCheck Positive node budget for each DLX search or uniqueness check.
+ * @param maxSearchNodesPerCheck Positive node budget for each full solve or uniqueness check
  * @param maxGenerationMillis Positive elapsed-time budget in milliseconds for one generation call.
  * @param profileFor Supplies clue-removal ranges and attempt limits for a supported classical type.
  */
@@ -54,7 +59,12 @@ class QQWingControllerV2(
      * @throws NoRatedPuzzleException if this call exhausts its time or attempt budget.
      * @throws IllegalArgumentException if the type or difficulty is unsupported.
      */
-    suspend fun generate(type: GameType,targetDifficulty: GameDifficulty): QQWingResult {
+    suspend fun generate(type: GameType,targetDifficulty: GameDifficulty): QQWingResult =
+        generateBase(type, targetDifficulty, killerBase = false)
+
+    internal suspend fun generateBase(
+        type: GameType, targetDifficulty: GameDifficulty, killerBase: Boolean
+    ): QQWingResult {
         require(ClassicGameTypes.isSupported(type)) { "Concrete classical type required" }
         require(targetDifficulty in listOf(GameDifficulty.Unspecified,GameDifficulty.Easy,GameDifficulty.Moderate,
             GameDifficulty.Hard,GameDifficulty.Challenge) || exposeSimple && targetDifficulty==GameDifficulty.Simple)
@@ -68,18 +78,34 @@ class QQWingControllerV2(
                 if (System.nanoTime()-started >= allowedNanos) throw GenerationTimeBudgetExceeded()
             }
             val rng=Random(requestSeed); val profile=profileFor(type)
-            val range=profile.range(targetDifficulty)
+            val plan = profile.plan(targetDifficulty, killerBase)
+            val range = plan.range
             val attemptLimit=maxGenerationAttempts ?: profile.attemptLimit(targetDifficulty)
             require(range.first>=1 && range.last<=type.size*type.size) { "Generation profile must request 1..boardSize holes for $type" }
+            // Only these classic profiles rule out singles. At most 57 hidden singles
+            // on 9x9 cost 798 points, below the first score promotion
+            val skipSingles = when (type) {
+                GameType.Default6x6 -> targetDifficulty == GameDifficulty.Challenge
+                GameType.Default9x9 -> targetDifficulty in listOf(GameDifficulty.Moderate,
+                    GameDifficulty.Hard, GameDifficulty.Challenge) &&
+                    range.last * RatingPolicy.weight(Technique.HIDDEN_SINGLE_ROW) <= RatingPolicy.EASY_MAX_SCORE
+                else -> false
+            }
+            val search = DlxGenerator.Search(type, plan, profile.topK, rng, maxSearchNodesPerCheck, checkpoint)
+
             var attempted=0; var budgeted=0; var beyond=0; var mismatched=0
             try {
                 repeat(attemptLimit) {
                     checkpoint(); attempted++
-                    val target=if (range.first==range.last) range.first else rng.nextInt(range.first,range.last+1)
                     try {
-                        val generated=DlxGenerator.generateWithSolution(type,target,rng,profile.topK,maxSearchNodesPerCheck,checkpoint)
+                        val generated = search.next(skipSingles)
+                        if (generated == null) {
+                            mismatched++
+                            return@repeat
+                        }
                         val board=generated.puzzle
                         val assessment=evaluator.evaluateKnownUnique(type,board,checkpoint)
+                        checkpoint()
                         when (val rating=assessment.rating) {
                             is LogicalRating.BeyondSupported -> beyond++
                             is LogicalRating.Rated -> {
@@ -95,8 +121,10 @@ class QQWingControllerV2(
                             is LogicalRating.Contradiction, is LogicalRating.InvalidInput -> error("DLX/rater invariant violation: $rating")
                         }
                     } catch (_: EvaluationBudgetExceeded) {
+                        search.discardSolution()
                         budgeted++ // discard this attempt; it is NOT a rated challenge
                     } catch (_: DlxSearchBudgetExceeded) {
+                        search.discardSolution()
                         budgeted++ // discard whole trajectory, never cache this clue as impossible
                     }
                 }
