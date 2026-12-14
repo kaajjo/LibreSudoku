@@ -32,6 +32,8 @@ coroutinesTest = "1.9.0"
 androidxTestCore = "1.6.1"
 foundationAndroid = "1.7.5"
 graphicsShape = "1.0.1"
+qrcodegen = "1.8.0"
+zxing = "3.5.3"
 
 [libraries]
 # Android App
@@ -62,6 +64,7 @@ accompanist-pager-indicators = { group = "com.google.accompanist", name = "accom
 accompanist-systemuicontroller = { group = "com.google.accompanist", name = "accompanist-systemuicontroller", version.ref = "accompanist-systemuicontroller" }
 
 # Tests
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -93,6 +96,7 @@ workRuntimeKtx = { group = "androidx.work", name = "work-runtime-ktx", version.r
 serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization-json" }
 
 # Other
+qrcodegen = { module = "io.nayuki:qrcodegen", version.ref = "qrcodegen" }
 aboutLibraries = { group = "com.mikepenz", name = "aboutlibraries-compose", version.ref = "aboutLibraries" }
 materialKolor = { group = "com.materialkolor", name = "material-kolor", version.ref = "materialKolor" }
 

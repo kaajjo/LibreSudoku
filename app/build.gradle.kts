@@ -84,6 +84,7 @@ dependencies {
     debugImplementation(libs.ui.tooling)
     debugImplementation(libs.ui.test.manifest)
     testImplementation(libs.junit)
+    testImplementation(libs.zxing.core)
     testImplementation(libs.kxml2)
     testImplementation(libs.robolectric)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -93,6 +94,7 @@ dependencies {
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation("androidx.test:runner:1.6.2")
     implementation(libs.graphics.shape)
+    implementation(libs.qrcodegen)
 
     implementation(libs.accompanist.systemuicontroller)
     implementation(libs.accompanist.pager.indicators)

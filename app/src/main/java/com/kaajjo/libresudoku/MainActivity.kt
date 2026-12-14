@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.util.Consumer
 import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -34,11 +36,13 @@ import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import com.kaajjo.libresudoku.destinations.HomeScreenDestination
 import com.kaajjo.libresudoku.destinations.ImportFromFileScreenDestination
+import com.kaajjo.libresudoku.destinations.ImportPuzzleScreenDestination
 import com.kaajjo.libresudoku.destinations.MoreScreenDestination
 import com.kaajjo.libresudoku.destinations.StatisticsScreenDestination
 import com.kaajjo.libresudoku.destinations.WelcomeScreenDestination
 import com.kaajjo.libresudoku.ui.app_crash.CrashActivity
 import com.kaajjo.libresudoku.ui.components.navigation_bar.NavigationBarComponent
+import com.kaajjo.libresudoku.ui.sharing.sharedPuzzleLink
 import com.kaajjo.libresudoku.ui.theme.BoardColors
 import com.kaajjo.libresudoku.ui.theme.LibreSudokuTheme
 import com.kaajjo.libresudoku.ui.theme.SudokuBoardColorsImpl
@@ -72,7 +76,7 @@ class MainActivity : AppCompatActivity() {
             val dynamicColors by mainViewModel.dc.collectAsStateWithLifecycle(isSystemInDarkTheme())
             val darkTheme by mainViewModel.darkTheme.collectAsStateWithLifecycle(PreferencesConstants.DEFAULT_DARK_THEME)
             val amoledBlack by mainViewModel.amoledBlack.collectAsStateWithLifecycle(PreferencesConstants.DEFAULT_AMOLED_BLACK)
-            val firstLaunch by mainViewModel.firstLaunch.collectAsStateWithLifecycle(false)
+            val firstLaunch by mainViewModel.firstLaunch.collectAsStateWithLifecycle(null)
             val colorSeed by mainViewModel.colorSeed.collectAsStateWithLifecycle(initialValue = Color.Red)
             val paletteStyle by mainViewModel.paletteStyle.collectAsStateWithLifecycle(initialValue = PaletteStyle.TonalSpot)
 
@@ -98,8 +102,16 @@ class MainActivity : AppCompatActivity() {
                         else -> false
                     }
                 }
+                var pendingPuzzle by rememberSaveable { mutableStateOf(intent.sharedPuzzleLink()) }
+                DisposableEffect(Unit) {
+                    val listener = Consumer<Intent> { incoming ->
+                        incoming.sharedPuzzleLink()?.let { pendingPuzzle = it }
+                    }
+                    addOnNewIntentListener(listener)
+                    onDispose { removeOnNewIntentListener(listener) }
+                }
                 LaunchedEffect(firstLaunch) {
-                    if (firstLaunch) {
+                    if (firstLaunch == true) {
                         navController.navigate(
                             route = WelcomeScreenDestination.route,
                             navOptions = navOptions {
@@ -108,6 +120,14 @@ class MainActivity : AppCompatActivity() {
                                 }
                             }
                         )
+                    }
+                }
+
+                LaunchedEffect(firstLaunch, pendingPuzzle) {
+                    val link = pendingPuzzle ?: return@LaunchedEffect
+                    if (firstLaunch == false) {
+                        navController.navigate(ImportPuzzleScreenDestination(link).route)
+                        pendingPuzzle = null
                     }
                 }
 

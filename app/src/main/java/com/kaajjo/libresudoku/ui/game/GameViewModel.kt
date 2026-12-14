@@ -190,6 +190,7 @@ class GameViewModel @Inject constructor(
             GameUiEvent.ComputeNotes -> computeNotes()
             GameUiEvent.ClearNotes -> clearNotes()
             GameUiEvent.ExportBoard -> exportBoard()
+            is GameUiEvent.SetShareSheetVisible -> setShareSheetVisible(event.visible)
         }
 
         onGameStateChanged(previous)
@@ -310,6 +311,18 @@ class GameViewModel @Inject constructor(
     private fun exportBoard() {
         val board = parser.boardToString(state.gameBoard, emptySeparator = '.').uppercase()
         produceSideEffect(GameUiSideEffect.CopyBoard(board))
+    }
+
+    private fun setShareSheetVisible(visible: Boolean) {
+        if (visible) {
+            val board = boardEntity ?: return
+            pauseTimer()
+            cancelAdvancedHint()
+            _uiState.update { it.copy(boardToShare = board, showMenu = false) }
+        } else {
+            _uiState.update { it.copy(boardToShare = null) }
+            startTimer()
+        }
     }
 
     private fun onGameStateChanged(previous: GameUiState) {
@@ -608,7 +621,8 @@ class GameViewModel @Inject constructor(
 
     private fun startTimer() {
         if (!screenResumed || !playRequested || state.isLoading || state.loadError || state.endGame ||
-            state.settings.firstGame || state.restartDialog || state.giveUpDialog || timerJob?.isActive == true) return
+            state.settings.firstGame || state.restartDialog || state.giveUpDialog ||
+            state.boardToShare != null || timerJob?.isActive == true) return
         startedAt = timeSource.markNow()
         _uiState.update { it.copy(gamePlaying = true) }
         timerJob = viewModelScope.launch {

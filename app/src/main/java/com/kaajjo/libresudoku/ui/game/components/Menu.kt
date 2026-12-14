@@ -22,6 +22,7 @@ fun GameMenu(
     onGiveUpClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onExportClick: () -> Unit,
+    onShareClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     MaterialTheme(shapes = MaterialTheme.shapes.copy(extraSmall = MaterialTheme.shapes.large)) {
@@ -48,6 +49,13 @@ fun GameMenu(
                 text = { Text(stringResource(R.string.export)) },
                 onClick = {
                     onExportClick()
+                    onDismiss()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.share_qr_code)) },
+                onClick = {
+                    onShareClick()
                     onDismiss()
                 }
             )

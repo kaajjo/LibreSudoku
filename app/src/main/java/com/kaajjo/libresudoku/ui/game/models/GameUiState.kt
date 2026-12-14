@@ -8,6 +8,7 @@ import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.qqwing.advanced_hint.AdvancedHintData
 import com.kaajjo.libresudoku.data.database.model.Record
+import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 
 /**
  * UI model for the Game screen. Changes are requested through [GameUiEvent].
@@ -40,6 +41,7 @@ import com.kaajjo.libresudoku.data.database.model.Record
  * @property restartDialog Whether the restart confirmation dialog is visible.
  * @property giveUpDialog Whether the give-up confirmation dialog is visible.
  * @property showMenu Whether the game actions menu is expanded.
+ * @property boardToShare Original puzzle while the QR sheet is open, otherwise null
  * @property showNotesMenu Whether the notes actions menu is expanded.
  * @property showUndoRedoMenu Whether the undo/redo menu is expanded.
  * @property advancedHintMode Whether the advanced hint panel replaces the normal game controls.
@@ -77,6 +79,7 @@ data class GameUiState(
     val restartDialog: Boolean = false,
     val giveUpDialog: Boolean = false,
     val showMenu: Boolean = false,
+    val boardToShare: SudokuBoard? = null,
     val showNotesMenu: Boolean = false,
     val showUndoRedoMenu: Boolean = false,
     val advancedHintMode: Boolean = false,

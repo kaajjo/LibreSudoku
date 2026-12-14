@@ -7,6 +7,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.data.database.model.Folder
+import com.kaajjo.libresudoku.data.database.model.PuzzleMatch
 import com.kaajjo.libresudoku.data.database.model.Record
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
@@ -165,6 +167,8 @@ class GameViewModelHintTest {
         override fun getBoardsInFolderFlow(uid: Long): Flow<List<SudokuBoard>> = flowOf(emptyList())
         override fun getBoardsInFolder(uid: Long): List<SudokuBoard> = emptyList()
         override suspend fun get(uid: Long): SudokuBoard = board
+        override suspend fun findPuzzleMatches(type: GameType, givens: String): List<PuzzleMatch> = emptyList()
+        override suspend fun insertInNewFolder(board: SudokuBoard, folder: Folder): Long = folder.uid
         override suspend fun insert(boards: List<SudokuBoard>): List<Long> = boards.map { it.uid }
         override suspend fun insert(board: SudokuBoard): Long = board.uid
         override suspend fun delete(board: SudokuBoard) = Unit

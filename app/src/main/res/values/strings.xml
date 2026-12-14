@@ -390,4 +390,22 @@
     <string name="generation_save_error_message">The puzzle is ready, but couldn’t be saved</string>
     <string name="generation_retry">Try again</string>
     <string name="generation_saved_progress">Puzzles already added to the folder will be kept</string>
+    <string name="share_qr_code">Share QR code</string>
+    <string name="qr_original_only">Only the original puzzle is shared</string>
+    <string name="qr_share_link">Share link</string>
+    <string name="qr_copy_link">Copy link</string>
+    <string name="qr_save_png">Save PNG</string>
+    <string name="qr_saved">QR code saved</string>
+    <string name="qr_save_failed">Couldn’t save the QR code</string>
+    <string name="puzzle_check_limit">Checking this puzzle took too long</string>
+    <string name="qr_export_failed">Couldn’t create a QR code. The puzzle must have exactly one solution and valid clues.</string>
+    <string name="puzzle_import">Open puzzle link</string>
+    <string name="puzzle_paste">Paste link</string>
+    <string name="puzzle_link_hint">Paste the LibreSudoku link from a message or QR scanner.</string>
+    <string name="puzzle_bad_link">Invalid or unsupported LibreSudoku link</string>
+    <string name="puzzle_checking">Checking puzzle…</string>
+    <string name="puzzle_shared">Shared puzzle</string>
+    <string name="puzzle_existing">You have an unfinished game with this puzzle.</string>
+    <string name="puzzle_folder_duplicate">This puzzle is already in the folder</string>
+    <string name="puzzle_folder_saved">Puzzle added to folder</string>
 </resources>
