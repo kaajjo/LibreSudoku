@@ -9,35 +9,32 @@ import kotlinx.serialization.json.Json
 
 class SudokuParser {
     private val radix = 13
+
     fun parseBoard(
         board: String,
         gameType: GameType,
         locked: Boolean = false,
         emptySeparator: Char? = null
     ): MutableList<MutableList<Cell>> {
-        if (board.isEmpty()) {
-            throw BoardParseException(message = "Input string was empty")
-        }
-
         val size = gameType.size
-        val listBoard = MutableList(size) { row ->
+        if (board.length != size * size) {
+            throw BoardParseException("Expected ${size * size} cells, got ${board.length}")
+        }
+
+        val separators = emptySeparator?.let { listOf(it) } ?: EMPTY_SEPARATORS
+        return MutableList(size) { row ->
             MutableList(size) { col ->
-                Cell(row, col, 0)
+                val index = row * size + col
+                val char = board[index]
+                val value = if (char in separators) {
+                    0
+                } else {
+                    char.digitToIntOrNull(size + 1)
+                        ?: throw BoardParseException("Invalid digit at index $index for $gameType")
+                }
+                Cell(row, col, value, locked = locked)
             }
         }
-
-        for (i in board.indices) {
-            val value = if (emptySeparator != null) {
-                if (board[i] == emptySeparator) 0 else boardDigitToInt(board[i])
-            } else {
-                if (board[i] in SudokuParser.EMPTY_SEPARATORS) 0 else boardDigitToInt(board[i])
-            }
-
-            listBoard[i / size][i % size].value = value
-            listBoard[i / size][i % size].locked = locked
-        }
-
-        return listBoard
     }
 
     /**

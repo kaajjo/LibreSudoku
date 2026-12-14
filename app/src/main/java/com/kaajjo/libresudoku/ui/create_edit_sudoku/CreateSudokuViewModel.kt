@@ -12,6 +12,7 @@ import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.qqwing.QQWingController
+import com.kaajjo.libresudoku.core.utils.BoardParseException
 import com.kaajjo.libresudoku.core.utils.GameState
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.core.utils.SudokuUtils
@@ -100,7 +101,7 @@ class CreateSudokuViewModel @Inject constructor(
     var importTextFieldError by mutableStateOf(false)
 
     private val sudokuUtils = SudokuUtils()
-    private val undoRedoManager = UndoRedoManager(GameState(gameBoard, emptyList()))
+    private var undoRedoManager = UndoRedoManager(GameState(gameBoard, emptyList()))
 
     private var overrideInputMethodDF = false
     var digitFirstNumber = -1
@@ -224,46 +225,34 @@ class CreateSudokuViewModel @Inject constructor(
 
     fun changeGameType(gameType: GameType) {
         if (this.gameType != gameType) {
-            this.gameType = gameType
-            currCell = Cell(-1, -1, 0)
-            digitFirstNumber = -1
-            gameBoard =
-                List(gameType.size) { row -> List(gameType.size) { col -> Cell(row, col, 0) } }
+            val board = List(gameType.size) { row -> List(gameType.size) { col -> Cell(row, col) } }
+            replaceBoard(gameType, board)
         }
     }
 
     fun setFromString(puzzle: String): Boolean {
-        val sudokuParser = SudokuParser()
-        if (puzzle.length !in setOf(36, 81, 144)) {
+        val type = when (puzzle.length) {
+            36 -> GameType.Default6x6
+            81 -> GameType.Default9x9
+            144 -> GameType.Default12x12
+            else -> return false
+        }
+        val board = try {
+            SudokuParser().parseBoard(puzzle, type)
+        } catch (_: BoardParseException) {
             return false
         }
-        if (puzzle.all { char ->
-                if (char != '0' && char != '.') {
-                    try {
-                        char.digitToInt(16)
-                        true
-                    } catch (e: Exception) {
-                        false
-                    }
-                } else {
-                    true
-                }
-            }
-        ) {
-            gameType = when (puzzle.length) {
-                36 -> GameType.Default6x6
-                81 -> GameType.Default9x9
-                144 -> GameType.Default12x12
-                else -> GameType.Default9x9
-            }
-            gameBoard = sudokuParser.parseBoard(
-                board = puzzle,
-                gameType = gameType
-            )
-            return true
-        } else {
-            return false
-        }
+        replaceBoard(type, board)
+        return true
+    }
+
+    private fun replaceBoard(type: GameType, board: List<List<Cell>>) {
+        gameType = type
+        gameBoard = board
+        currCell = Cell(-1, -1)
+        digitFirstNumber = -1
+        overrideInputMethodDF = false
+        undoRedoManager = UndoRedoManager(GameState(board, emptyList()))
     }
 
     fun saveGame(): Boolean {
