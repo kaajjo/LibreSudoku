@@ -186,12 +186,13 @@ private fun GameScreenContent(
         animationSpec = tween(durationMillis = 250),
         label = "restartButtonAnimation"
     )
+    val showPauseOverlay = settings.timerEnabled && !uiState.gamePlaying && !uiState.endGame
     val boardBlur by animateDpAsState(
-        targetValue = if (uiState.gamePlaying || uiState.endGame) 0.dp else 10.dp,
+        targetValue = if (showPauseOverlay) 10.dp else 0.dp,
         label = "Game board blur"
     )
     val boardScale by animateFloatAsState(
-        targetValue = if (uiState.gamePlaying || uiState.endGame) 1f else 0.90f,
+        targetValue = if (showPauseOverlay) 0.90f else 1f,
         label = "Game board scale"
     )
 
@@ -231,7 +232,7 @@ private fun GameScreenContent(
                                 }
                             }
                         }
-                        AnimatedVisibility(visible = !uiState.endGame) {
+                        AnimatedVisibility(visible = settings.timerEnabled && !uiState.endGame) {
                             val rotationAngle by animateFloatAsState(
                                 targetValue = if (uiState.gamePlaying) 0f else 360f,
                                 label = "Play/Pause game icon rotation"
@@ -328,7 +329,7 @@ private fun GameScreenContent(
             Box(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                 Column(modifier = Modifier.align(Alignment.Center)) {
                     AnimatedVisibility(
-                        visible = !uiState.gamePlaying && !uiState.endGame,
+                        visible = showPauseOverlay,
                         enter = expandVertically(clip = false) + fadeIn(),
                         exit = shrinkVertically(clip = false) + fadeOut()
                     ) {
@@ -362,7 +363,7 @@ private fun GameScreenContent(
                         emptyList()
                     },
                     enabled = uiState.gamePlaying && !uiState.endGame,
-                    questions = !(uiState.gamePlaying || uiState.endGame) && SDK_INT < Build.VERSION_CODES.R,
+                    questions = showPauseOverlay && SDK_INT < Build.VERSION_CODES.R,
                     renderNotes = uiState.renderNotes && !uiState.showSolution,
                     zoomable = uiState.gameType == GameType.Default12x12 || uiState.gameType == GameType.Killer12x12,
                     crossHighlight = settings.crossHighlight,

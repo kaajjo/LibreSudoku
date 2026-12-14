@@ -141,6 +141,7 @@ class GameViewModel @Inject constructor(
                 mutations.fold(GameSettings()) { settings, mutate -> mutate(settings) }
             }.collect { settings ->
                 val previous = state.settings
+                if (!settings.timerEnabled) playRequested = true
                 _uiState.update { it.copy(settings = settings) }
                 settingsReady.complete(Unit)
                 if (!state.isLoading && !state.loadError) {
@@ -223,6 +224,7 @@ class GameViewModel @Inject constructor(
     }
 
     private fun togglePause() {
+        if (!state.settings.timerEnabled) return
         playRequested = !state.gamePlaying
         if (playRequested) startTimer() else pauseTimer()
         _uiState.update { it.copy(currCell = Cell(-1, -1)) }

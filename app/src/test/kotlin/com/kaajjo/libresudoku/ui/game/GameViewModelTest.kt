@@ -324,6 +324,36 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `hidden timer disables manual pause but still excludes background time`() = runGameTest {
+        every { appSettings.timerEnabled } returns flowOf(false)
+        val viewModel = loadedGame()
+        viewModel.sendEvent(GameUiEvent.TogglePause)
+        assertTrue(viewModel.uiState.value.gamePlaying)
+
+        viewModel.sendEvent(GameUiEvent.ScreenPaused)
+        advanceTimeBy(5_000)
+        viewModel.sendEvent(GameUiEvent.ScreenResumed)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.gamePlaying)
+        assertEquals("00:00", viewModel.uiState.value.timeText)
+    }
+
+    @Test
+    fun `hiding the timer in settings clears manual pause on return`() = runGameTest {
+        val timerEnabled = MutableStateFlow(true)
+        every { appSettings.timerEnabled } returns timerEnabled
+        val viewModel = loadedGame()
+        viewModel.sendEvent(GameUiEvent.TogglePause)
+        viewModel.sendEvent(GameUiEvent.ScreenPaused)
+        timerEnabled.value = false
+        runCurrent()
+        assertFalse(viewModel.uiState.value.gamePlaying)
+
+        viewModel.sendEvent(GameUiEvent.ScreenResumed)
+        assertTrue(viewModel.uiState.value.gamePlaying)
+    }
+
+    @Test
     fun `manual pause survives background and foreground transitions`() = runGameTest {
         val viewModel = loadedGame()
         viewModel.sendEvent(GameUiEvent.TogglePause)
