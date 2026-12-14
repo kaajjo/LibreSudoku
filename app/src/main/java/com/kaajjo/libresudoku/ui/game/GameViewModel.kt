@@ -53,6 +53,8 @@ import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlin.time.toJavaDuration
 import kotlin.time.toKotlinDuration
 
@@ -65,7 +67,8 @@ class GameViewModel @Inject constructor(
     private val getBoardUseCase: GetBoardUseCase,
     themeSettingsManager: ThemeSettingsManager,
     savedStateHandle: SavedStateHandle,
-    private val getAllRecordsUseCase: GetAllRecordsUseCase
+    private val getAllRecordsUseCase: GetAllRecordsUseCase,
+    private val timeSource: TimeSource
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(GameUiState())
     val uiState = _uiState.asStateFlow()
@@ -81,7 +84,8 @@ class GameViewModel @Inject constructor(
     private var boardEntity: SudokuBoard? = null
     private var initialBoard: List<List<Cell>> = emptyList()
     private var undoRedoManager = UndoRedoManager(GameState(emptyList(), emptyList()))
-    private var duration = Duration.ZERO
+    private var accumulatedDuration = Duration.ZERO
+    private var startedAt: TimeMark? = null
     private var timerJob: Job? = null
     private var hintJob: Job? = null
     private var loadJob: Job? = null
@@ -350,7 +354,7 @@ class GameViewModel @Inject constructor(
                 }
                 boardEntity = entity
                 initialBoard = initial
-                duration = saved?.timer?.toKotlinDuration() ?: Duration.ZERO
+                accumulatedDuration = saved?.timer?.toKotlinDuration() ?: Duration.ZERO
                 _uiState.update {
                     it.copy(
                         isLoading = false,
@@ -360,7 +364,7 @@ class GameViewModel @Inject constructor(
                         solvedBoard = solved,
                         cages = entity.killerCages?.let(parser::parseKillerSudokuCages) ?: emptyList(),
                         notes = saved?.let { game -> parser.parseNotes(game.notes) } ?: emptyList(),
-                        timeText = duration.toFormattedString(),
+                        timeText = accumulatedDuration.toFormattedString(),
                         mistakesCount = saved?.mistakes ?: 0,
                         endGame = saved?.completed == true,
                         giveUp = saved?.giveUp == true,
@@ -559,21 +563,22 @@ class GameViewModel @Inject constructor(
         if (!selectedCellEditable()) return
         clearNotesAtCell()
         setValueCell(state.solvedBoard[state.currCell.row][state.currCell.col].value, countMistake = false)
-        duration += 30.seconds
-        _uiState.update { it.copy(timeText = duration.toFormattedString(), hintsUsed = it.hintsUsed + 1) }
+        accumulatedDuration += 30.seconds
+        val elapsed = currentDuration()
+        _uiState.update { it.copy(timeText = elapsed.toFormattedString(), hintsUsed = it.hintsUsed + 1) }
         rememberMove()
     }
 
     private fun resetGame() {
         cancelAdvancedHint()
-        if (state.settings.resetTimerOnRestart) duration = Duration.ZERO
+        if (state.settings.resetTimerOnRestart) accumulatedDuration = Duration.ZERO
         overrideInputMethodDF = false
         val board = initialBoard.copyCells()
         _uiState.update {
             GameUiState(
                 isLoading = false, settings = it.settings, gameType = it.gameType, gameDifficulty = it.gameDifficulty,
                 gameBoard = board, solvedBoard = it.solvedBoard, cages = it.cages,
-                remainingUsesList = countRemainingUses(board), timeText = duration.toFormattedString(),
+                remainingUsesList = countRemainingUses(board), timeText = accumulatedDuration.toFormattedString(),
                 allRecords = it.allRecords, renderNotes = it.renderNotes
             )
         }
@@ -598,33 +603,36 @@ class GameViewModel @Inject constructor(
         queueSave(recordCompletion = !giveUp)
     }
 
+    private fun currentDuration(): Duration =
+        accumulatedDuration + (startedAt?.elapsedNow() ?: Duration.ZERO)
+
     private fun startTimer() {
         if (!screenResumed || !playRequested || state.isLoading || state.loadError || state.endGame ||
             state.settings.firstGame || state.restartDialog || state.giveUpDialog || timerJob?.isActive == true) return
+        startedAt = timeSource.markNow()
         _uiState.update { it.copy(gamePlaying = true) }
         timerJob = viewModelScope.launch {
             while (isActive) {
-                delay(50)
-                val previousSeconds = duration.inWholeSeconds
-                duration += 50.milliseconds
-                if (previousSeconds != duration.inWholeSeconds) {
-                    _uiState.update { it.copy(timeText = duration.toFormattedString()) }
-                    queueSave()
-                }
+                delay((1000L - currentDuration().inWholeMilliseconds % 1000L).milliseconds)
+                val elapsed = currentDuration()
+                _uiState.update { it.copy(timeText = elapsed.toFormattedString()) }
+                queueSave()
             }
         }
     }
 
     private fun pauseTimer() {
+        accumulatedDuration = currentDuration()
+        startedAt = null
         timerJob?.cancel()
         timerJob = null
-        _uiState.update { it.copy(gamePlaying = false) }
+        _uiState.update { it.copy(gamePlaying = false, timeText = accumulatedDuration.toFormattedString()) }
     }
 
     private fun queueSave(recordCompletion: Boolean = false): CompletableDeferred<Unit>? {
         val entity = boardEntity ?: return null
         if (state.isLoading || state.loadError) return null
-        val request = SaveRequest(entity, state, duration, recordCompletion)
+        val request = SaveRequest(entity, state, currentDuration(), recordCompletion)
         return if (saves.trySend(request).isSuccess) request.completed else null
     }
 
