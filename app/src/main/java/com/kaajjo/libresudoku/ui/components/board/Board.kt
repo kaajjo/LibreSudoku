@@ -1,6 +1,8 @@
 package com.kaajjo.libresudoku.ui.components.board
 
 import android.graphics.Paint
+import android.graphics.Typeface
+import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -177,14 +179,16 @@ fun Board(
             )
         }
         // locked numbers
-        var lockedTextPaint by remember {
-            mutableStateOf(
-                Paint().apply {
-                    color = altForegroundColor.toArgb()
-                    isAntiAlias = true
-                    textSize = fontSizePx
+        val lockedTextPaint = remember(fontSizePx, altForegroundColor) {
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = altForegroundColor.toArgb()
+                textSize = fontSizePx
+                typeface = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    Typeface.create(Typeface.DEFAULT, 600, false)
+                } else {
+                    Typeface.DEFAULT_BOLD
                 }
-            )
+            }
         }
 
         // notes
@@ -231,11 +235,6 @@ fun Board(
             }
             errorTextPaint = Paint().apply {
                 color = Color(230, 67, 83).toArgb()
-                isAntiAlias = true
-                textSize = fontSizePx
-            }
-            lockedTextPaint = Paint().apply {
-                color = altForegroundColor.toArgb()
                 isAntiAlias = true
                 textSize = fontSizePx
             }
