@@ -23,7 +23,8 @@ internal object BasicTechniques {
         }
 
     private inline fun <T> findSingle(
-        s: LogicalState, hidden: Boolean,
+        s: LogicalState,
+        hidden: Boolean,
         found: (technique: Technique, cell: Int, value: Int, unit: Int) -> T
     ): T? {
         // Classify a last empty cell in a unit before generic singles. This matches the
@@ -31,17 +32,34 @@ internal object BasicTechniques {
         for (u in s.topology.units.indices) {
             s.control.tick()
             var empty = -1
-            for (c in s.topology.units[u]) if (s.board[c] == 0) {
-                if (empty >= 0) { empty = -1; break }
-                empty = c
+            for (c in s.topology.units[u]) {
+                if (s.board[c] == 0) {
+                    if (empty >= 0) {
+                        empty = -1
+                        break
+                    }
+                    empty = c
+                }
             }
-            if (empty >= 0 && population(s.masks[empty]) == 1) return found(
-                Technique.FULL_HOUSE, empty, firstValue(s.masks[empty]), u
-            )
+            if (empty >= 0 && population(s.masks[empty]) == 1) {
+                return found(
+                    Technique.FULL_HOUSE,
+                    empty,
+                    firstValue(s.masks[empty]),
+                    u
+                )
+            }
         }
-        for (c in s.board.indices) if (population(s.masks[c]) == 1) return found(
-            Technique.SINGLE, c, firstValue(s.masks[c]), -1
-        )
+        for (c in s.board.indices) {
+            if (population(s.masks[c]) == 1) {
+                return found(
+                    Technique.SINGLE,
+                    c,
+                    firstValue(s.masks[c]),
+                    -1
+                )
+            }
+        }
         if (!hidden) return null
         val n = s.n
         for (u in s.topology.boxesFirst) {
@@ -119,11 +137,18 @@ internal object BasicTechniques {
                 if (changes.isEmpty()) return@combinations false
                 val chosenCells = unit.indices.filter { cells and (1 shl it) != 0 }.map { unit[it] }
                 val tech = when (k) {
-                    2 -> if (hidden) when {
-                        u < n -> Technique.HIDDEN_PAIR_ROW; u < 2 * n -> Technique.HIDDEN_PAIR_COLUMN; else -> Technique.HIDDEN_PAIR_SECTION
-                    }
-                    else when {
-                        u < n -> Technique.NAKED_PAIR_ROW; u < 2 * n -> Technique.NAKED_PAIR_COLUMN; else -> Technique.NAKED_PAIR_SECTION
+                    2 -> if (hidden) {
+                        when {
+                            u < n -> Technique.HIDDEN_PAIR_ROW
+                            u < 2 * n -> Technique.HIDDEN_PAIR_COLUMN
+                            else -> Technique.HIDDEN_PAIR_SECTION
+                        }
+                    } else {
+                        when {
+                            u < n -> Technique.NAKED_PAIR_ROW
+                            u < 2 * n -> Technique.NAKED_PAIR_COLUMN
+                            else -> Technique.NAKED_PAIR_SECTION
+                        }
                     }
 
                     3 -> if (hidden) Technique.HIDDEN_TRIPLE else Technique.NAKED_TRIPLE

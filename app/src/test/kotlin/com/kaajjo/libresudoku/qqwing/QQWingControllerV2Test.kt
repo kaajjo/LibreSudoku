@@ -2,17 +2,17 @@ package com.kaajjo.libresudoku.qqwing
 
 import com.kaajjo.libresudoku.core.generator.dlx.DlxGenerator
 import com.kaajjo.libresudoku.core.generator.rating.ClassicDifficultyAdapter
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
 import com.kaajjo.libresudoku.core.qqwing.ClassicGenerationProfiles
+import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
+import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.qqwing.GenerationProfile
 import com.kaajjo.libresudoku.core.qqwing.NoRatedPuzzleException
 import com.kaajjo.libresudoku.core.qqwing.QQWing
 import com.kaajjo.libresudoku.core.qqwing.QQWingControllerV2
 import com.kaajjo.libresudoku.core.qqwing.models.SolveResult
-import com.kaajjo.libresudoku.generation.UNIQUE_9X9
 import com.kaajjo.libresudoku.generation.SOLUTION_6X6
+import com.kaajjo.libresudoku.generation.UNIQUE_9X9
 import com.kaajjo.libresudoku.generation.assertNoUnitConflicts
 import com.kaajjo.libresudoku.generation.assertSolutionKeepsGivens
 import com.kaajjo.libresudoku.generation.assertValidSolvedBoard
@@ -32,8 +32,12 @@ class QQWingControllerV2Test {
     @Test
     fun sixBySix_OfferedCategoriesActuallyGenerateWithProductionProfiles() = runBlocking {
         val type = GameType.Default6x6
-        val categories = listOf(GameDifficulty.Easy, GameDifficulty.Moderate,
-            GameDifficulty.Hard, GameDifficulty.Challenge)
+        val categories = listOf(
+            GameDifficulty.Easy,
+            GameDifficulty.Moderate,
+            GameDifficulty.Hard,
+            GameDifficulty.Challenge
+        )
         for ((categoryIndex, category) in categories.withIndex()) {
             repeat(4) { index ->
                 val seed = 601509000L + categoryIndex * 1000003L + index
@@ -54,17 +58,25 @@ class QQWingControllerV2Test {
     @Test
     fun generationUsesProfileBudgetUnlessCallerSuppliesExplicitCap() = runBlocking {
         val category = GameDifficulty.Challenge
-        val profile = GenerationProfile(mapOf(category to (1..1)),
-            attemptLimits = mapOf(category to 3))
+        val profile = GenerationProfile(
+            mapOf(category to (1..1)),
+            attemptLimits = mapOf(category to 3)
+        )
         for ((override, expectedAttempts) in listOf(null to 3, 1 to 1)) {
-            val controller = QQWingControllerV2(Random(4), maxGenerationAttempts = override,
-                profileFor = { profile })
+            val controller = QQWingControllerV2(
+                Random(4),
+                maxGenerationAttempts = override,
+                profileFor = { profile }
+            )
             try {
                 controller.generate(GameType.Default6x6, category)
                 fail("One-hole puzzle cannot satisfy Challenge")
             } catch (expected: NoRatedPuzzleException) {
-                assertTrue(expected.message.orEmpty().contains(
-                    "attempts=$expectedAttempts, mismatched=$expectedAttempts"))
+                assertTrue(
+                    expected.message.orEmpty().contains(
+                        "attempts=$expectedAttempts, mismatched=$expectedAttempts"
+                    )
+                )
             }
         }
         assertEquals(1000, ClassicGenerationProfiles.forType(GameType.Default6x6).attemptLimit(category))
@@ -129,8 +141,12 @@ class QQWingControllerV2Test {
     fun generate_SingleHoleProfile_ReturnsExactOrUnspecifiedRequestForEveryClassicType() = runBlocking {
         val profile = GenerationProfile(GameDifficulty.entries.associateWith { 1..1 })
         for (type in listOf(GameType.Default6x6, GameType.Default9x9, GameType.Default12x12)) {
-            val controller = QQWingControllerV2(Random(4), maxGenerationAttempts = 1,
-                maxGenerationMillis = 60_000, profileFor = { profile })
+            val controller = QQWingControllerV2(
+                Random(4),
+                maxGenerationAttempts = 1,
+                maxGenerationMillis = 60_000,
+                profileFor = { profile }
+            )
             for (requested in listOf(GameDifficulty.Easy, GameDifficulty.Unspecified)) {
                 val result = controller.generate(type, requested)
                 assertEquals(GameDifficulty.Easy, result.difficulty)
@@ -147,8 +163,12 @@ class QQWingControllerV2Test {
     fun generate_OnlyDifferentDifficultyAvailable_ExhaustsAttemptsWithoutSubstitution() = runBlocking {
         val profile = GenerationProfile(GameDifficulty.entries.associateWith { 1..1 })
         for (difficulty in listOf(GameDifficulty.Moderate, GameDifficulty.Hard, GameDifficulty.Challenge)) {
-            val controller = QQWingControllerV2(Random(4), maxGenerationAttempts = 3,
-                maxGenerationMillis = 60_000, profileFor = { profile })
+            val controller = QQWingControllerV2(
+                Random(4),
+                maxGenerationAttempts = 3,
+                maxGenerationMillis = 60_000,
+                profileFor = { profile }
+            )
             try {
                 controller.generate(GameType.Default6x6, difficulty)
                 fail("One-hole puzzles cannot satisfy $difficulty")
@@ -165,12 +185,16 @@ class QQWingControllerV2Test {
 
     @Test
     fun generate_TimeBudgetExhausted_FailsWithoutStartingUnboundedSearch() = runBlocking {
-        val controller = QQWingControllerV2(Random(4), maxGenerationAttempts = 250,
-            maxGenerationMillis = 1, profileFor = {
+        val controller = QQWingControllerV2(
+            Random(4),
+            maxGenerationAttempts = 250,
+            maxGenerationMillis = 1,
+            profileFor = {
                 // Deterministically expire the elapsed budget before the first attempt.
                 Thread.sleep(10)
                 GenerationProfile(GameDifficulty.entries.associateWith { 1..1 })
-            })
+            }
+        )
         try {
             controller.generate(GameType.Default6x6, GameDifficulty.Challenge)
             fail("Expected elapsed-time exhaustion")

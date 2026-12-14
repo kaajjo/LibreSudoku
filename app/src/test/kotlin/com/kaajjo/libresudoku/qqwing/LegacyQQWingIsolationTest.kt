@@ -3,12 +3,12 @@ package com.kaajjo.libresudoku.qqwing
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.qqwing.QQWing
-import java.util.concurrent.Callable
-import java.util.concurrent.Executors
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 
 class LegacyQQWingIsolationTest {
     private val types = listOf(GameType.Default6x6, GameType.Default9x9, GameType.Default12x12)
@@ -51,9 +51,11 @@ class LegacyQQWingIsolationTest {
         val baseline = requests.map { (type, seed) -> solve(type, seed) }
         val executor = Executors.newFixedThreadPool(6)
         try {
-            val results = executor.invokeAll(requests.map { (type, seed) ->
-                Callable { solve(type, seed) }
-            })
+            val results = executor.invokeAll(
+                requests.map { (type, seed) ->
+                    Callable { solve(type, seed) }
+                }
+            )
             results.forEachIndexed { index, future ->
                 assertArrayEquals(baseline[index], future.get())
             }

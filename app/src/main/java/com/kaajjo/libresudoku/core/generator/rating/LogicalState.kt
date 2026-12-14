@@ -12,8 +12,7 @@ internal class LogicalState(val topology: Topology, val control: EvaluationContr
     val masks = IntArray(topology.cells)
     private var buffers: ChainTechniques.Buffers? = null
 
-    fun chainBuffers(): ChainTechniques.Buffers =
-        buffers ?: ChainTechniques.Buffers(n).also { buffers = it }
+    fun chainBuffers(): ChainTechniques.Buffers = buffers ?: ChainTechniques.Buffers(n).also { buffers = it }
 
     /**
      * Initializes board values and legal candidates from givens.
@@ -29,7 +28,9 @@ internal class LogicalState(val topology: Topology, val control: EvaluationContr
                 masks[c] = 0
             } else {
                 var used = 0
-                for (p in topology.peers[c]) if (board[p] != 0) used = used or bit(board[p])
+                for (p in topology.peers[c]) {
+                    if (board[p] != 0) used = used or bit(board[p])
+                }
                 masks[c] = topology.fullMask and used.inv()
             }
         }
@@ -37,10 +38,13 @@ internal class LogicalState(val topology: Topology, val control: EvaluationContr
     }
 
     fun has(c: Int, v: Int): Boolean = masks[c] and bit(v) != 0
+
     fun positionMask(unit: Int, value: Int): Int {
         val cells = topology.units[unit]
         var positions = 0
-        for (p in cells.indices) if (has(cells[p], value)) positions = positions or (1 shl p)
+        for (p in cells.indices) {
+            if (has(cells[p], value)) positions = positions or (1 shl p)
+        }
         return positions
     }
 
@@ -54,10 +58,13 @@ internal class LogicalState(val topology: Topology, val control: EvaluationContr
     }
 
     fun contradiction(): Boolean {
-        for (c in board.indices) if ((board[c] or masks[c]) == 0) return true
+        for (c in board.indices) {
+            if ((board[c] or masks[c]) == 0) return true
+        }
         for (unit in topology.units) {
             control.tick()
-            var seen = 0; var possible = 0
+            var seen = 0
+            var possible = 0
             for (c in unit) {
                 // Values are 0..25. Empty cells contribute zero, the others bit(value)
                 val placed = (1 shl board[c]) ushr 1
@@ -78,7 +85,9 @@ internal class LogicalState(val topology: Topology, val control: EvaluationContr
         board[cell] = value
         masks[cell] = 0
         val keep = bit(value).inv()
-        for (peer in topology.peers[cell]) masks[peer] = masks[peer] and keep
+        for (peer in topology.peers[cell]) {
+            masks[peer] = masks[peer] and keep
+        }
     }
 
     /**
@@ -91,9 +100,15 @@ internal class LogicalState(val topology: Topology, val control: EvaluationContr
      */
     fun place(technique: Technique, c: Int, v: Int, units: List<Int> = emptyList()): LogicalStep {
         check(has(c, v))
-        return LogicalStep(technique, n, placements = listOf(Candidate(c, v)),
+        return LogicalStep(
+            technique,
+            n,
+            placements = listOf(Candidate(c, v)),
             eliminations = topology.peers[c].filter { has(it, v) }.map { Candidate(it, v) },
-            supportCells = listOf(c), symbols = listOf(v), units = units)
+            supportCells = listOf(c),
+            symbols = listOf(v),
+            units = units
+        )
     }
 
     /**
@@ -109,14 +124,28 @@ internal class LogicalState(val topology: Topology, val control: EvaluationContr
      * @param split Number of cells in the first ALS; zero for other techniques.
      */
     fun eliminate(
-        technique: Technique, changes: Collection<Candidate>, support: Collection<Int>, symbols: Collection<Int>,
-        units: Collection<Int> = emptyList(), links: Collection<InferenceLink> = emptyList(),
-        colors: Collection<ColoredCandidate> = emptyList(), split: Int = 0
+        technique: Technique,
+        changes: Collection<Candidate>,
+        support: Collection<Int>,
+        symbols: Collection<Int>,
+        units: Collection<Int> = emptyList(),
+        links: Collection<InferenceLink> = emptyList(),
+        colors: Collection<ColoredCandidate> = emptyList(),
+        split: Int = 0
     ): LogicalStep? {
         if (changes.isEmpty()) return null
         check(changes.all { has(it.cell, it.value) })
-        return LogicalStep(technique, n, eliminations = changes, supportCells = support,
-            symbols = symbols, units = units, links = links, colors = colors, supportSplit = split)
+        return LogicalStep(
+            technique,
+            n,
+            eliminations = changes,
+            supportCells = support,
+            symbols = symbols,
+            units = units,
+            links = links,
+            colors = colors,
+            supportSplit = split
+        )
     }
 
     /**
@@ -128,8 +157,13 @@ internal class LogicalState(val topology: Topology, val control: EvaluationContr
         check(step.placements.isNotEmpty() || step.eliminations.isNotEmpty())
         check(step.placements.all { board[it.cell] == 0 && has(it.cell, it.value) })
         check(step.eliminations.all { has(it.cell, it.value) })
-        for (p in step.placements) { board[p.cell] = p.value; masks[p.cell] = 0 }
-        for (e in step.eliminations) masks[e.cell] = masks[e.cell] and bit(e.value).inv()
+        for (p in step.placements) {
+            board[p.cell] = p.value
+            masks[p.cell] = 0
+        }
+        for (e in step.eliminations) {
+            masks[e.cell] = masks[e.cell] and bit(e.value).inv()
+        }
     }
 
     /**

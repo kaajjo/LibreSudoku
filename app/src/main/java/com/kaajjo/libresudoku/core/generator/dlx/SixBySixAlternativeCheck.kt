@@ -28,7 +28,9 @@ internal class SixBySixAlternativeCheck(
                 empty[count++] = cell
             } else {
                 val mask = bit(board[cell]).inv()
-                for (unit in topology.cellUnits[cell]) free[unit] = free[unit] and mask
+                for (unit in topology.cellUnits[cell]) {
+                    free[unit] = free[unit] and mask
+                }
             }
         }
         return search(count, removed, bit(value).inv())
@@ -66,9 +68,13 @@ internal class SixBySixAlternativeCheck(
         while (options != 0) {
             val digit = options and -options
             options = options xor digit
-            for (unit in units) free[unit] = free[unit] xor digit
+            for (unit in units) {
+                free[unit] = free[unit] xor digit
+            }
             if (search(count - 1, removed, allowed)) return true
-            for (unit in units) free[unit] = free[unit] xor digit
+            for (unit in units) {
+                free[unit] = free[unit] xor digit
+            }
         }
         return false
     }

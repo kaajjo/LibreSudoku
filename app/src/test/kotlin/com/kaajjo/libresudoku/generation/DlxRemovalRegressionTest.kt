@@ -15,6 +15,7 @@ class DlxRemovalRegressionTest {
     fun rejectedRequestsClearOldAnswersWithoutDisruptingAnActiveSearch() {
         val engine = DlxEngine(4, 2, 2, Random(1))
         val board = IntArray(16)
+
         fun checkRejected(call: () -> Unit) {
             check(engine.solve(board, 1) == 1)
             assertThrows(IllegalArgumentException::class.java) { call() }
@@ -31,14 +32,16 @@ class DlxRemovalRegressionTest {
         check(engine.solve(board, 1) == 1)
         val referenceNodes = engine.searchNodes
         var attempted = false
-        check(engine.solve(board, 1, checkpoint = {
-            if (engine.solutionCount == 1) {
-                val answer = engine.solvedBoard
-                assertThrows(IllegalStateException::class.java) { engine.solve(board) }
-                check(engine.solvedBoard.contentEquals(answer))
-                attempted = true
-            }
-        }) == 1)
+        check(
+            engine.solve(board, 1, checkpoint = {
+                if (engine.solutionCount == 1) {
+                    val answer = engine.solvedBoard
+                    assertThrows(IllegalStateException::class.java) { engine.solve(board) }
+                    check(engine.solvedBoard.contentEquals(answer))
+                    attempted = true
+                }
+            }) == 1
+        )
         check(attempted && engine.searchNodes == referenceNodes)
     }
 
@@ -64,12 +67,16 @@ class DlxRemovalRegressionTest {
         val counts = IntArray(1 shl 16)
         for (grid in all) {
             var match = 0
-            for (i in board.indices) if (grid[i] == solution[i]) match = match or (1 shl i)
+            for (i in board.indices) {
+                if (grid[i] == solution[i]) match = match or (1 shl i)
+            }
             counts[match]++
         }
         for (i in board.indices) {
             val bit = 1 shl i
-            for (mask in counts.indices) if (mask and bit == 0) counts[mask] += counts[mask or bit]
+            for (mask in counts.indices) {
+                if (mask and bit == 0) counts[mask] += counts[mask or bit]
+            }
         }
         check(counts[0] == 288 && counts.last() == 1)
 
@@ -78,7 +85,9 @@ class DlxRemovalRegressionTest {
         var ambiguous = 0
         for (mask in counts.indices) {
             if (counts[mask] != 1) continue
-            for (i in board.indices) board[i] = if (mask and (1 shl i) != 0) solution[i] else 0
+            for (i in board.indices) {
+                board[i] = if (mask and (1 shl i) != 0) solution[i] else 0
+            }
             for (cell in board.indices) {
                 if (board[cell] == 0) continue
                 board[cell] = 0

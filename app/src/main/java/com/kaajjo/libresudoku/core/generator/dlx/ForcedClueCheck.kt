@@ -29,7 +29,9 @@ internal class ForcedClueCheck(private val topology: Topology, solution: IntArra
         for (cell in board.indices) {
             if (board[cell] != 0) continue
             pending[count++] = cell
-            for (u in topology.cellUnits[cell]) missing[u] = missing[u] or known[cell]
+            for (u in topology.cellUnits[cell]) {
+                missing[u] = missing[u] or known[cell]
+            }
         }
         if (intersection(removed, missing) == known[removed]) return true
 
@@ -40,7 +42,9 @@ internal class ForcedClueCheck(private val topology: Topology, solution: IntArra
             for (i in 0 until count) {
                 val cell = pending[i]
                 val other = intersection(cell, missing) and known[cell].inv()
-                for (u in topology.cellUnits[cell]) alternatives[u] = alternatives[u] or other
+                for (u in topology.cellUnits[cell]) {
+                    alternatives[u] = alternatives[u] or other
+                }
             }
 
             var remaining = 0
@@ -53,7 +57,9 @@ internal class ForcedClueCheck(private val topology: Topology, solution: IntArra
                     if (cell == removed) return true
                     // Filling a single can only shrink candidate sets. The next
                     // pass picks up any newly exposed hidden singles
-                    for (u in topology.cellUnits[cell]) missing[u] = missing[u] and digit.inv()
+                    for (u in topology.cellUnits[cell]) {
+                        missing[u] = missing[u] and digit.inv()
+                    }
                 } else {
                     pending[remaining++] = cell
                 }

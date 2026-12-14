@@ -86,7 +86,6 @@ internal class DlxEngine(
 
     private var limitReached = false
 
-
     private val solvedBoardBuffer = IntArray(boardSize * boardSize)
 
     /**
@@ -171,7 +170,10 @@ internal class DlxEngine(
      * @param c4 the box-constraint column index
      */
     private fun addRow(rowId: Int, c1: Int, c2: Int, c3: Int, c4: Int) {
-        colBuf[0] = c1; colBuf[1] = c2; colBuf[2] = c3; colBuf[3] = c4
+        colBuf[0] = c1
+        colBuf[1] = c2
+        colBuf[2] = c3
+        colBuf[3] = c4
         var firstNodeInRow = -1
 
         for (col in colBuf) {
@@ -255,8 +257,11 @@ internal class DlxEngine(
      * @param maxSearchNodes Positive node budget for this search; exhaustion throws [DlxSearchBudgetExceeded].
      */
     fun hasAlternativeAfterRemoval(
-        board: IntArray, removedCell: Int, removedValue: Int,
-        checkpoint: () -> Unit = {}, maxSearchNodes: Long = 2_000_000L
+        board: IntArray,
+        removedCell: Int,
+        removedValue: Int,
+        checkpoint: () -> Unit = {},
+        maxSearchNodes: Long = 2_000_000L
     ): Boolean {
         resetForRequest()
         require(board.size == boardSize * boardSize)
@@ -284,14 +289,20 @@ internal class DlxEngine(
     }
 
     private fun execute(
-        initialBoard: IntArray, maxSolutions: Int, excludedRowId: Int,
-        checkpoint: () -> Unit, maxSearchNodes: Long, saveFirstSolution: Boolean
+        initialBoard: IntArray,
+        maxSolutions: Int,
+        excludedRowId: Int,
+        checkpoint: () -> Unit,
+        maxSearchNodes: Long,
+        saveFirstSolution: Boolean
     ): Int {
         require(maxSolutions >= 1)
         require(maxSearchNodes > 0L)
         require(initialBoard.size == boardSize * boardSize)
         busy = true
-        checkpointAction = checkpoint; searchNodeLimit = maxSearchNodes; captureSolution = saveFirstSolution
+        checkpointAction = checkpoint
+        searchNodeLimit = maxSearchNodes
+        captureSolution = saveFirstSolution
         var depth = 0
         var excluded = -1
         try {
@@ -300,7 +311,8 @@ internal class DlxEngine(
                 excluded = firstNodeOfRowId[excludedRowId]
                 var node = excluded
                 do {
-                    down[up[node]] = down[node]; up[down[node]] = up[node]
+                    down[up[node]] = down[node]
+                    up[down[node]] = up[node]
                     columnSize[columnOfNode[node]]--
                     node = right[node]
                 } while (node != excluded)
@@ -316,14 +328,20 @@ internal class DlxEngine(
                 // No throwing checkpoints inside this indivisible cover group.
                 cover(columnOfNode[firstNode])
                 var j = right[firstNode]
-                while (j != firstNode) { cover(columnOfNode[j]); j = right[j] }
-                givenRows[depth] = firstNode; currentSolution[depth] = rowId; depth++
+                while (j != firstNode) {
+                    cover(columnOfNode[j])
+                    j = right[j]
+                }
+                givenRows[depth] = firstNode
+                currentSolution[depth] = rowId
+                depth++
             }
             search(depth, maxSolutions)
             checkpointAction()
             return solutionCount
         } catch (failure: Throwable) {
-            solutionCount = 0; solvedBoardBuffer.fill(0)
+            solutionCount = 0
+            solvedBoardBuffer.fill(0)
             throw failure
         } finally {
             uncoverGivens(depth)
@@ -331,12 +349,14 @@ internal class DlxEngine(
                 var node = left[excluded]
                 while (true) {
                     columnSize[columnOfNode[node]]++
-                    down[up[node]] = node; up[down[node]] = node
+                    down[up[node]] = node
+                    up[down[node]] = node
                     if (node == excluded) break
                     node = left[node]
                 }
             }
-            checkpointAction = {}; busy = false
+            checkpointAction = {}
+            busy = false
         }
     }
 
@@ -405,12 +425,18 @@ internal class DlxEngine(
             while (r != bestCol) {
                 currentSolution[depth] = rowOfNode[r]
                 var j = right[r]
-                while (j != r) { cover(columnOfNode[j]); j = right[j] }
+                while (j != r) {
+                    cover(columnOfNode[j])
+                    j = right[j]
+                }
                 try {
                     search(depth + 1, maxSolutions)
                 } finally {
                     j = left[r]
-                    while (j != r) { uncover(columnOfNode[j]); j = left[j] }
+                    while (j != r) {
+                        uncover(columnOfNode[j])
+                        j = left[j]
+                    }
                 }
                 if (limitReached) break
                 r = down[r]

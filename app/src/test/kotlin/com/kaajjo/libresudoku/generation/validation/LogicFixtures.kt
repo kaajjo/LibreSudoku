@@ -30,9 +30,16 @@ internal fun corpusCases(): List<CorpusCase> {
             12 -> SudokuGeometry(12, 3, 4)
             else -> error("Unexpected corpus geometry: $size")
         }
-        CorpusCase(geometry, seed, fields[2], fields[3].toIntOrNull(),
-            fields[4].toInt(), fields[5].toLong(), fields[6].toLong(),
-            fields[7].map { Character.digit(it, 36) }.toIntArray())
+        CorpusCase(
+            geometry,
+            seed,
+            fields[2],
+            fields[3].toIntOrNull(),
+            fields[4].toInt(),
+            fields[5].toLong(),
+            fields[6].toLong(),
+            fields[7].map { Character.digit(it, 36) }.toIntArray()
+        )
     }
     check(cases.size == 420) { "Incomplete regression corpus" }
     check(cases.map { it.geometry.size to it.seed }.toSet().size == cases.size) {

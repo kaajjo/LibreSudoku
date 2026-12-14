@@ -51,8 +51,16 @@ class ClassicSearchTest {
             val report = (checked.rating as LogicalRating.Rated).report
             assertEquals(level, checked.difficulty)
             assertArrayEquals(first.solution, report.solutionSnapshot())
-            assertEquals(RatingMetadata(checked.ratingVersion, report.tier, report.counts(),
-                effortScore = checked.effortScore, scorePolicy = checked.scorePolicy), first.ratingMetadata)
+            assertEquals(
+                RatingMetadata(
+                    checked.ratingVersion,
+                    report.tier,
+                    report.counts(),
+                    effortScore = checked.effortScore,
+                    scorePolicy = checked.scorePolicy
+                ),
+                first.ratingMetadata
+            )
         }
     }
 
@@ -72,8 +80,11 @@ class ClassicSearchTest {
 
     @Test
     fun nodeBudgetFailureDiscardsTheAttempt() = runBlocking {
-        val controller = QQWingControllerV2(Random(310000), maxGenerationAttempts = 2,
-            maxSearchNodesPerCheck = 1)
+        val controller = QQWingControllerV2(
+            Random(310000),
+            maxGenerationAttempts = 2,
+            maxSearchNodesPerCheck = 1
+        )
         try {
             controller.generate(Default6x6, Challenge)
             fail("An incomplete search cannot certify a puzzle")

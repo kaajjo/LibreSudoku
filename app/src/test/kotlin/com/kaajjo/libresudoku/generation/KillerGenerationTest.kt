@@ -13,8 +13,8 @@ import com.kaajjo.libresudoku.generation.validation.IndependentOracle
 import com.kaajjo.libresudoku.ui.components.generation.GenerationSession
 import com.kaajjo.libresudoku.ui.components.generation.GenerationState
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -36,12 +36,18 @@ class KillerGenerationTest {
             val generator = GamePuzzleGenerator(controller(123))
             val saved = mutableListOf<QQWingResult>()
             val errors = mutableListOf<Exception>()
-            val session = GenerationSession(this, generate = generator::generate,
-                onError = { errors += it })
+            val session = GenerationSession(
+                this,
+                generate = generator::generate,
+                onError = { errors += it }
+            )
             try {
                 session.start(killer, GameDifficulty.Easy) { saved += it }
-                assertEquals("$killer failed: $errors", GenerationState.Completed,
-                    session.state.first { it is GenerationState.Completed || it is GenerationState.SaveFailed })
+                assertEquals(
+                    "$killer failed: $errors",
+                    GenerationState.Completed,
+                    session.state.first { it is GenerationState.Completed || it is GenerationState.SaveFailed }
+                )
                 val result = saved.single()
                 // Cages complement the existing unique puzzle; removing its givens would lose
                 // the uniqueness guarantee supplied by the classical generator.
@@ -57,9 +63,12 @@ class KillerGenerationTest {
                 assertEquals(1, independent.size)
                 assertArrayEquals(independent.single(), result.solution)
                 val baseRating = checkNotNull(expected.ratingMetadata)
-                assertEquals(baseRating.copy(
-                    version = "killer-classic-base-v1:${baseRating.version}"
-                ), result.ratingMetadata)
+                assertEquals(
+                    baseRating.copy(
+                        version = "killer-classic-base-v1:${baseRating.version}"
+                    ),
+                    result.ratingMetadata
+                )
                 assertValidCages(result, killer)
                 val parser = SudokuParser()
                 val encoded = parser.killerSudokuCagesToString(checkNotNull(result.killerCages))
@@ -80,8 +89,11 @@ class KillerGenerationTest {
         val session = GenerationSession(this, onError = { errors += it })
         try {
             session.start(GameType.Killer6x6, GameDifficulty.Easy) { saved += it }
-            assertEquals("Default session failed: $errors", GenerationState.Completed,
-                session.state.first { it is GenerationState.Completed || it is GenerationState.SaveFailed })
+            assertEquals(
+                "Default session failed: $errors",
+                GenerationState.Completed,
+                session.state.first { it is GenerationState.Completed || it is GenerationState.SaveFailed }
+            )
             assertValidCages(saved.single(), GameType.Killer6x6)
             assertTrue(errors.isEmpty())
         } finally {
@@ -91,8 +103,12 @@ class KillerGenerationTest {
 
     @Test
     fun killerRouting_PreservesAllFourRequestedDifficultyLabels() = generationTest {
-        val categories = listOf(GameDifficulty.Easy, GameDifficulty.Moderate,
-            GameDifficulty.Hard, GameDifficulty.Challenge)
+        val categories = listOf(
+            GameDifficulty.Easy,
+            GameDifficulty.Moderate,
+            GameDifficulty.Hard,
+            GameDifficulty.Challenge
+        )
         for ((index, category) in categories.withIndex()) {
             val seed = 601509000L + index * 1000003L
             val result = GamePuzzleGenerator(controller(seed))
@@ -121,10 +137,14 @@ class KillerGenerationTest {
     @Test
     fun killerSearchExhaustion_RetriesWithoutSavingAnotherDifficulty() = generationTest {
         val profile = GenerationProfile(GameDifficulty.entries.associateWith { 1..1 })
-        val generator = GamePuzzleGenerator(QQWingControllerV2(
-            random = Random(4), maxGenerationAttempts = 1,
-            maxGenerationMillis = 60_000, profileFor = { profile }
-        ))
+        val generator = GamePuzzleGenerator(
+            QQWingControllerV2(
+                random = Random(4),
+                maxGenerationAttempts = 1,
+                maxGenerationMillis = 60_000,
+                profileFor = { profile }
+            )
+        )
         val saved = mutableListOf<QQWingResult>()
         val errors = mutableListOf<Exception>()
         val retried = CompletableDeferred<Unit>()
@@ -168,8 +188,10 @@ class KillerGenerationTest {
             }
             session.state.first { it is GenerationState.SaveFailed }
             session.retry()
-            assertEquals(GenerationState.Completed,
-                session.state.first { it is GenerationState.Completed })
+            assertEquals(
+                GenerationState.Completed,
+                session.state.first { it is GenerationState.Completed }
+            )
             assertEquals(1, generationCalls)
             assertEquals(2, attempted.size)
             assertSame(attempted[0], attempted[1])
@@ -196,9 +218,12 @@ class KillerGenerationTest {
         assertEquals(cages.size, cages.map { it.id }.distinct().size)
         val coordinates = cages.flatMap { cage -> cage.cells.map { it.row to it.col } }
         assertEquals(type.size * type.size, coordinates.size)
-        assertEquals((0 until type.size).flatMap { row ->
-            (0 until type.size).map { col -> row to col }
-        }.toSet(), coordinates.toSet())
+        assertEquals(
+            (0 until type.size).flatMap { row ->
+                (0 until type.size).map { col -> row to col }
+            }.toSet(),
+            coordinates.toSet()
+        )
         for (cage in cages) {
             assertTrue("Unexpected cage size ${cage.cells.size}", cage.cells.size in 1..5)
             val values = cage.cells.map { cell ->
@@ -227,7 +252,8 @@ class KillerGenerationTest {
     }
 
     private fun controller(seed: Long) = QQWingControllerV2(
-        random = Random(seed), maxGenerationMillis = 60_000
+        random = Random(seed),
+        maxGenerationMillis = 60_000
     )
 
     private fun generationTest(block: suspend CoroutineScope.() -> Unit) = runBlocking {

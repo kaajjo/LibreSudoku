@@ -30,8 +30,14 @@ object DlxGenerator {
                 return generateWithSolution(type, target(), random, topK, nodeLimit, checkpoint)
             }
             // Choose a target once per full solution, even for a variable range
-            val current = passes ?: ShuffledClueRemoval(ClassicGameTypes.geometryOf(type),
-                target(), plan.order, random, nodeLimit, checkpoint)
+            val current = passes ?: ShuffledClueRemoval(
+                ClassicGameTypes.geometryOf(type),
+                target(),
+                plan.order,
+                random,
+                nodeLimit,
+                checkpoint
+            )
             val candidate = current.next(skipSingles)
             passes = current.takeIf { it.hasNext }
             return candidate
@@ -50,8 +56,8 @@ object DlxGenerator {
      * @param random Random source owned by this request.
      * @param topK Positive candidate pool size for clue removal.
      */
-    fun generate(type: GameType, targetEmptyCells: Int, random: Random=Random.Default, topK: Int=4): IntArray =
-        generateWithSolution(type,targetEmptyCells,random,topK).puzzle
+    fun generate(type: GameType, targetEmptyCells: Int, random: Random = Random.Default, topK: Int = 4): IntArray =
+        generateWithSolution(type, targetEmptyCells, random, topK).puzzle
 
     /**
      * Generates a unique classical puzzle together with its full solution.
@@ -64,10 +70,20 @@ object DlxGenerator {
      * @param checkpoint Cooperative cancellation or deadline callback; exceptions propagate to the caller.
      */
     fun generateWithSolution(
-        type: GameType, targetEmptyCells: Int, random: Random=Random.Default, topK: Int=4,
-        maxSearchNodesPerCheck: Long=2_000_000L, checkpoint: () -> Unit={}
+        type: GameType,
+        targetEmptyCells: Int,
+        random: Random = Random.Default,
+        topK: Int = 4,
+        maxSearchNodesPerCheck: Long = 2_000_000L,
+        checkpoint: () -> Unit = {}
     ): GeneratedPuzzle {
-        return ClassicPuzzleGenerator.generate(ClassicGameTypes.geometryOf(type),
-            targetEmptyCells,random,topK,maxSearchNodesPerCheck,checkpoint)
+        return ClassicPuzzleGenerator.generate(
+            ClassicGameTypes.geometryOf(type),
+            targetEmptyCells,
+            random,
+            topK,
+            maxSearchNodesPerCheck,
+            checkpoint
+        )
     }
 }

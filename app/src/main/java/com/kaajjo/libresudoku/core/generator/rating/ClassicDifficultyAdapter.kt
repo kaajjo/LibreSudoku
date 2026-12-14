@@ -1,8 +1,8 @@
 package com.kaajjo.libresudoku.core.generator.rating
 
+import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
 
 /**
  * Combines the logical report with the application-facing category and policy identifiers.
@@ -36,6 +36,7 @@ class ClassicDifficultyAdapter(
     limits: EvaluationLimits = EvaluationLimits()
 ) {
     private val rater = QqWingLogicalRater(limits)
+
     /** Shared rating version; [ratingVersion] with a type adds its geometry-specific policy. */
     val ratingVersion: String = rater.version +
         (if (exposeSimple) ":five-labels" else ":four-labels")
@@ -74,7 +75,10 @@ class ClassicDifficultyAdapter(
         )
         val difficulty = when (raw) {
             is LogicalRating.Rated -> RatingPolicy.difficulty(
-                geometry, checkNotNull(raw.report.techniqueFloor), raw.report.effortScore, exposeSimple
+                geometry = geometry,
+                techniqueFloor = checkNotNull(raw.report.techniqueFloor),
+                effortScore = raw.report.effortScore,
+                exposeSimple = exposeSimple
             )
             is LogicalRating.BeyondSupported,
             is LogicalRating.AlreadySolved,
@@ -82,7 +86,9 @@ class ClassicDifficultyAdapter(
             is LogicalRating.Contradiction -> null
         }
         return ClassicAssessment(
-            difficulty, raw, ratingVersion(type),
+            difficulty = difficulty,
+            rating = raw,
+            ratingVersion = ratingVersion(type),
             effortScore = (raw as? LogicalRating.Rated)?.report?.effortScore,
             scorePolicy = if (raw is LogicalRating.Rated) RatingPolicy.identifier(geometry) else null
         )

@@ -29,7 +29,11 @@ internal class ShuffledClueRemoval(
     }
 
     private val forced = ForcedClueCheck(topology, solution)
-    private val alternative = if (geometry.size == 6) SixBySixAlternativeCheck(topology, nodeLimit, checkpoint) else null
+    private val alternative = if (geometry.size == 6) {
+        SixBySixAlternativeCheck(topology, nodeLimit, checkpoint)
+    } else {
+        null
+    }
     private val indices = IntArray(topology.cells) { it }
     private val board = IntArray(topology.cells)
     private val givens = if (order == RemovalOrder.CHOICE_TWO) IntArray(topology.units.size) else null
@@ -53,6 +57,7 @@ internal class ShuffledClueRemoval(
         var checks = 0
         var nodes = initialNodes
         var singlesOnly = true
+
         for (i in indices.indices) {
             checkpoint()
             if (givens != null) chooseFromTwo(i, givens)
@@ -60,6 +65,7 @@ internal class ShuffledClueRemoval(
             val value = board[cell]
             board[cell] = 0
             checks++
+
             if (!forced.isForced(board, cell, checkpoint)) {
                 val ambiguous = alternative?.exists(board, cell, value)
                     ?: engine.hasAlternativeAfterRemoval(board, cell, value, checkpoint, nodeLimit)
@@ -70,7 +76,12 @@ internal class ShuffledClueRemoval(
                 }
                 singlesOnly = false
             }
-            if (givens != null) for (unit in topology.cellUnits[cell]) givens[unit]--
+
+            if (givens != null) {
+                for (unit in topology.cellUnits[cell]) {
+                    givens[unit]--
+                }
+            }
             if (++holes == target) break
         }
         checkpoint()

@@ -41,7 +41,6 @@ class QQWingTest {
         assert(!qqwing.isSolved())
     }
 
-
     @Test fun solve6x6_UniqueSolution_ReturnsTrue() {
         val board = SudokuParser().parseBoard(
             board = "500600000020053001100350040000001005",

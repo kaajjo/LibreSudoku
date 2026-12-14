@@ -9,10 +9,10 @@ import com.kaajjo.libresudoku.core.qqwing.models.QQWingResult
 import com.kaajjo.libresudoku.core.qqwing.models.RatingMetadata
 import com.kaajjo.libresudoku.ui.components.generation.GenerationSession
 import com.kaajjo.libresudoku.ui.components.generation.GenerationState
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -46,7 +46,9 @@ class GenerationSessionTest {
             session.state.first { it == GenerationState.Completed }
             assertEquals(listOf(GameDifficulty.Hard, GameDifficulty.Hard), requested)
             assertEquals(GameDifficulty.Hard, saved.single().difficulty)
-        } finally { session.cancel() }
+        } finally {
+            session.cancel()
+        }
     }
 
     @Test
@@ -74,7 +76,9 @@ class GenerationSessionTest {
             yield()
             assertEquals(GenerationState.Idle, session.state.value)
             assertEquals(3, calls)
-        } finally { session.cancel() }
+        } finally {
+            session.cancel()
+        }
     }
 
     @Test
@@ -90,7 +94,9 @@ class GenerationSessionTest {
             session.state.first { it == GenerationState.Completed }
             assertEquals(List(4) { GameDifficulty.Hard }, requested)
             assertEquals(List(3) { GameDifficulty.Hard }, saved)
-        } finally { session.cancel() }
+        } finally {
+            session.cancel()
+        }
     }
 
     @Test
@@ -108,7 +114,9 @@ class GenerationSessionTest {
             assertEquals(2, calls)
             assertEquals(1, saved)
             assertEquals(1, errors.size)
-        } finally { session.cancel() }
+        } finally {
+            session.cancel()
+        }
     }
 
     @Test
@@ -130,7 +138,9 @@ class GenerationSessionTest {
             assertEquals(GameDifficulty.Easy, saved.single().difficulty)
             assertEquals(true, saved.single().ratingMetadata?.logicallySolved)
             assertTrue(errors.isEmpty())
-        } finally { session.cancel() }
+        } finally {
+            session.cancel()
+        }
     }
 
     @Test
@@ -160,7 +170,9 @@ class GenerationSessionTest {
             assertEquals(3, generated)
             assertEquals(3, saved.size)
             assertSame(failedPuzzle, saved[1])
-        } finally { session.cancel() }
+        } finally {
+            session.cancel()
+        }
     }
 
     @Test
@@ -182,7 +194,9 @@ class GenerationSessionTest {
             assertEquals(GenerationState.Idle, session.state.value)
             assertEquals(1, calls)
             assertEquals(0, saved)
-        } finally { session.cancel() }
+        } finally {
+            session.cancel()
+        }
     }
 
     @Test
@@ -271,7 +285,9 @@ class GenerationSessionTest {
             puzzle(GameDifficulty.Unspecified),
             puzzle(GameDifficulty.Custom),
             puzzle(GameDifficulty.Easy).copy(ratingMetadata = null),
-            puzzle(GameDifficulty.Easy).let { it.copy(ratingMetadata = it.ratingMetadata!!.copy(logicallySolved = false)) },
+            puzzle(GameDifficulty.Easy).let {
+                it.copy(ratingMetadata = it.ratingMetadata!!.copy(logicallySolved = false))
+            },
             puzzle(GameDifficulty.Easy).copy(solutionCount = 2)
         )
         for (requested in listOf(GameDifficulty.Easy, GameDifficulty.Unspecified)) {
@@ -291,7 +307,9 @@ class GenerationSessionTest {
                     retried.await()
                     assertTrue(session.state.value is GenerationState.Running)
                     assertEquals(0, saved)
-                } finally { session.cancel() }
+                } finally {
+                    session.cancel()
+                }
             }
         }
     }
@@ -310,7 +328,9 @@ class GenerationSessionTest {
             session.state.first { it == GenerationState.Completed }
             assertEquals(List(3) { GameDifficulty.Unspecified }, requested)
             assertEquals(available, saved)
-        } finally { session.cancel() }
+        } finally {
+            session.cancel()
+        }
     }
 
     private fun singleHoleProfile() = GenerationProfile(
@@ -325,7 +345,10 @@ class GenerationSessionTest {
     )
 
     private fun puzzle(difficulty: GameDifficulty) = QQWingResult(
-        intArrayOf(0), intArrayOf(1), difficulty, 1,
+        intArrayOf(0),
+        intArrayOf(1),
+        difficulty,
+        1,
         RatingMetadata("test", LogicTier.NAKED_SINGLES, emptyMap())
     )
 
