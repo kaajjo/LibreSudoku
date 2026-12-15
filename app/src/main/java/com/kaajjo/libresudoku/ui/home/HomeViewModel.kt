@@ -106,17 +106,17 @@ class HomeViewModel
     }
 
     fun changeDifficulty(diff: Int) {
-        val indexToSet = difficulties.indexOf(selectedDifficulty) + diff
-        if (indexToSet >= 0 && indexToSet < difficulties.count()) {
-            selectedDifficulty = difficulties[indexToSet]
-        }
+        selectedDifficulty = difficulties.cycle(selectedDifficulty, diff)
     }
 
     fun changeType(diff: Int) {
-        val indexToSet = types.indexOf(selectedType) + diff
-        if (indexToSet >= 0 && indexToSet < types.count()) {
-            selectedType = types[indexToSet]
-        }
+        selectedType = types.cycle(selectedType, diff)
+    }
+
+    private fun <T> List<T>.cycle(current: T, step: Int): T {
+        val index = indexOf(current)
+        if (index == -1) return if (step < 0) last() else first()
+        return this[(index + step).mod(size)]
     }
 
     private companion object {

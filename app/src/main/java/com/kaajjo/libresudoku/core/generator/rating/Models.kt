@@ -17,6 +17,7 @@ data class SudokuGeometry(val size: Int, val boxHeight: Int, val boxWidth: Int) 
             "A rectangular box must contain exactly size cells"
         }
     }
+
     val cellCount: Int get() = size * size
 }
 
@@ -29,28 +30,48 @@ enum class LogicTier { NAKED_SINGLES, SINGLES, PAIRS, LOCKED_CANDIDATES, ADVANCE
 
 enum class Technique(val tier: LogicTier) {
     SINGLE(LogicTier.NAKED_SINGLES),
-    HIDDEN_SINGLE_ROW(LogicTier.SINGLES), HIDDEN_SINGLE_COLUMN(LogicTier.SINGLES),
+    HIDDEN_SINGLE_ROW(LogicTier.SINGLES),
+    HIDDEN_SINGLE_COLUMN(LogicTier.SINGLES),
     HIDDEN_SINGLE_SECTION(LogicTier.SINGLES),
-    NAKED_PAIR_ROW(LogicTier.BASIC), NAKED_PAIR_COLUMN(LogicTier.BASIC), NAKED_PAIR_SECTION(LogicTier.BASIC),
-    HIDDEN_PAIR_ROW(LogicTier.BASIC), HIDDEN_PAIR_COLUMN(LogicTier.BASIC), HIDDEN_PAIR_SECTION(LogicTier.BASIC),
+    NAKED_PAIR_ROW(LogicTier.BASIC),
+    NAKED_PAIR_COLUMN(LogicTier.BASIC),
+    NAKED_PAIR_SECTION(LogicTier.BASIC),
+    HIDDEN_PAIR_ROW(LogicTier.BASIC),
+    HIDDEN_PAIR_COLUMN(LogicTier.BASIC),
+    HIDDEN_PAIR_SECTION(LogicTier.BASIC),
     POINTING_PAIR_TRIPLE_ROW(LogicTier.BASIC),
     POINTING_PAIR_TRIPLE_COLUMN(LogicTier.BASIC),
-    ROW_BOX(LogicTier.BASIC), COLUMN_BOX(LogicTier.BASIC),
-    NAKED_TRIPLE(LogicTier.BASIC), HIDDEN_TRIPLE(LogicTier.BASIC),
-    NAKED_QUAD(LogicTier.ADVANCED), HIDDEN_QUAD(LogicTier.ADVANCED),
-    X_WING(LogicTier.ADVANCED), SWORDFISH(LogicTier.ADVANCED), JELLYFISH(LogicTier.ADVANCED),
-    XY_WING(LogicTier.ADVANCED), XYZ_WING(LogicTier.ADVANCED), W_WING(LogicTier.ADVANCED),
-    SKYSCRAPER(LogicTier.ADVANCED), TWO_STRING_KITE(LogicTier.ADVANCED),
-    FINNED_X_WING(LogicTier.ADVANCED), EMPTY_RECTANGLE(LogicTier.ADVANCED),
-    COLOR_WRAP(LogicTier.ADVANCED), COLOR_TRAP(LogicTier.ADVANCED),
-    X_CHAIN(LogicTier.CHAINS), XY_CHAIN(LogicTier.CHAINS), AIC(LogicTier.CHAINS),
+    ROW_BOX(LogicTier.BASIC),
+    COLUMN_BOX(LogicTier.BASIC),
+    NAKED_TRIPLE(LogicTier.BASIC),
+    HIDDEN_TRIPLE(LogicTier.BASIC),
+    NAKED_QUAD(LogicTier.ADVANCED),
+    HIDDEN_QUAD(LogicTier.ADVANCED),
+    X_WING(LogicTier.ADVANCED),
+    SWORDFISH(LogicTier.ADVANCED),
+    JELLYFISH(LogicTier.ADVANCED),
+    XY_WING(LogicTier.ADVANCED),
+    XYZ_WING(LogicTier.ADVANCED),
+    W_WING(LogicTier.ADVANCED),
+    SKYSCRAPER(LogicTier.ADVANCED),
+    TWO_STRING_KITE(LogicTier.ADVANCED),
+    FINNED_X_WING(LogicTier.ADVANCED),
+    EMPTY_RECTANGLE(LogicTier.ADVANCED),
+    COLOR_WRAP(LogicTier.ADVANCED),
+    COLOR_TRAP(LogicTier.ADVANCED),
+    X_CHAIN(LogicTier.CHAINS),
+    XY_CHAIN(LogicTier.CHAINS),
+    AIC(LogicTier.CHAINS),
     ALS_XZ(LogicTier.CHAINS),
     FULL_HOUSE(LogicTier.NAKED_SINGLES)
 }
 
 enum class LogicStatus { SOLVED, STALLED, CONTRADICTION }
+
 data class Candidate(val cell: Int, val value: Int)
+
 enum class LinkKind { STRONG, WEAK }
+
 /**
  * unit = -1 for an intra-cell link; otherwise rows 0..N-1, columns N..2N-1, boxes 2N..3N-1.
  *
@@ -60,6 +81,7 @@ enum class LinkKind { STRONG, WEAK }
  * @param unit Unit index: rows 0..N-1, columns N..2N-1, boxes 2N..3N-1; -1 for an intra-cell link.
  */
 data class InferenceLink(val from: Candidate, val to: Candidate, val kind: LinkKind, val unit: Int)
+
 data class ColoredCandidate(val candidate: Candidate, val color: Int)
 
 internal fun <T> frozen(items: Collection<T>): List<T> = Collections.unmodifiableList(ArrayList(items))
@@ -106,7 +128,9 @@ class LogicalStep internal constructor(
     val value: Int get() = placements.firstOrNull()?.value ?: symbols.firstOrNull() ?: 0
     val row: Int get() = if (position < 0) -1 else position / boardSize
     val column: Int get() = if (position < 0) -1 else position % boardSize
-    fun signature(): String = "$technique|$placements|$eliminations|$supportCells|$symbols|$units|$links|$colors|$supportSplit"
+
+    fun signature(): String =
+        "$technique|$placements|$eliminations|$supportCells|$symbols|$units|$links|$colors|$supportSplit"
 }
 
 /**
@@ -114,7 +138,8 @@ class LogicalStep internal constructor(
  *
  * @param operations Number of operations completed before the evaluation budget was exhausted.
  */
-class EvaluationBudgetExceeded(val operations: Long) : RuntimeException("Logical evaluation work budget exhausted at $operations")
+class EvaluationBudgetExceeded(val operations: Long) :
+    RuntimeException("Logical evaluation work budget exhausted at $operations")
 
 /**
  * Limits the supported logical search and its computational work.
@@ -137,8 +162,11 @@ data class EvaluationLimits(
 }
 
 internal class EvaluationControl(val limits: EvaluationLimits, private val checkpoint: () -> Unit) {
-    var operations: Long = 0L; private set
+    var operations: Long = 0L
+        private set
+
     fun check() = checkpoint()
+
     fun tick() {
         if (operations >= limits.maxOperations) throw EvaluationBudgetExceeded(operations)
         operations++
@@ -180,22 +208,30 @@ class LogicReport internal constructor(
     val steps: List<LogicalStep> = frozen(steps)
     val remainingCells: Int = board.count { it == 0 }
     val moveCount: Int = uses.sum()
+
     fun solutionSnapshot(): IntArray = board.copyOf()
+
     fun candidateMasksSnapshot(): IntArray = candidates.copyOf()
+
     fun uses(technique: Technique): Int = uses[technique.ordinal]
+
     fun counts(): Map<Technique, Int> = Collections.unmodifiableMap(Technique.values().associateWith { uses(it) })
 }
 
 sealed class LogicalRating {
     data class Rated(val report: LogicReport, val lowerTiersStalled: List<LogicTier>) : LogicalRating()
+
     /**
      * STALLED under the configured catalogue/chain/ALS ceilings, not proof of a need to guess.
      *
      * @param report Final stalled pass under the configured catalogue and evaluation limits.
      */
     data class BeyondSupported(val report: LogicReport) : LogicalRating()
+
     data class InvalidInput(val reason: String) : LogicalRating()
+
     data class Contradiction(val report: LogicReport) : LogicalRating()
+
     data class AlreadySolved(val report: LogicReport) : LogicalRating()
 }
 
@@ -211,21 +247,42 @@ internal class Topology(val geometry: SudokuGeometry) {
     val row = IntArray(cells) { it / n }
     val col = IntArray(cells) { it % n }
     val box = IntArray(cells) { row[it] / geometry.boxHeight * (n / geometry.boxWidth) + col[it] / geometry.boxWidth }
-    val units = Array(3 * n) { u -> when {
-        u < n -> IntArray(n) { u * n + it }
-        u < 2 * n -> IntArray(n) { it * n + u - n }
-        else -> (0 until cells).filter { box[it] == u - 2 * n }.toIntArray()
-    } }
+    val units = Array(3 * n) { u ->
+        when {
+            u < n -> IntArray(n) { u * n + it }
+            u < 2 * n -> IntArray(n) { it * n + u - n }
+            else -> (0 until cells).filter { box[it] == u - 2 * n }.toIntArray()
+        }
+    }
+
+    // Hidden singles and locked candidates search boxes, then rows, then columns
+    val boxesFirst = IntArray(3 * n) { (it + 2 * n) % (3 * n) }
     val cellUnits = Array(cells) { intArrayOf(row[it], n + col[it], 2 * n + box[it]) }
+
+    // Bit p is set in overlap[u][v] if units[u][p] also belongs to v
+    val overlap = Array(units.size) { u ->
+        val mask = IntArray(units.size)
+        for (p in units[u].indices) {
+            for (v in cellUnits[units[u][p]]) {
+                mask[v] = mask[v] or (1 shl p)
+            }
+        }
+        mask
+    }
+
     fun sees(a: Int, b: Int): Boolean = a != b && (row[a] == row[b] || col[a] == col[b] || box[a] == box[b])
+
     val peers = Array(cells) { a -> (0 until cells).filter { sees(a, it) }.toIntArray() }
+
     fun sharedUnit(a: Int, b: Int): Int = when {
         row[a] == row[b] -> row[a]
         col[a] == col[b] -> n + col[a]
         else -> 2 * n + box[a]
     }
+
     companion object {
         private val cache = ConcurrentHashMap<SudokuGeometry, Topology>()
+
         fun of(g: SudokuGeometry): Topology {
             cache[g]?.let { return it }
             val created = Topology(g)
@@ -235,11 +292,18 @@ internal class Topology(val geometry: SudokuGeometry) {
 }
 
 internal fun bit(value: Int): Int = 1 shl (value - 1)
+
 internal fun population(mask: Int): Int = Integer.bitCount(mask)
+
 internal fun firstValue(mask: Int): Int = Integer.numberOfTrailingZeros(mask) + 1
+
 internal fun values(mask: Int): List<Int> {
-    val out = ArrayList<Int>(); var m = mask
-    while (m != 0) { out += firstValue(m); m = m and (m - 1) }
+    val out = ArrayList<Int>()
+    var m = mask
+    while (m != 0) {
+        out += firstValue(m)
+        m = m and (m - 1)
+    }
     return out
 }
 
@@ -251,7 +315,12 @@ internal fun values(mask: Int): List<Int> {
  * @param control Operation budget and cooperative cancellation checks shared by this evaluation.
  * @param visit Receives a reused index buffer; return true to stop enumeration. Copy it before retaining it.
  */
-internal inline fun combinations(count: Int, k: Int, control: EvaluationControl, visit: (IntArray) -> Boolean): Boolean {
+internal inline fun combinations(
+    count: Int,
+    k: Int,
+    control: EvaluationControl,
+    visit: (IntArray) -> Boolean
+): Boolean {
     if (k > count || k <= 0) return false
     val indices = IntArray(k) { it }
     while (true) {
@@ -261,6 +330,8 @@ internal inline fun combinations(count: Int, k: Int, control: EvaluationControl,
         while (p >= 0 && indices[p] == count - k + p) p--
         if (p < 0) return false
         indices[p]++
-        for (j in p + 1 until k) indices[j] = indices[j - 1] + 1
+        for (j in p + 1 until k) {
+            indices[j] = indices[j - 1] + 1
+        }
     }
 }

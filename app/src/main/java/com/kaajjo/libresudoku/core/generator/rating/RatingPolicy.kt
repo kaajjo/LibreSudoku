@@ -24,19 +24,24 @@ object RatingPolicy {
      *
      * @param distinguishNakedSingles Whether a naked-singles-only pass precedes the combined singles pass.
      */
-    fun activeTiers(distinguishNakedSingles: Boolean = false): List<LogicTier> =
-        if (distinguishNakedSingles) listOf(
-            LogicTier.NAKED_SINGLES, LogicTier.SINGLES, LogicTier.BASIC,
-            LogicTier.ADVANCED, LogicTier.CHAINS
-        ) else listOf(LogicTier.SINGLES, LogicTier.BASIC, LogicTier.ADVANCED, LogicTier.CHAINS)
+    fun activeTiers(distinguishNakedSingles: Boolean = false): List<LogicTier> = if (distinguishNakedSingles) {
+        listOf(
+            LogicTier.NAKED_SINGLES,
+            LogicTier.SINGLES,
+            LogicTier.BASIC,
+            LogicTier.ADVANCED,
+            LogicTier.CHAINS
+        )
+    } else {
+        listOf(LogicTier.SINGLES, LogicTier.BASIC, LogicTier.ADVANCED, LogicTier.CHAINS)
+    }
 
     /**
      * Checks whether calibrated effort-score thresholds apply.
      *
      * @param geometry Grid and box dimensions; only ordinary 9x9 with 3x3 boxes uses thresholds.
      */
-    fun usesScoreThresholds(geometry: SudokuGeometry): Boolean =
-        geometry == SudokuGeometry(9, 3, 3)
+    fun usesScoreThresholds(geometry: SudokuGeometry): Boolean = geometry == SudokuGeometry(9, 3, 3)
 
     /**
      * A geometry-specific label change does not invalidate ratings for the other sizes.
@@ -123,8 +128,11 @@ object RatingPolicy {
         val floor = when (techniqueFloor) {
             LogicTier.NAKED_SINGLES -> if (exposeSimple) GameDifficulty.Simple else GameDifficulty.Easy
             // With five labels, hidden singles must remain Easy between Simple and BASIC.
-            LogicTier.SINGLES -> if (!exposeSimple && labelPolicyVersion(geometry) != null) GameDifficulty.Moderate
-                else GameDifficulty.Easy
+            LogicTier.SINGLES -> if (!exposeSimple && labelPolicyVersion(geometry) != null) {
+                GameDifficulty.Moderate
+            } else {
+                GameDifficulty.Easy
+            }
             LogicTier.PAIRS, LogicTier.LOCKED_CANDIDATES, LogicTier.BASIC -> GameDifficulty.Moderate
             LogicTier.ADVANCED -> GameDifficulty.Hard
             LogicTier.CHAINS -> GameDifficulty.Challenge

@@ -50,6 +50,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TestTimeSource
+import kotlin.time.TimeSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GameViewModelTest {
@@ -198,7 +201,9 @@ class GameViewModelTest {
     @Test
     fun `last digit persists the completed board and record exactly once`() = runGameTest {
         coEvery { boardRepository.get(BOARD_ID) } returns board(emptyCells = 1)
-        val viewModel = loadedGame()
+        val clock = TestTimeSource()
+        val viewModel = loadedGame(clock)
+        clock += 1_237.milliseconds
         viewModel.sendEvent(GameUiEvent.CellTapped(0, 0))
         viewModel.sendEvent(GameUiEvent.NumberTapped(5))
         runCurrent()
@@ -210,6 +215,10 @@ class GameViewModelTest {
         assertEquals(true, persistedGame?.completed)
         assertEquals(false, persistedGame?.canContinue)
         assertEquals(false, persistedGame?.giveUp)
+        val elapsed = java.time.Duration.ofMillis(1_237)
+        assertEquals("00:01", viewModel.uiState.value.timeText)
+        assertEquals(elapsed, persistedGame?.timer)
+        coVerify(exactly = 1) { recordRepository.insert(match<Record> { it.time == elapsed }) }
         assertEquals(1, savedGames.count { it.completed })
         coVerify(exactly = 1) { recordRepository.insert(any<Record>()) }
 
@@ -220,6 +229,75 @@ class GameViewModelTest {
         assertEquals(SOLUTION, persistedGame?.currentBoard)
         assertEquals(1, savedGames.count { it.completed })
         coVerify(exactly = 1) { recordRepository.insert(any<Record>()) }
+    }
+
+    @Test
+    fun `late timer wakeup catches up in one update and one save`() = runGameTest {
+        val clock = TestTimeSource()
+        val viewModel = loadedGame(clock)
+        val savesAfterLoad = savedGames.size
+        clock += 4_250.milliseconds
+        advanceTimeBy(1_000)
+        runCurrent()
+
+        assertEquals("00:04", viewModel.uiState.value.timeText)
+        assertEquals(savesAfterLoad + 1, savedGames.size)
+        assertEquals(java.time.Duration.ofMillis(4_250), savedGames.last().timer)
+
+        clock += 750.milliseconds
+        advanceTimeBy(750)
+        runCurrent()
+        assertEquals("00:05", viewModel.uiState.value.timeText)
+    }
+
+    @Test
+    fun `short intervals across manual and dialog pauses add up to a second`() = runGameTest {
+        val viewModel = loadedGame()
+        advanceTimeBy(327)
+        viewModel.sendEvent(GameUiEvent.TogglePause)
+        advanceTimeBy(5_000)
+        viewModel.sendEvent(GameUiEvent.TogglePause)
+        advanceTimeBy(412)
+        viewModel.sendEvent(GameUiEvent.ShowGiveUpDialog)
+        advanceTimeBy(3_000)
+        viewModel.sendEvent(GameUiEvent.DismissGiveUpDialog)
+        advanceTimeBy(260)
+        runCurrent()
+        assertEquals("00:00", viewModel.uiState.value.timeText)
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals("00:01", viewModel.uiState.value.timeText)
+        assertEquals(java.time.Duration.ofSeconds(1), persistedGame?.timer)
+    }
+
+    @Test
+    fun `hint adds its penalty to active time and keeps the fractional second`() = runGameTest {
+        val viewModel = loadedGame()
+        advanceTimeBy(1_235)
+        viewModel.sendEvent(GameUiEvent.CellTapped(0, 0))
+        viewModel.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Hint))
+        runCurrent()
+        assertEquals("00:31", viewModel.uiState.value.timeText)
+        assertEquals(java.time.Duration.ofMillis(31_235), persistedGame?.timer)
+        advanceTimeBy(765)
+        runCurrent()
+        assertEquals("00:32", viewModel.uiState.value.timeText)
+    }
+
+    @Test
+    fun `restart excludes dialog time and respects timer reset setting`() = runGameTest {
+        for (reset in listOf(false, true)) {
+            stubSettings(GameSettings(resetTimerOnRestart = reset))
+            val viewModel = loadedGame()
+            advanceTimeBy(1_375)
+            viewModel.sendEvent(GameUiEvent.ShowRestartDialog)
+            advanceTimeBy(5_000)
+            viewModel.sendEvent(GameUiEvent.ConfirmRestart)
+            runCurrent()
+            assertEquals(if (reset) "00:00" else "00:01", viewModel.uiState.value.timeText)
+            assertEquals(java.time.Duration.ofMillis(if (reset) 0 else 1_375), persistedGame?.timer)
+            viewModel.viewModelScope.cancel()
+        }
     }
 
     @Test
@@ -242,6 +320,36 @@ class GameViewModelTest {
         advanceTimeBy(1_000)
         runCurrent()
         assertEquals("00:03", viewModel.uiState.value.timeText)
+        assertTrue(viewModel.uiState.value.gamePlaying)
+    }
+
+    @Test
+    fun `hidden timer disables manual pause but still excludes background time`() = runGameTest {
+        every { appSettings.timerEnabled } returns flowOf(false)
+        val viewModel = loadedGame()
+        viewModel.sendEvent(GameUiEvent.TogglePause)
+        assertTrue(viewModel.uiState.value.gamePlaying)
+
+        viewModel.sendEvent(GameUiEvent.ScreenPaused)
+        advanceTimeBy(5_000)
+        viewModel.sendEvent(GameUiEvent.ScreenResumed)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.gamePlaying)
+        assertEquals("00:00", viewModel.uiState.value.timeText)
+    }
+
+    @Test
+    fun `hiding the timer in settings clears manual pause on return`() = runGameTest {
+        val timerEnabled = MutableStateFlow(true)
+        every { appSettings.timerEnabled } returns timerEnabled
+        val viewModel = loadedGame()
+        viewModel.sendEvent(GameUiEvent.TogglePause)
+        viewModel.sendEvent(GameUiEvent.ScreenPaused)
+        timerEnabled.value = false
+        runCurrent()
+        assertFalse(viewModel.uiState.value.gamePlaying)
+
+        viewModel.sendEvent(GameUiEvent.ScreenResumed)
         assertTrue(viewModel.uiState.value.gamePlaying)
     }
 
@@ -518,7 +626,9 @@ class GameViewModelTest {
         }
     }
 
-    private fun TestScope.loadedGame(): GameViewModel = createViewModel().also {
+    private fun TestScope.loadedGame(
+        timeSource: TimeSource = testScheduler.timeSource
+    ): GameViewModel = createViewModel(timeSource = timeSource).also {
         it.sendEvent(GameUiEvent.ScreenResumed)
         runCurrent()
         assertFalse(it.uiState.value.isLoading)
@@ -526,7 +636,10 @@ class GameViewModelTest {
         assertTrue(it.uiState.value.gamePlaying)
     }
 
-    private fun createViewModel(playedBefore: Boolean = false) = GameViewModel(
+    private fun createViewModel(
+        playedBefore: Boolean = false,
+        timeSource: TimeSource = dispatcher.scheduler.timeSource
+    ) = GameViewModel(
         savedGameRepository = savedGameRepository,
         appSettingsManager = appSettings,
         recordRepository = recordRepository,
@@ -534,7 +647,8 @@ class GameViewModelTest {
         getBoardUseCase = GetBoardUseCase(boardRepository),
         themeSettingsManager = themeSettings,
         savedStateHandle = SavedStateHandle(mapOf("gameUid" to BOARD_ID, "playedBefore" to playedBefore)),
-        getAllRecordsUseCase = GetAllRecordsUseCase(recordRepository)
+        getAllRecordsUseCase = GetAllRecordsUseCase(recordRepository),
+        timeSource = timeSource
     ).also(viewModels::add)
 
     private fun stubSettings(settings: GameSettings) {

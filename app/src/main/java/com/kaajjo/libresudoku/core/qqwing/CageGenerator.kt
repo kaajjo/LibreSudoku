@@ -20,7 +20,7 @@ class CageGenerator(
             cells = listOf(startCell)
         )
 
-        if(getUnusedNeighbors(startCell).isEmpty()) {
+        if (getUnusedNeighbors(startCell).isEmpty()) {
             return cage
         }
 
@@ -44,7 +44,7 @@ class CageGenerator(
             }
 
             var cell: Cell? = null
-            for(i in neighbors) {
+            for (i in neighbors) {
                 // select a random neighbor to add in a cage
                 val tempCell = neighbors.random()
                 if (cage.cells.all { it.value != tempCell.value } && unusedCells.contains(tempCell)) {
@@ -63,7 +63,6 @@ class CageGenerator(
 
         return cage
     }
-
 
     fun generate(minSize: Int = 2, maxSize: Int = 6): List<Cage> {
         val cages = mutableListOf<Cage>()

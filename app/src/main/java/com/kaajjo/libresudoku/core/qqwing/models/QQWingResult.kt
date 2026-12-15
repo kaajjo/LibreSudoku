@@ -18,7 +18,7 @@ import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 data class RatingMetadata(
     val version: String,
     val tier: LogicTier,
-    val techniqueCounts: Map<Technique,Int>,
+    val techniqueCounts: Map<Technique, Int>,
     val logicallySolved: Boolean = true,
     /** Absent for historical ratings; a score must come from an actual rating pass. */
     val effortScore: Int? = null,
@@ -45,6 +45,6 @@ data class QQWingResult(
     val difficulty: GameDifficulty,
     /** Saturated at 2: 2 means "at least two", not an exact count. */
     val solutionCount: Int,
-    val ratingMetadata: RatingMetadata?=null,
+    val ratingMetadata: RatingMetadata? = null,
     val killerCages: List<Cage>? = null
 )

@@ -1,6 +1,7 @@
 package com.kaajjo.libresudoku.ui.components.board
 
 import android.graphics.Paint
+import android.graphics.Typeface
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -16,10 +17,12 @@ import androidx.compose.ui.graphics.toComposeRect
  * in the middle of its cell using bounds measured by the platform [Paint]
  *
  * @param textSize text size in pixels, shared by all labels drawn by this painter
+ * @param typeface font used for both measuring and drawing labels
  */
-class GlyphPainter(textSize: Float) {
+class GlyphPainter(textSize: Float, typeface: Typeface = Typeface.DEFAULT) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).also {
         it.textSize = textSize
+        it.typeface = typeface
     }
     private val inkBoundsCache = HashMap<String, Rect>()
 

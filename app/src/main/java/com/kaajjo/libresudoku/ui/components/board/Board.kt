@@ -1,5 +1,7 @@
 package com.kaajjo.libresudoku.ui.components.board
 
+import android.graphics.Typeface
+import android.os.Build
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Spacer
@@ -159,9 +161,14 @@ fun Board(
             .drawWithCache {
                 val boardRect = this.size.toRect()
                 val geometry = BoardGeometry(gameSize, boardRect.width)
-                val digitGlyphs = GlyphPainter(
-                    textSize = if (autoFontSize) geometry.cellSize * AutoFontScale else mainTextSize.toPx()
-                )
+                val digitSize = if (autoFontSize) geometry.cellSize * AutoFontScale else mainTextSize.toPx()
+                val digitGlyphs = GlyphPainter(digitSize)
+                val clueTypeface = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    Typeface.create(Typeface.DEFAULT, 600, false)
+                } else {
+                    Typeface.DEFAULT_BOLD
+                }
+                val clueGlyphs = GlyphPainter(digitSize, clueTypeface)
                 val noteTextSize = geometry.cellSize / geometry.boxWidth * NoteFontScale
                 val noteGlyphs = GlyphPainter(noteTextSize)
                 val cageSumGlyphs = GlyphPainter(noteTextSize * CageSumFontScale)
@@ -208,6 +215,7 @@ fun Board(
                         geometry = geometry,
                         animations = animations,
                         glyphs = digitGlyphs,
+                        clueGlyphs = clueGlyphs,
                         colors = boardColors,
                         questions = questions,
                         isLocked = { cell ->

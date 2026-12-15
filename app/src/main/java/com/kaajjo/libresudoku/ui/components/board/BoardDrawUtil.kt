@@ -147,6 +147,7 @@ private fun DrawScope.drawGridLines(
  * @param geometry board and cell dimensions in pixels
  * @param animations digit visibility, error highlighting and shake state
  * @param glyphs painter configured for the main digit text size
+ * @param clueGlyphs painter for locked clues
  * @param colors foreground, locked-digit and error colors
  * @param questions whether to draw a question mark instead of each digit
  * @param isLocked lookup indicating whether the cell at a position contains a locked clue
@@ -155,6 +156,7 @@ fun DrawScope.drawDigits(
     geometry: BoardGeometry,
     animations: BoardAnimations,
     glyphs: GlyphPainter,
+    clueGlyphs: GlyphPainter,
     colors: SudokuBoardColors,
     questions: Boolean,
     isLocked: (CellPosition) -> Boolean
@@ -173,14 +175,15 @@ fun DrawScope.drawDigits(
             alpha = fraction.coerceIn(0f, 1f)
         }
 
-        val baseColor = if (isLocked(cell)) colors.altForegroundColor else colors.foregroundColor
+        val locked = isLocked(cell)
+        val baseColor = if (locked) colors.altForegroundColor else colors.foregroundColor
         val color = lerp(baseColor, colors.errorColor, animations.errors.fractionOf(cell).coerceIn(0f, 1f))
         val shift = animations.shakeOf(cell) * BoardMotion.ErrorShakeAmplitude * geometry.cellSize
         val position = geometry.cellCenter(cell) + Offset(shift, 0f)
 
         scale(digitScale, pivot = position) {
             drawGlyph(
-                painter = glyphs,
+                painter = if (locked) clueGlyphs else glyphs,
                 text = if (questions) "?" else digitLabel(digit.value),
                 center = position,
                 color = color.copy(alpha = color.alpha * alpha)

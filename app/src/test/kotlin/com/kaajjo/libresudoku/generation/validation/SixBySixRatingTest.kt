@@ -1,20 +1,23 @@
 package com.kaajjo.libresudoku.generation.validation
 
-import com.kaajjo.libresudoku.core.generator.rating.*
+import com.kaajjo.libresudoku.core.generator.rating.ClassicDifficultyAdapter
+import com.kaajjo.libresudoku.core.generator.rating.LogicTier
+import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
+import com.kaajjo.libresudoku.core.generator.rating.RatingPolicy
+import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
+import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import org.junit.Assert.*
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SixBySixRatingTest {
     private val geometry = SudokuGeometry(6, 2, 3)
 
-    private data class Example(
-        val puzzle: String,
-        val floor: LogicTier,
-        val difficulty: GameDifficulty,
-        val score: Int
-    )
+    private data class Example(val puzzle: String, val floor: LogicTier, val difficulty: GameDifficulty, val score: Int)
 
     // Fixed witnesses from the 2026-09-15 audit, including the previously unavailable Moderate.
     private val examples = listOf(
@@ -68,20 +71,33 @@ class SixBySixRatingTest {
         val ordinary = ClassicDifficultyAdapter(captureSteps = true)
             .evaluateKnownUnique(GameType.Default6x6, puzzle)
         assertEquals(GameDifficulty.Easy, ordinary.difficulty)
-        assertEquals(Technique.FULL_HOUSE,
-            (ordinary.rating as LogicalRating.Rated).report.steps.single().technique)
-        assertEquals(GameDifficulty.Simple, ClassicDifficultyAdapter(exposeSimple = true)
-            .evaluateKnownUnique(GameType.Default6x6, puzzle).difficulty)
+        assertEquals(
+            Technique.FULL_HOUSE,
+            (ordinary.rating as LogicalRating.Rated).report.steps.single().technique
+        )
+        assertEquals(
+            GameDifficulty.Simple,
+            ClassicDifficultyAdapter(exposeSimple = true)
+                .evaluateKnownUnique(GameType.Default6x6, puzzle).difficulty
+        )
         val hiddenSingles = examples[1].puzzle.map { it.digitToInt() }.toIntArray()
-        assertEquals(GameDifficulty.Easy, ClassicDifficultyAdapter(exposeSimple = true)
-            .evaluateKnownUnique(GameType.Default6x6, hiddenSingles).difficulty)
+        assertEquals(
+            GameDifficulty.Easy,
+            ClassicDifficultyAdapter(exposeSimple = true)
+                .evaluateKnownUnique(GameType.Default6x6, hiddenSingles).difficulty
+        )
     }
 
     @Test
     fun optionalFiveLabelPolicyKeepsEveryCategoryReachable() {
         val adapter = ClassicDifficultyAdapter(exposeSimple = true)
-        val expected = listOf(GameDifficulty.Simple, GameDifficulty.Easy, GameDifficulty.Moderate,
-            GameDifficulty.Hard, GameDifficulty.Challenge)
+        val expected = listOf(
+            GameDifficulty.Simple,
+            GameDifficulty.Easy,
+            GameDifficulty.Moderate,
+            GameDifficulty.Hard,
+            GameDifficulty.Challenge
+        )
         for ((example, difficulty) in examples.zip(expected)) {
             val puzzle = example.puzzle.map { it.digitToInt() }.toIntArray()
             val assessment = adapter.evaluateKnownUnique(GameType.Default6x6, puzzle)
@@ -90,8 +106,10 @@ class SixBySixRatingTest {
             assertEquals(example.floor, report.techniqueFloor)
             assertEquals(example.score, assessment.effortScore)
             for (score in listOf(0, 801, 1001, 1601, 100_000)) {
-                assertEquals(difficulty,
-                    RatingPolicy.difficulty(geometry, example.floor, score, exposeSimple = true))
+                assertEquals(
+                    difficulty,
+                    RatingPolicy.difficulty(geometry, example.floor, score, exposeSimple = true)
+                )
             }
         }
     }
@@ -102,8 +120,10 @@ class SixBySixRatingTest {
             for (example in examples) {
                 assertEquals(example.difficulty, RatingPolicy.difficulty(geometry, example.floor, score))
             }
-            assertEquals(GameDifficulty.Simple,
-                RatingPolicy.difficulty(geometry, LogicTier.NAKED_SINGLES, score, exposeSimple = true))
+            assertEquals(
+                GameDifficulty.Simple,
+                RatingPolicy.difficulty(geometry, LogicTier.NAKED_SINGLES, score, exposeSimple = true)
+            )
         }
     }
 
@@ -118,8 +138,10 @@ class SixBySixRatingTest {
         assertEquals(sixVersion, adapter.ratingVersion(GameType.Default6x6))
         assertEquals("libresudoku-effort-v1:9x9", RatingPolicy.identifier(SudokuGeometry(9, 3, 3)))
         assertEquals("libresudoku-effort-v1:technique-only", RatingPolicy.identifier(SudokuGeometry(12, 3, 4)))
-        assertEquals("libresudoku-effort-v1:technique-only:${RatingPolicy.SIX_BY_SIX_LABEL_VERSION}",
-            RatingPolicy.identifier(geometry))
+        assertEquals(
+            "libresudoku-effort-v1:technique-only:${RatingPolicy.SIX_BY_SIX_LABEL_VERSION}",
+            RatingPolicy.identifier(geometry)
+        )
         val puzzle = examples[1].puzzle.map { it.digitToInt() }.toIntArray()
         assertEquals(sixVersion, adapter.evaluateKnownUnique(GameType.Default6x6, puzzle).ratingVersion)
         val invalid = adapter.evaluateKnownUnique(GameType.Default6x6, IntArray(1))

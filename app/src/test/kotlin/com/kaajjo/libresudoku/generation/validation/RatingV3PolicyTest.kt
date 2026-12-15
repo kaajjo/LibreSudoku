@@ -1,9 +1,26 @@
 package com.kaajjo.libresudoku.generation.validation
 
-import com.kaajjo.libresudoku.core.generator.rating.*
+import com.kaajjo.libresudoku.core.generator.rating.BasicTechniques
+import com.kaajjo.libresudoku.core.generator.rating.ClassicDifficultyAdapter
+import com.kaajjo.libresudoku.core.generator.rating.EvaluationControl
+import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
+import com.kaajjo.libresudoku.core.generator.rating.LogicTier
+import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
+import com.kaajjo.libresudoku.core.generator.rating.LogicalState
+import com.kaajjo.libresudoku.core.generator.rating.QqWingLogicalRater
+import com.kaajjo.libresudoku.core.generator.rating.RatingPolicy
+import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
+import com.kaajjo.libresudoku.core.generator.rating.Technique
+import com.kaajjo.libresudoku.core.generator.rating.Topology
+import com.kaajjo.libresudoku.core.generator.rating.bit
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import org.junit.Assert.*
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RatingV3PolicyTest {
@@ -34,8 +51,10 @@ class RatingV3PolicyTest {
 
     @Test
     fun singletonCandidateInAnUnfinishedUnitRemainsANakedSingle() {
-        val state = LogicalState(Topology.of(SudokuGeometry(4, 2, 2)),
-            EvaluationControl(EvaluationLimits(), {}))
+        val state = LogicalState(
+            Topology.of(SudokuGeometry(4, 2, 2)),
+            EvaluationControl(EvaluationLimits(), {})
+        )
         assertTrue(state.initialize(IntArray(16)))
         state.masks[0] = bit(1)
         assertEquals(Technique.SINGLE, BasicTechniques.singles(state, true)?.technique)
@@ -44,8 +63,7 @@ class RatingV3PolicyTest {
     @Test
     fun completedScoreExcludesEveryEarlierStalledPass() {
         val observedScores = mutableMapOf<LogicTier, Int>()
-        val rating = QqWingLogicalRater().rateObserved(basicPuzzle, geometry, false, true, {}) {
-                tier, step, _, _ ->
+        val rating = QqWingLogicalRater().rateObserved(basicPuzzle, geometry, false, true, {}) { tier, step, _, _ ->
             observedScores[tier] = (observedScores[tier] ?: 0) + RatingPolicy.weight(step.technique)
         } as LogicalRating.Rated
         assertEquals(LogicTier.BASIC, rating.report.tier)
@@ -92,13 +110,19 @@ class RatingV3PolicyTest {
 
     @Test
     fun activePassesExcludeLegacyTiersAndEveryTechniqueHasPositiveWeight() {
-        assertEquals(listOf(LogicTier.SINGLES, LogicTier.BASIC, LogicTier.ADVANCED, LogicTier.CHAINS),
-            RatingPolicy.activeTiers())
+        assertEquals(
+            listOf(LogicTier.SINGLES, LogicTier.BASIC, LogicTier.ADVANCED, LogicTier.CHAINS),
+            RatingPolicy.activeTiers()
+        )
         assertEquals(LogicTier.NAKED_SINGLES, RatingPolicy.activeTiers(true).first())
         assertEquals(LogicTier.PAIRS, LogicTier.valueOf("PAIRS"))
         assertEquals(LogicTier.LOCKED_CANDIDATES, LogicTier.valueOf("LOCKED_CANDIDATES"))
-        for (technique in Technique.values()) assertTrue("Missing positive score for $technique",
-            RatingPolicy.weight(technique) > 0)
+        for (technique in Technique.values()) {
+            assertTrue(
+                "Missing positive score for $technique",
+                RatingPolicy.weight(technique) > 0
+            )
+        }
         assertEquals(LogicTier.BASIC, Technique.NAKED_TRIPLE.tier)
         assertEquals(LogicTier.BASIC, Technique.ROW_BOX.tier)
         assertEquals(LogicTier.ADVANCED, Technique.NAKED_QUAD.tier)

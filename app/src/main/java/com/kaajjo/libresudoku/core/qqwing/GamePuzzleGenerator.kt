@@ -31,8 +31,11 @@ class GamePuzzleGenerator(
             GameType.Default6x6, GameType.Default9x9, GameType.Default12x12 -> type
             GameType.Unspecified -> throw IllegalArgumentException("Concrete game type required")
         }
-        val base = classicalController.generate(baseType, targetDifficulty)
-        if (baseType == type) return base
+        if (baseType == type) return classicalController.generate(type, targetDifficulty)
+
+        // Keep weighted removal for Killer. The classic benchmarks did not measure
+        // how the new clue distributions affect play with cages
+        val base = classicalController.generateBase(baseType, targetDifficulty, killerBase = true)
 
         return withContext(Dispatchers.Default) {
             currentCoroutineContext().ensureActive()

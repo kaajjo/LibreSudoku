@@ -95,7 +95,7 @@ data class GameUiState(
  * and 3 for large.
  * @property keepScreenOn Whether the screen should stay on while the Game screen is displayed.
  * @property remainingUse Whether to show remaining digit counts and hide exhausted keyboard digits.
- * @property timerEnabled Whether to display the timer; elapsed game time is tracked independently.
+ * @property timerEnabled Whether to show the timer and allow manual pause during play
  * @property identicalHighlight Whether to highlight cells matching the selected value.
  * @property mistakesMethod Mistake checking mode: 0 for off, 1 for rule violations, and 2 for
  * comparison with the solution.

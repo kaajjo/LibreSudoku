@@ -42,15 +42,6 @@ android {
         }
     }
 
-    flavorDimensions += "version"
-    productFlavors {
-        create("foss") {
-            dimension = "version"
-        }
-        create("nonFOSS") {
-            dimension = "version"
-        }
-    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -93,6 +84,7 @@ dependencies {
     debugImplementation(libs.ui.tooling)
     debugImplementation(libs.ui.test.manifest)
     testImplementation(libs.junit)
+    testImplementation(libs.kxml2)
     testImplementation(libs.robolectric)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.test.core)
@@ -121,6 +113,7 @@ dependencies {
 
     implementation(libs.compose.destinations)
     ksp(libs.compose.destinations.ksp)
+    implementation(libs.navigation.compose)
 
     implementation(libs.serialization.json)
     implementation(libs.documentFile)
@@ -131,6 +124,4 @@ dependencies {
     ksp(libs.hilt.work)
     implementation(libs.materialKolor)
 
-    implementation(libs.okhttp)
-    implementation(libs.composeMarkdown)
 }

@@ -412,12 +412,7 @@ class DlxEngineTest {
         return true
     }
 
-    private fun assertValidSquareSolution(
-        board: IntArray,
-        size: Int,
-        boxHeight: Int,
-        boxWidth: Int
-    ) {
+    private fun assertValidSquareSolution(board: IntArray, size: Int, boxHeight: Int, boxWidth: Int) {
         assertEquals(size * size, board.size)
         val expected = (1..size).toSet()
 
