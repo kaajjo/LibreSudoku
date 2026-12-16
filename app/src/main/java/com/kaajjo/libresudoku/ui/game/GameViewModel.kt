@@ -16,7 +16,6 @@ import com.kaajjo.libresudoku.core.utils.UndoRedoManager
 import com.kaajjo.libresudoku.core.utils.toFormattedString
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
-import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
@@ -60,7 +59,6 @@ class GameViewModel @Inject constructor(
     private val appSettingsManager: AppSettingsManager,
     private val recordRepository: RecordRepository,
     private val boardRepository: BoardRepository,
-    themeSettingsManager: ThemeSettingsManager,
     savedStateHandle: SavedStateHandle,
     private val saveGame: SaveGameUseCase,
     private val timeSource: TimeSource
@@ -115,14 +113,11 @@ class GameViewModel @Inject constructor(
         viewModelScope.launch {
             combine(
                 appSettingsManager.firstGame.setting { copy(firstGame = it) },
-                appSettingsManager.fontSize.setting { copy(fontSize = it) },
                 appSettingsManager.keepScreenOn.setting { copy(keepScreenOn = it) },
                 appSettingsManager.remainingUse.setting { copy(remainingUse = it) },
                 appSettingsManager.timerEnabled.setting { copy(timerEnabled = it) },
                 appSettingsManager.highlightIdentical.setting { copy(identicalHighlight = it) },
                 appSettingsManager.highlightMistakes.setting { copy(mistakesMethod = it) },
-                appSettingsManager.positionLines.setting { copy(positionLines = it) },
-                themeSettingsManager.boardCrossHighlight.setting { copy(crossHighlight = it) },
                 appSettingsManager.funKeyboardOverNumbers.setting { copy(funKeyboardOverNum = it) },
                 appSettingsManager.mistakesLimit.setting { copy(mistakesLimit = it) },
                 appSettingsManager.autoEraseNotes.setting { copy(autoEraseNotes = it) },

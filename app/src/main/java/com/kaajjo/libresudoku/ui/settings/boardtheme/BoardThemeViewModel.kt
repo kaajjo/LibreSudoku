@@ -16,9 +16,7 @@ class SettingsBoardThemeViewModel @Inject constructor(
     private val appSettingsManager: AppSettingsManager
 ) : ViewModel() {
     val monetSudokuBoard = themeSettingsManager.monetSudokuBoard
-    val positionLines = appSettingsManager.positionLines
     val highlightMistakes = appSettingsManager.highlightMistakes
-    var crossHighlight = themeSettingsManager.boardCrossHighlight
 
     fun updateMonetSudokuBoardSetting(enabled: Boolean) {
         viewModelScope.launch {
@@ -38,7 +36,6 @@ class SettingsBoardThemeViewModel @Inject constructor(
         }
     }
 
-    val fontSize = appSettingsManager.fontSize
     fun updateFontSize(value: Int) {
         viewModelScope.launch(Dispatchers.IO) {
             appSettingsManager.setFontSize(value)

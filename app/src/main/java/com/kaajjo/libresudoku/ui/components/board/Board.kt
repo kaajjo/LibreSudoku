@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -32,11 +31,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kaajjo.libresudoku.LocalBoardColors
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
@@ -58,15 +54,11 @@ import kotlin.math.sqrt
  * @param board sudoku game
  * @param size sudoku game size (always []
  * @param notes a list of [Note] for sudoku game
- * @param mainTextSize main numbers text size (used when [autoFontSize] is set to false
- * @param autoFontSize adjust numbers font size according to cell size. Enabling this will override [mainTextSize]
- * @param noteTextSize note number text size
  * @param selectedCell currently selected [Cell]
  * @param onClick returns [Cell] that was clicked
  * @param onLongClick returns [Cell] that was long clicked
  * @param identicalNumbersHighlight highlight cells with the same value as selected cell
  * @param errorsHighlight whether to highlight mistakes
- * @param positionLines whether to highlight row and column of currently selected [Cell]
  * @param enabled
  * @param questions  if enabled, "?" will be shown instead of number in cells (used instead of blur modifier on android < 12)
  * @param renderNotes whether to show notes at all
@@ -74,7 +66,7 @@ import kotlin.math.sqrt
  * @param notesToHighlight list of [Note] to highlight
  * @param zoomable whether to allow zoom and pan the board
  * @param boardColors colors of the board (see [BoardColors])
- * @param crossHighlight highlight some boxes on the board
+ * @param settings number size and board highlights
  * @param cages a list of [Cage] for killer sudoku
  */
 @Composable
@@ -83,25 +75,11 @@ fun Board(
     board: List<List<Cell>>,
     size: Int = board.size,
     notes: List<Note>? = null,
-    mainTextSize: TextUnit = when (size) {
-        6 -> 32.sp
-        9 -> 26.sp
-        12 -> 24.sp
-        else -> 14.sp
-    },
-    autoFontSize: Boolean = false,
-    noteTextSize: TextUnit = when (size) {
-        6 -> 18.sp
-        9 -> 12.sp
-        12 -> 7.sp
-        else -> 14.sp
-    },
     selectedCell: Cell,
     onClick: (Cell) -> Unit,
     onLongClick: (Cell) -> Unit = { },
     identicalNumbersHighlight: Boolean = true,
     errorsHighlight: Boolean = true,
-    positionLines: Boolean = true,
     enabled: Boolean = true,
     questions: Boolean = false,
     renderNotes: Boolean = true,
@@ -109,7 +87,7 @@ fun Board(
     notesToHighlight: List<Note> = emptyList(),
     zoomable: Boolean = false,
     boardColors: SudokuBoardColors = LocalBoardColors.current,
-    crossHighlight: Boolean = false,
+    settings: BoardSettings = LocalBoardSettings.current,
     cages: List<Cage> = emptyList()
 ) {
     BoxWithConstraints(
@@ -121,9 +99,9 @@ fun Board(
         val maxWidth = constraints.maxWidth.toFloat()
 
         // single cell size
-        val cellSize by remember(size) { mutableFloatStateOf(maxWidth / size.toFloat()) }
+        val cellSize = maxWidth / size
         // div for notes in one row in cell
-        val cellSizeDivWidth by remember(size) { mutableFloatStateOf(cellSize / ceil(sqrt(size.toFloat()))) }
+        val cellSizeDivWidth = cellSize / ceil(sqrt(size.toFloat()))
 
         val errorColor = boardColors.errorColor
         val foregroundColor = boardColors.foregroundColor
@@ -139,46 +117,17 @@ fun Board(
         val vertThick by remember(size) { mutableIntStateOf(floor(sqrt(size.toFloat())).toInt()) }
         val horThick by remember(size) { mutableIntStateOf(ceil(sqrt(size.toFloat())).toInt()) }
 
-        var fontSizePx by remember { mutableFloatStateOf(1f) }
-        with(LocalDensity.current) {
-            LaunchedEffect(autoFontSize, size, mainTextSize) {
-                fontSizePx = if (autoFontSize) {
-                    (cellSize * 0.9f).toSp().toPx()
-                } else {
-                    mainTextSize.toPx()
-                }
-            }
-        }
-        val noteSizePx = with(LocalDensity.current) { (cellSizeDivWidth * 0.8f).toSp().toPx() }
-        val killerSumSizePx = with(LocalDensity.current) { noteSizePx * 1.1f }
+        val fontSizePx = LocalDensity.current.boardFontSizePx(size, cellSize, settings.fontSizeFactor)
+        val noteSizePx = cellSizeDivWidth * 0.8f
+        val killerSumSizePx = noteSizePx * 1.1f
 
         val thinLineWidth = with(LocalDensity.current) { 1.3.dp.toPx() }
         val thickLineWidth = with(LocalDensity.current) { 1.3.dp.toPx() }
 
         val killerSumBounds by remember { mutableStateOf(android.graphics.Rect()) }
 
-        // paints
-        // numbers
-        var textPaint by remember(fontSizePx) {
-            mutableStateOf(
-                Paint().apply {
-                    color = foregroundColor.toArgb()
-                    isAntiAlias = true
-                    textSize = fontSizePx
-                }
-            )
-        }
-        // errors
-        var errorTextPaint by remember {
-            mutableStateOf(
-                Paint().apply {
-                    color = errorColor.toArgb()
-                    isAntiAlias = true
-                    textSize = fontSizePx
-                }
-            )
-        }
-        // locked numbers
+        val textPaint = rememberTextPaint(fontSizePx, foregroundColor)
+        val errorTextPaint = rememberTextPaint(fontSizePx, errorColor)
         val lockedTextPaint = remember(fontSizePx, altForegroundColor) {
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = altForegroundColor.toArgb()
@@ -191,57 +140,11 @@ fun Board(
             }
         }
 
-        // notes
-        var notePaint by remember {
-            mutableStateOf(
-                Paint().apply {
-                    color = notesColor.toArgb()
-                    isAntiAlias = true
-                    textSize = noteSizePx
-                }
-            )
-        }
-
-        val noteHighlightPaint by remember {
-            mutableStateOf(
-                Paint().apply {
-                    color = highlightColor.copy(alpha = 0.3f).toArgb()
-                    isAntiAlias = true
-                }
-            )
-        }
-
-        var killerSumPaint by remember {
-            mutableStateOf(
-                Paint().apply {
-                    color = notesColor.toArgb()
-                    isAntiAlias = true
-                    textSize = killerSumSizePx
-                }
-            )
-        }
-
-        val context = LocalContext.current
-        LaunchedEffect(mainTextSize, noteTextSize, boardColors) {
-            textPaint = Paint().apply {
-                color = foregroundColor.toArgb()
-                isAntiAlias = true
-                textSize = fontSizePx
-            }
-            notePaint = Paint().apply {
-                color = notesColor.toArgb()
-                isAntiAlias = true
-                textSize = noteSizePx
-            }
-            errorTextPaint = Paint().apply {
-                color = Color(230, 67, 83).toArgb()
-                isAntiAlias = true
-                textSize = fontSizePx
-            }
-            killerSumPaint = Paint().apply {
-                color = notesColor.toArgb()
-                isAntiAlias = true
-                textSize = killerSumSizePx
+        val notePaint = rememberTextPaint(noteSizePx, notesColor)
+        val killerSumPaint = rememberTextPaint(killerSumSizePx, notesColor)
+        val noteHighlightPaint = remember(highlightColor) {
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = highlightColor.copy(alpha = 0.3f).toArgb()
             }
         }
 
@@ -250,7 +153,7 @@ fun Board(
 
         val boardModifier = Modifier
             .fillMaxSize()
-            .pointerInput(key1 = enabled, key2 = board) {
+            .pointerInput(enabled, board, cellSize) {
                 detectTapGestures(
                     onTap = {
                         val totalOffset = it / zoom + offset
@@ -276,7 +179,7 @@ fun Board(
             }
 
         val zoomModifier = Modifier
-            .pointerInput(enabled) {
+            .pointerInput(enabled, maxWidth) {
                 detectTransformGestures(
                     onGesture = { gestureCentroid, gesturePan, gestureZoom, _ ->
                         if (enabled) {
@@ -329,7 +232,7 @@ fun Board(
                     color = highlightColor.copy(alpha = 0.2f),
                     cornerRadius = cornerRadius
                 )
-                if (positionLines) {
+                if (settings.positionLines) {
                     drawPositionLines(
                         row = selectedCell.row,
                         col = selectedCell.col,
@@ -435,7 +338,7 @@ fun Board(
             }
 
             // doesn't look good on 6x6
-            if (crossHighlight && size != 6) {
+            if (settings.crossHighlight && size != 6) {
                 drawCrossSelection(
                     gameSize = size,
                     sectionWidth = getSectionWidthForSize(size),
@@ -476,6 +379,14 @@ fun Board(
     }
 }
 
+@Composable
+private fun rememberTextPaint(sizePx: Float, textColor: Color): Paint =
+    remember(sizePx, textColor) {
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = textColor.toArgb()
+            textSize = sizePx
+        }
+    }
 
 @LightDarkPreview
 @Composable

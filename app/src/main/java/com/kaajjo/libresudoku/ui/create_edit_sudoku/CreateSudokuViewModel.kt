@@ -3,7 +3,6 @@ package com.kaajjo.libresudoku.ui.create_edit_sudoku
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.TextUnit
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,7 +18,6 @@ import com.kaajjo.libresudoku.core.utils.SudokuUtils
 import com.kaajjo.libresudoku.core.utils.UndoRedoManager
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
-import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.navArgs
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
@@ -34,7 +32,6 @@ import javax.inject.Inject
 @HiltViewModel
 class CreateSudokuViewModel @Inject constructor(
     appSettingsManager: AppSettingsManager,
-    themeSettingsManager: ThemeSettingsManager,
     private val boardRepository: BoardRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -70,11 +67,7 @@ class CreateSudokuViewModel @Inject constructor(
             initialValue = PreferencesConstants.DEFAULT_INPUT_METHOD
         )
 
-    val positionLines = appSettingsManager.positionLines
-    val crossHighlight = themeSettingsManager.boardCrossHighlight
     val funKeyboardOverNum = appSettingsManager.funKeyboardOverNumbers
-
-    val fontSize = appSettingsManager.fontSize
 
     var multipleSolutionsDialog by mutableStateOf(false)
     var noSolutionsDialog by mutableStateOf(false)
@@ -104,9 +97,6 @@ class CreateSudokuViewModel @Inject constructor(
 
     private fun getBoardNoRef(): List<List<Cell>> =
         gameBoard.map { items -> items.map { item -> item.copy() } }
-
-    fun getFontSize(type: GameType = gameType, factor: Int): TextUnit =
-        sudokuUtils.getFontSize(type, factor)
 
     fun processInput(cell: Cell): Boolean {
         currCell =

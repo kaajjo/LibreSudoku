@@ -32,7 +32,6 @@ class CreateSudokuViewModelTest {
             appSettingsManager = mockk(relaxed = true) {
                 every { inputMethod } returns flowOf(0)
             },
-            themeSettingsManager = mockk(relaxed = true),
             boardRepository = mockk(),
             savedStateHandle = SavedStateHandle(mapOf("gameUid" to -1L))
         )

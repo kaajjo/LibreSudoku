@@ -11,7 +11,6 @@ import com.kaajjo.libresudoku.data.database.model.Record
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
-import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
@@ -81,7 +80,6 @@ class GameViewModelHintTest {
             appSettingsManager = appSettingsManager,
             recordRepository = recordRepository,
             boardRepository = boardRepository,
-            themeSettingsManager = ThemeSettingsManager(context),
             savedStateHandle = SavedStateHandle(
                 mapOf("gameUid" to BOARD_UID, "playedBefore" to false)
             ),

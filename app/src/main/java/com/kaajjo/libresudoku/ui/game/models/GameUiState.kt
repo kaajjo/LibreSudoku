@@ -91,16 +91,12 @@ data class GameUiState(
  * Preference values used by the Game screen and its input rules.
  *
  * @property firstGame Whether to show the introductory game dialog and keep gameplay paused.
- * @property fontSize Board text size preference: 0 for automatic, 1 for small, 2 for medium,
- * and 3 for large.
  * @property keepScreenOn Whether the screen should stay on while the Game screen is displayed.
  * @property remainingUse Whether to show remaining digit counts and hide exhausted keyboard digits.
  * @property timerEnabled Whether to show the timer and allow manual pause during play
  * @property identicalHighlight Whether to highlight cells matching the selected value.
  * @property mistakesMethod Mistake checking mode: 0 for off, 1 for rule violations, and 2 for
  * comparison with the solution.
- * @property positionLines Whether to highlight the selected cell's row and column.
- * @property crossHighlight Whether to highlight the board's alternating boxes where supported.
  * @property funKeyboardOverNum Whether to place the function toolbar above the number keyboard.
  * @property mistakesLimit Whether counted mistakes end the game at [PreferencesConstants.MISTAKES_LIMIT].
  * @property autoEraseNotes Whether entering a value removes conflicting notes from related cells.
@@ -111,14 +107,11 @@ data class GameUiState(
  */
 data class GameSettings(
     val firstGame: Boolean = false,
-    val fontSize: Int = PreferencesConstants.DEFAULT_FONT_SIZE_FACTOR,
     val keepScreenOn: Boolean = PreferencesConstants.DEFAULT_KEEP_SCREEN_ON,
     val remainingUse: Boolean = PreferencesConstants.DEFAULT_REMAINING_USES,
     val timerEnabled: Boolean = PreferencesConstants.DEFAULT_SHOW_TIMER,
     val identicalHighlight: Boolean = PreferencesConstants.DEFAULT_HIGHLIGHT_IDENTICAL,
     val mistakesMethod: Int = PreferencesConstants.DEFAULT_HIGHLIGHT_MISTAKES,
-    val positionLines: Boolean = PreferencesConstants.DEFAULT_POSITION_LINES,
-    val crossHighlight: Boolean = PreferencesConstants.DEFAULT_BOARD_CROSS_HIGHLIGHT,
     val funKeyboardOverNum: Boolean = PreferencesConstants.DEFAULT_FUN_KEYBOARD_OVER_NUM,
     val mistakesLimit: Boolean = PreferencesConstants.DEFAULT_MISTAKES_LIMIT,
     val autoEraseNotes: Boolean = PreferencesConstants.DEFAULT_AUTO_ERASE_NOTES,

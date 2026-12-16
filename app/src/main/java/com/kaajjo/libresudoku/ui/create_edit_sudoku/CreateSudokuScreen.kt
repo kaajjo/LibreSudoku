@@ -182,28 +182,15 @@ fun CreateSudokuScreen(
                 }
             }
 
-            val fontSizeFactor by viewModel.fontSize.collectAsState(initial = PreferencesConstants.DEFAULT_FONT_SIZE_FACTOR)
-            val fontSizeValue by remember(fontSizeFactor, viewModel.gameType) {
-                mutableStateOf(
-                    viewModel.getFontSize(factor = fontSizeFactor)
-                )
-            }
-
-            val positionLines by viewModel.positionLines.collectAsState(initial = PreferencesConstants.DEFAULT_POSITION_LINES)
-            val crossHighlight by viewModel.crossHighlight.collectAsState(initial = PreferencesConstants.DEFAULT_BOARD_CROSS_HIGHLIGHT)
             Board(
                 modifier = Modifier.padding(vertical = 12.dp),
                 size = viewModel.gameType.size,
-                mainTextSize = fontSizeValue,
-                autoFontSize = fontSizeFactor == 0,
                 board = viewModel.gameBoard,
                 selectedCell = viewModel.currCell,
                 onClick = { cell ->
                     viewModel.processInput(cell = cell)
                 },
-                identicalNumbersHighlight = highlightIdentical,
-                positionLines = positionLines,
-                crossHighlight = crossHighlight
+                identicalNumbersHighlight = highlightIdentical
             )
 
             val funKeyboardOverNum by viewModel.funKeyboardOverNum.collectAsStateWithLifecycle(

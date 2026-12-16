@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,11 +38,11 @@ import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.SudokuParser
-import com.kaajjo.libresudoku.core.utils.SudokuUtils
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.PreferenceRow
 import com.kaajjo.libresudoku.ui.components.PreferenceRowSwitch
 import com.kaajjo.libresudoku.ui.components.board.Board
+import com.kaajjo.libresudoku.ui.components.board.LocalBoardSettings
 import com.kaajjo.libresudoku.ui.components.collapsing_topappbar.CollapsingTitle
 import com.kaajjo.libresudoku.ui.components.collapsing_topappbar.CollapsingTopAppBar
 import com.kaajjo.libresudoku.ui.components.collapsing_topappbar.rememberTopAppBarScrollBehavior
@@ -59,10 +58,8 @@ fun SettingsBoardTheme(
     navigator: DestinationsNavigator
 ) {
     val scrollBehavior = rememberTopAppBarScrollBehavior()
-    val positionLines by viewModel.positionLines.collectAsStateWithLifecycle(initialValue = PreferencesConstants.DEFAULT_POSITION_LINES)
+    val boardSettings = LocalBoardSettings.current
     val highlightMistakes by viewModel.highlightMistakes.collectAsStateWithLifecycle(initialValue = PreferencesConstants.DEFAULT_HIGHLIGHT_MISTAKES)
-    val boardCrossHighlight by viewModel.crossHighlight.collectAsStateWithLifecycle(initialValue = PreferencesConstants.DEFAULT_BOARD_CROSS_HIGHLIGHT)
-    val fontSizeFactor by viewModel.fontSize.collectAsStateWithLifecycle(initialValue = PreferencesConstants.DEFAULT_FONT_SIZE_FACTOR)
 
     var fontSizeDialog by rememberSaveable {
         mutableStateOf(false)
@@ -77,12 +74,6 @@ fun SettingsBoardTheme(
         mutableStateOf(GameType.Default9x9)
     }
 
-    val fontSizeValue by remember(fontSizeFactor, selectedBoardType) {
-        mutableStateOf(
-            SudokuUtils().getFontSize(selectedBoardType, fontSizeFactor)
-        )
-    }
-    
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -128,11 +119,7 @@ fun SettingsBoardTheme(
             }
             BoardPreviewTheme(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
-                positionLines = positionLines,
                 errorsHighlight = highlightMistakes != 0,
-                crossHighlight = boardCrossHighlight,
-                fontSize = fontSizeValue,
-                autoFontSize = fontSizeFactor == 0,
                 gameType = selectedBoardType
             )
             val monetSudokuBoard by viewModel.monetSudokuBoard.collectAsStateWithLifecycle(
@@ -151,21 +138,21 @@ fun SettingsBoardTheme(
             PreferenceRowSwitch(
                 title = stringResource(R.string.pref_position_lines),
                 subtitle = stringResource(R.string.pref_position_lines_summ),
-                checked = positionLines,
+                checked = boardSettings.positionLines,
                 painter = rememberVectorPainter(Icons.Rounded.GridGoldenratio),
-                onClick = { viewModel.updatePositionLinesSetting(!positionLines) }
+                onClick = { viewModel.updatePositionLinesSetting(!boardSettings.positionLines) }
             )
 
             PreferenceRowSwitch(
                 title = stringResource(R.string.pref_cross_highlight),
                 subtitle = stringResource(R.string.pref_cross_highlight_subtitle),
-                checked = boardCrossHighlight,
+                checked = boardSettings.crossHighlight,
                 painter = rememberVectorPainter(Icons.Rounded.GridOn),
-                onClick = { viewModel.updateBoardCrossHighlight(!boardCrossHighlight) }
+                onClick = { viewModel.updateBoardCrossHighlight(!boardSettings.crossHighlight) }
             )
             PreferenceRow(
                 title = stringResource(R.string.pref_board_font_size),
-                subtitle = when (fontSizeFactor) {
+                subtitle = when (boardSettings.fontSizeFactor) {
                     0 -> stringResource(R.string.font_size_automatic)
                     1 -> stringResource(R.string.pref_board_font_size_small)
                     2 -> stringResource(R.string.pref_board_font_size_medium)
@@ -186,7 +173,7 @@ fun SettingsBoardTheme(
                     stringResource(R.string.pref_board_font_size_medium),
                     stringResource(R.string.pref_board_font_size_large)
                 ),
-                selected = fontSizeFactor,
+                selected = boardSettings.fontSizeFactor,
                 onSelect = { index ->
                     viewModel.updateFontSize(index)
                 },
@@ -198,13 +185,9 @@ fun SettingsBoardTheme(
 
 @Composable
 private fun BoardPreviewTheme(
-    positionLines: Boolean,
     errorsHighlight: Boolean,
-    crossHighlight: Boolean,
-    fontSize: TextUnit,
     gameType: GameType,
-    modifier: Modifier = Modifier,
-    autoFontSize: Boolean = false
+    modifier: Modifier = Modifier
 ) {
     val previewBoard = SudokuParser().parseBoard(
         board = when (gameType) {
@@ -228,10 +211,6 @@ private fun BoardPreviewTheme(
         size = gameType.size,
         selectedCell = selectedCell,
         onClick = { cell -> selectedCell = if (selectedCell == cell) Cell(-1, -1, 0) else cell },
-        positionLines = positionLines,
-        errorsHighlight = errorsHighlight,
-        crossHighlight = crossHighlight,
-        mainTextSize = fontSize,
-        autoFontSize = autoFontSize
+        errorsHighlight = errorsHighlight
     )
 }

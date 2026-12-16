@@ -10,7 +10,6 @@ import com.kaajjo.libresudoku.data.database.model.Record
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
-import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
@@ -59,7 +58,6 @@ class GameViewModelTest {
     private val savedGameRepository = mockk<SavedGameRepository>(relaxed = true)
     private val recordRepository = mockk<RecordRepository>(relaxed = true)
     private val appSettings = mockk<AppSettingsManager>()
-    private val themeSettings = mockk<ThemeSettingsManager>()
     private val viewModels = mutableListOf<GameViewModel>()
     private val savedGames = mutableListOf<SavedGame>()
     private var persistedGame: SavedGame? = null
@@ -643,21 +641,17 @@ class GameViewModelTest {
         appSettingsManager = appSettings,
         recordRepository = recordRepository,
         boardRepository = boardRepository,
-        themeSettingsManager = themeSettings,
         savedStateHandle = SavedStateHandle(mapOf("gameUid" to BOARD_ID, "playedBefore" to playedBefore)),
         timeSource = timeSource
     ).also(viewModels::add)
 
     private fun stubSettings(settings: GameSettings) {
         every { appSettings.firstGame } returns flowOf(settings.firstGame)
-        every { appSettings.fontSize } returns flowOf(settings.fontSize)
         every { appSettings.keepScreenOn } returns flowOf(settings.keepScreenOn)
         every { appSettings.remainingUse } returns flowOf(settings.remainingUse)
         every { appSettings.timerEnabled } returns flowOf(settings.timerEnabled)
         every { appSettings.highlightIdentical } returns flowOf(settings.identicalHighlight)
         every { appSettings.highlightMistakes } returns flowOf(settings.mistakesMethod)
-        every { appSettings.positionLines } returns flowOf(settings.positionLines)
-        every { themeSettings.boardCrossHighlight } returns flowOf(settings.crossHighlight)
         every { appSettings.funKeyboardOverNumbers } returns flowOf(settings.funKeyboardOverNum)
         every { appSettings.mistakesLimit } returns flowOf(settings.mistakesLimit)
         every { appSettings.autoEraseNotes } returns flowOf(settings.autoEraseNotes)

@@ -72,7 +72,6 @@ import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.qqwing.advanced_hint.AdvancedHintData
-import com.kaajjo.libresudoku.core.utils.SudokuUtils
 import com.kaajjo.libresudoku.destinations.SettingsAdvancedHintScreenDestination
 import com.kaajjo.libresudoku.destinations.SettingsCategoriesScreenDestination
 import com.kaajjo.libresudoku.ui.components.AdvancedHintContainer
@@ -177,10 +176,6 @@ private fun GameScreenContent(
     restartButtonAngle: Float
 ) {
     val settings = uiState.settings
-    val sudokuUtils = remember { SudokuUtils() }
-    val fontSize = remember(settings.fontSize, uiState.gameType) {
-        sudokuUtils.getFontSize(uiState.gameType, settings.fontSize)
-    }
     val restartButtonAnimation by animateFloatAsState(
         targetValue = restartButtonAngle,
         animationSpec = tween(durationMillis = 250),
@@ -344,8 +339,6 @@ private fun GameScreenContent(
                     modifier = Modifier.blur(boardBlur).scale(boardScale, boardScale),
                     board = if (uiState.showSolution) uiState.solvedBoard else uiState.gameBoard,
                     size = uiState.size,
-                    mainTextSize = fontSize,
-                    autoFontSize = settings.fontSize == 0,
                     notes = uiState.notes,
                     selectedCell = uiState.currCell,
                     onClick = { cell ->
@@ -356,7 +349,6 @@ private fun GameScreenContent(
                     },
                     identicalNumbersHighlight = settings.identicalHighlight,
                     errorsHighlight = settings.mistakesMethod != 0,
-                    positionLines = settings.positionLines,
                     notesToHighlight = if (uiState.digitFirstNumber > 0) {
                         uiState.notes.filter { it.value == uiState.digitFirstNumber }
                     } else {
@@ -366,7 +358,6 @@ private fun GameScreenContent(
                     questions = showPauseOverlay && SDK_INT < Build.VERSION_CODES.R,
                     renderNotes = uiState.renderNotes && !uiState.showSolution,
                     zoomable = uiState.gameType == GameType.Default12x12 || uiState.gameType == GameType.Killer12x12,
-                    crossHighlight = settings.crossHighlight,
                     cages = uiState.cages,
                     cellsToHighlight = uiState.advancedHintData
                         ?.takeIf { uiState.advancedHintMode }
