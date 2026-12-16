@@ -14,6 +14,7 @@ import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
+import com.kaajjo.libresudoku.domain.usecase.SaveGameUseCase
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
 import com.kaajjo.libresudoku.ui.game.models.GameSettings
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
@@ -638,6 +639,7 @@ class GameViewModelTest {
         timeSource: TimeSource = dispatcher.scheduler.timeSource
     ) = GameViewModel(
         savedGameRepository = savedGameRepository,
+        saveGame = SaveGameUseCase(savedGameRepository, recordRepository),
         appSettingsManager = appSettings,
         recordRepository = recordRepository,
         boardRepository = boardRepository,

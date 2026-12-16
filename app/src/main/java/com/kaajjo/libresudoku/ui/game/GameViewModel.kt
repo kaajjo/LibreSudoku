@@ -14,14 +14,14 @@ import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.core.utils.SudokuUtils
 import com.kaajjo.libresudoku.core.utils.UndoRedoManager
 import com.kaajjo.libresudoku.core.utils.toFormattedString
-import com.kaajjo.libresudoku.data.database.model.Record
-import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
+import com.kaajjo.libresudoku.domain.usecase.GameSnapshot
+import com.kaajjo.libresudoku.domain.usecase.SaveGameUseCase
 import com.kaajjo.libresudoku.navArgs
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
 import com.kaajjo.libresudoku.ui.game.models.GameSettings
@@ -46,14 +46,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.ZonedDateTime
 import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
-import kotlin.time.toJavaDuration
 import kotlin.time.toKotlinDuration
 
 @HiltViewModel
@@ -64,6 +62,7 @@ class GameViewModel @Inject constructor(
     private val boardRepository: BoardRepository,
     themeSettingsManager: ThemeSettingsManager,
     savedStateHandle: SavedStateHandle,
+    private val saveGame: SaveGameUseCase,
     private val timeSource: TimeSource
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(GameUiState())
@@ -92,10 +91,8 @@ class GameViewModel @Inject constructor(
 
     // Capture before suspending and write in order, so an autosave cannot overwrite a result
     private data class SaveRequest(
-        val board: SudokuBoard,
-        val state: GameUiState,
-        val duration: Duration,
-        val recordCompletion: Boolean,
+        val snapshot: GameSnapshot,
+        val finishing: Boolean,
         val completed: CompletableDeferred<Unit> = CompletableDeferred()
     )
 
@@ -105,7 +102,7 @@ class GameViewModel @Inject constructor(
         viewModelScope.launch {
             for (request in saves) {
                 try {
-                    saveGame(request)
+                    saveGame(request.snapshot, request.finishing)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -598,7 +595,7 @@ class GameViewModel @Inject constructor(
         _uiState.update {
             it.copy(endGame = true, giveUp = giveUp, currCell = Cell(-1, -1), giveUpDialog = false, showMenu = false)
         }
-        queueSave(recordCompletion = !giveUp)
+        queueSave(finishing = true)
     }
 
     private fun currentDuration(): Duration =
@@ -627,39 +624,21 @@ class GameViewModel @Inject constructor(
         _uiState.update { it.copy(gamePlaying = false, timeText = accumulatedDuration.toFormattedString()) }
     }
 
-    private fun queueSave(recordCompletion: Boolean = false): CompletableDeferred<Unit>? {
+    private fun queueSave(finishing: Boolean = false): CompletableDeferred<Unit>? {
         val entity = boardEntity ?: return null
-        if (state.isLoading || state.loadError) return null
-        val request = SaveRequest(entity, state, currentDuration(), recordCompletion)
-        return if (saves.trySend(request).isSuccess) request.completed else null
-    }
-
-    private suspend fun saveGame(request: SaveRequest) {
-        val snapshot = request.state
-        val existing = savedGameRepository.get(request.board.uid)
-        val now = ZonedDateTime.now()
-        val saved = SavedGame(
-            uid = request.board.uid,
-            currentBoard = parser.boardToString(snapshot.gameBoard),
-            notes = parser.notesToString(snapshot.notes),
-            timer = request.duration.toJavaDuration(),
-            mistakes = snapshot.mistakesCount,
-            completed = snapshot.endGame,
-            giveUp = snapshot.giveUp,
-            canContinue = !snapshot.endGame,
-            lastPlayed = now,
-            startedAt = existing?.startedAt ?: now,
-            finishedAt = if (snapshot.endGame) existing?.finishedAt ?: now else null
+        val current = state
+        if (current.isLoading || current.loadError) return null
+        val snapshot = GameSnapshot(
+            board = entity,
+            gameBoard = current.gameBoard,
+            notes = current.notes,
+            duration = currentDuration(),
+            mistakesCount = current.mistakesCount,
+            endGame = current.endGame,
+            giveUp = current.giveUp
         )
-        if (existing == null) savedGameRepository.insert(saved) else savedGameRepository.update(saved)
-        if (request.recordCompletion) {
-            recordRepository.insert(
-                Record(
-                    board_uid = request.board.uid, type = request.board.type, difficulty = request.board.difficulty,
-                    date = now, time = request.duration.toJavaDuration()
-                )
-            )
-        }
+        val request = SaveRequest(snapshot, finishing)
+        return if (saves.trySend(request).isSuccess) request.completed else null
     }
 
     private fun getAdvancedHint() {

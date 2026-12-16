@@ -10,19 +10,12 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.kaajjo.libresudoku.BuildConfig
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
-import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
-import com.kaajjo.libresudoku.domain.repository.BoardRepository
-import com.kaajjo.libresudoku.domain.repository.FolderRepository
-import com.kaajjo.libresudoku.domain.repository.RecordRepository
-import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
+import com.kaajjo.libresudoku.domain.usecase.CreateBackupUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
@@ -33,20 +26,14 @@ class BackupWorker @AssistedInject constructor(
     @Assisted private val context: Context,
     @Assisted workerParameters: WorkerParameters,
     private val appSettingsManager: AppSettingsManager,
-    private val boardRepository: BoardRepository,
-    private val folderRepository: FolderRepository,
-    private val recordRepository: RecordRepository,
-    private val savedGameRepository: SavedGameRepository,
-    private val themeSettingsManager: ThemeSettingsManager
+    private val createBackup: CreateBackupUseCase
 ) : CoroutineWorker(context, workerParameters) {
 
     override suspend fun doWork(): Result {
         var backupSuccessfull = false
 
         try {
-            val backupUri = runBlocking {appSettingsManager.backupUri.first() }
-
-            val boards = runBlocking { boardRepository.getAll().first() }
+            val backupUri = appSettingsManager.backupUri.first()
 
             if (backupUri.isEmpty()) {
                 Log.i(
@@ -54,15 +41,9 @@ class BackupWorker @AssistedInject constructor(
                     "Automatic backup skipped: URI is empty"
                 )
                 return Result.failure()
-            } else if (boards.isEmpty()) {
-                Log.i(
-                    WORK_NAME_AUTO_BACKUP,
-                    "Automatic backup skipped: Nothing to backup"
-                )
-                return Result.failure()
             }
 
-            if(!context.contentResolver.persistedUriPermissions.any { it.uri == backupUri.toUri()}) {
+            if (context.contentResolver.persistedUriPermissions.none { it.uri == backupUri.toUri() }) {
                 Log.i(
                     WORK_NAME_AUTO_BACKUP,
                     "Automatic backup skipped: not persisted URI"
@@ -70,27 +51,13 @@ class BackupWorker @AssistedInject constructor(
                 return Result.failure()
             }
 
-            val folders = runBlocking { folderRepository.getAll().first() }
-            val records = runBlocking { recordRepository.getAll().first() }
-            val savedGames = runBlocking { savedGameRepository.getAll().first() }
-
             val documentFile = DocumentFile.fromTreeUri(context, backupUri.toUri())
             if (documentFile != null) {
-                val backupData = BackupData(
-                    appVersionName = BuildConfig.VERSION_NAME,
-                    appVersionCode = BuildConfig.VERSION_CODE,
-                    createdAt = ZonedDateTime.now(),
-                    boards = boards,
-                    folders = folders,
-                    records = records,
-                    savedGames = savedGames,
-                    settings = SettingsBackup.getSettings(appSettingsManager, themeSettingsManager)
-                )
-
-                val json = Json {
-                    encodeDefaults = true
+                val backupJson = createBackup(includeSettings = true, skipIfEmpty = true)
+                if (backupJson == null) {
+                    Log.i(WORK_NAME_AUTO_BACKUP, "Automatic backup skipped: Nothing to backup")
+                    return Result.failure()
                 }
-                val backupJson = json.encodeToString(backupData)
 
                 val file = documentFile.createFile(
                     "application/json",
@@ -106,7 +73,7 @@ class BackupWorker @AssistedInject constructor(
 
                     appSettingsManager.setLastBackupDate(ZonedDateTime.now())
                 }
-                val autoBackupsNumber = runBlocking { appSettingsManager.autoBackupsNumber.first() }
+                val autoBackupsNumber = appSettingsManager.autoBackupsNumber.first()
 
                 documentFile.listFiles()
                     .filter { BackupData.regexAuto.matches(it.name ?: "") }

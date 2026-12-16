@@ -14,11 +14,7 @@ import com.kaajjo.libresudoku.core.parser.GsudokuParser
 import com.kaajjo.libresudoku.core.parser.OpenSudokuParser
 import com.kaajjo.libresudoku.core.parser.SdmParser
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.data.database.model.Folder
-import com.kaajjo.libresudoku.data.database.model.SudokuBoard
-import com.kaajjo.libresudoku.domain.repository.BoardRepository
-import com.kaajjo.libresudoku.domain.repository.FolderRepository
+import com.kaajjo.libresudoku.domain.usecase.ImportPuzzlesUseCase
 import com.kaajjo.libresudoku.navArgs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -29,13 +25,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.BufferedReader
 import java.io.InputStreamReader
-import java.time.ZonedDateTime
 import javax.inject.Inject
 
 @HiltViewModel
 class ImportFromFileViewModel @Inject constructor(
-    private val folderRepository: FolderRepository,
-    private val boardRepository: BoardRepository,
+    private val importPuzzles: ImportPuzzlesUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -95,32 +89,12 @@ class ImportFromFileViewModel @Inject constructor(
     fun saveImported(folderName: String? = null) {
         viewModelScope.launch {
             isSaving = true
-            var folderUidToImport = folderUid
-
-            if (folderUidToImport == -1L) {
-                folderUidToImport = folderRepository.insert(
-                    Folder(
-                        uid = 0,
-                        name = folderName ?: sudokuListToImport.value.size.toString(),
-                        createdAt = ZonedDateTime.now()
-                    )
-                )
-            }
-
-            val sudokuBoardsToImport = mutableListOf<SudokuBoard>()
-            sudokuListToImport.value.forEach {
-                sudokuBoardsToImport.add(
-                    SudokuBoard(
-                        uid = 0,
-                        initialBoard = it,
-                        solvedBoard = "",
-                        difficulty = difficultyForImport,
-                        type = GameType.Default9x9,
-                        folderId = folderUidToImport
-                    )
-                )
-            }
-            boardRepository.insert(sudokuBoardsToImport)
+            importPuzzles(
+                puzzles = sudokuListToImport.value,
+                difficulty = difficultyForImport,
+                folderUid = folderUid.takeUnless { it == -1L },
+                folderName = folderName
+            )
             _sudokuListToImport.emit(emptyList())
             isSaving = false
             isSaved = true

@@ -15,6 +15,7 @@ import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
+import com.kaajjo.libresudoku.domain.usecase.SaveGameUseCase
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import kotlinx.coroutines.Dispatchers
@@ -73,8 +74,10 @@ class GameViewModelHintTest {
             )
         )
         val recordRepository = FakeRecordRepository()
+        val savedGameRepository = FakeSavedGameRepository()
         viewModel = GameViewModel(
-            savedGameRepository = FakeSavedGameRepository(),
+            savedGameRepository = savedGameRepository,
+            saveGame = SaveGameUseCase(savedGameRepository, recordRepository),
             appSettingsManager = appSettingsManager,
             recordRepository = recordRepository,
             boardRepository = boardRepository,
