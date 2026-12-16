@@ -5,7 +5,7 @@ package com.kaajjo.libresudoku.core.generator.rating
  */
 internal object AlsTechniques {
 
-    private data class Als(val cells: IntArray, val symbols: Int, val unit: Int)
+    private class Als(val cells: IntArray, val symbols: Int, val unit: Int)
 
     /**
      * Finds eliminations from two disjoint almost-locked sets.
@@ -15,34 +15,46 @@ internal object AlsTechniques {
     fun xz(s: LogicalState): LogicalStep? {
         val t = s.topology
         val sets = ArrayList<Als>()
-        val seen = HashSet<Long>()
+        val scratch = s.scratch()
+        val pool = scratch.pool
+        val witnesses = scratch.cells
         for (u in t.units.indices) {
             s.control.check()
             for (k in 1..s.control.limits.maxAlsSize) {
-                val pool = t.units[u].filter { population(s.masks[it]) in 2..k + 1 }.toIntArray()
-                combinations(pool.size, k, s.control) { indices ->
+                var count = 0
+                for (cell in t.units[u]) {
+                    if (population(s.masks[cell]) in 2..k + 1) pool[count++] = cell
+                }
+                // Every one-cell set has already appeared in its row
+                if (k == 1 && u >= t.n) {
+                    s.control.tick(count)
+                    continue
+                }
+                combinations(count, k, s.control, scratch.combinations[k]) { indices ->
                     var union = 0
                     for (i in indices) {
                         union = union or s.masks[pool[i]]
                     }
-                    if (population(union) == k + 1) {
-                        // Topology units and combination indices are both in ascending order
-                        val cells = IntArray(k) { pool[indices[it]] }
-                        var key = k.toLong()
-                        for (c in cells) {
-                            key = (key shl 10) or (c + 1).toLong()
+                    if (population(union) != k + 1) return@combinations false
+                    // A larger set belongs to two units only if a box repeats a row or column
+                    if (u >= 2 * t.n) {
+                        val first = pool[indices[0]]
+                        if (indices.all { t.row[pool[it]] == t.row[first] } ||
+                            indices.all { t.col[pool[it]] == t.col[first] }
+                        ) {
+                            return@combinations false
                         }
-                        if (seen.add(key)) sets += Als(cells, union, u)
                     }
+                    sets += Als(IntArray(k) { pool[indices[it]] }, union, u)
                     false
                 }
             }
         }
 
         for (i in sets.indices) {
+            val a = sets[i]
             for (j in i + 1 until sets.size) {
                 s.control.tick()
-                val a = sets[i]
                 val b = sets[j]
                 val common = a.symbols and b.symbols
                 if (population(common) < 2 || a.cells.any { it in b.cells }) continue
@@ -54,20 +66,22 @@ internal object AlsTechniques {
                         !s.has(ac, x) || b.cells.all { bc -> !s.has(bc, x) || t.sees(ac, bc) }
                     }
                     if (!restrictedToPeers) continue
-                    val support = a.cells + b.cells
                     var others = common and bit(x).inv()
                     while (others != 0) {
                         val z = firstValue(others)
                         others = others and (others - 1)
-                        val witnesses = support.filter { s.has(it, z) }.toIntArray()
-                        val changes = s.commonEliminations(z, witnesses, support)
+                        var count = 0
+                        for (c in a.cells) if (s.has(c, z)) witnesses[count++] = c
+                        for (c in b.cells) if (s.has(c, z)) witnesses[count++] = c
+                        // A support cell either lacks z or is itself a witness and cannot see itself
+                        val changes = s.commonEliminations(z, witnesses, count)
                         if (changes.isEmpty()) continue
                         // If z were excluded from both ALS, both would become locked and require x.
                         // The RCC prevents both x occurrences being true, so z occurs in at least one ALS.
                         return s.eliminate(
                             Technique.ALS_XZ,
                             changes,
-                            support.toList(),
+                            (a.cells + b.cells).toList(),
                             listOf(x, z),
                             listOf(a.unit, b.unit),
                             split = a.cells.size

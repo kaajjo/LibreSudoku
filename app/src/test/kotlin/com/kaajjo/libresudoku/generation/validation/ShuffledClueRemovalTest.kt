@@ -1,10 +1,10 @@
 package com.kaajjo.libresudoku.generation.validation
 
+import com.kaajjo.libresudoku.core.generator.dlx.ClueRemovalCheck
 import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
 import com.kaajjo.libresudoku.core.generator.dlx.DlxGenerator
 import com.kaajjo.libresudoku.core.generator.dlx.DlxSearchBudgetExceeded
 import com.kaajjo.libresudoku.core.generator.dlx.ShuffledClueRemoval
-import com.kaajjo.libresudoku.core.generator.dlx.SixBySixAlternativeCheck
 import com.kaajjo.libresudoku.core.generator.rating.ClassicDifficultyAdapter
 import com.kaajjo.libresudoku.core.generator.rating.LogicTier
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
@@ -31,18 +31,18 @@ class ShuffledClueRemovalTest {
 
     @Test
     fun sixBySixAlternativeCheckAgreesWithDlxOnAcceptedAndRejectedRemovals() {
-        val check = SixBySixAlternativeCheck(topology, 2_000_000L) {}
         var rejected = 0
         repeat(30) { seed ->
             val rng = Random(773000 + seed)
             val engine = DlxEngine(6, 2, 3, rng)
             assertEquals(1, engine.solve(IntArray(36), 1))
             val board = engine.solvedBoard
+            val check = ClueRemovalCheck(topology, board, engine.layout, 2_000_000L) {}
             for (cell in board.indices.shuffled(rng)) {
                 val value = board[cell]
                 board[cell] = 0
                 val ambiguous = engine.hasAlternativeAfterRemoval(board, cell, value)
-                assertEquals(ambiguous, check.exists(board, cell, value))
+                assertEquals(ambiguous, !check.remove(cell))
                 if (ambiguous) {
                     rejected++
                     board[cell] = value
@@ -54,11 +54,20 @@ class ShuffledClueRemovalTest {
 
     @Test
     fun alternativeCheckEnforcesItsOwnNodeLimitAndCancellation() {
-        val board = IntArray(36)
-        val limited = SixBySixAlternativeCheck(topology, 1) {}
-        assertThrows(DlxSearchBudgetExceeded::class.java) { limited.exists(board, 0, 1) }
-        val cancelled = SixBySixAlternativeCheck(topology, 2_000_000L) { throw CancellationException() }
-        assertThrows(CancellationException::class.java) { cancelled.exists(board, 0, 1) }
+        val rng = Random(773000)
+        val engine = DlxEngine(6, 2, 3, rng)
+        assertEquals(1, engine.solve(IntArray(36), 1))
+        val board = engine.solvedBoard
+        val order = board.indices.shuffled(rng)
+        val limited = ClueRemovalCheck(topology, board, engine.layout, 1) {}
+        val error = assertThrows(DlxSearchBudgetExceeded::class.java) {
+            for (cell in order) limited.remove(cell)
+        }
+        assertEquals(1L, error.nodes)
+        val cancelled = ClueRemovalCheck(topology, board, engine.layout, 2_000_000L) { throw CancellationException() }
+        assertThrows(CancellationException::class.java) {
+            for (cell in order) cancelled.remove(cell)
+        }
     }
 
     @Test

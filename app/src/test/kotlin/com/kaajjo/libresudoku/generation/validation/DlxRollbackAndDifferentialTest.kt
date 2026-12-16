@@ -11,14 +11,11 @@ import kotlin.random.Random
 private class InjectedCancellation : RuntimeException()
 
 private fun structuralSnapshot(engine: DlxEngine): Map<String, IntArray> = listOf(
-    "left",
-    "right",
-    "up",
-    "down",
-    "columnSize",
-    "columnOfNode",
-    "rowOfNode",
-    "firstNodeOfRowId"
+    "remaining",
+    "order",
+    "columns",
+    "bits",
+    "nodes"
 ).associateWith { name ->
     val field = engine.javaClass.getDeclaredField(name)
     field.isAccessible = true

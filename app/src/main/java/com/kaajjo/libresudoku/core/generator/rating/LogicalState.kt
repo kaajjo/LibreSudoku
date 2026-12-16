@@ -10,7 +10,29 @@ internal class LogicalState(val topology: Topology, val control: EvaluationContr
     val n = topology.n
     val board = IntArray(topology.cells)
     val masks = IntArray(topology.cells)
+
+    // Transpose the cell masks once, then update only the three units containing each removal
+    private val placed = IntArray(3 * n)
+    private val positions = IntArray(3 * n * n)
+    val emptyPositions = IntArray(3 * n)
+    val hiddenSingles = IntArray(3 * n)
+    var remaining = 0
+        private set
+    private var indexed = false
+    private var nextNaked = 0
+    private var noCandidates = false
+    private var failedUnit = 3 * n
     private var buffers: ChainTechniques.Buffers? = null
+    private var scratch: Scratch? = null
+
+    class Scratch(n: Int) {
+        val pool = IntArray(n)
+        val masks = IntArray(n)
+        val cells = IntArray(n * n)
+        val combinations = Array(5) { IntArray(it) }
+    }
+
+    fun scratch(): Scratch = scratch ?: Scratch(n).also { scratch = it }
 
     fun chainBuffers(): ChainTechniques.Buffers = buffers ?: ChainTechniques.Buffers(n).also { buffers = it }
 
@@ -22,30 +44,69 @@ internal class LogicalState(val topology: Topology, val control: EvaluationContr
     fun initialize(input: IntArray): Boolean {
         if (input.size != board.size || input.any { it !in 0..n }) return false
         input.copyInto(board)
-        for (c in board.indices) {
-            if (board[c] != 0) {
-                if (topology.peers[c].any { board[it] == board[c] }) return false
-                masks[c] = 0
-            } else {
-                var used = 0
-                for (p in topology.peers[c]) {
-                    if (board[p] != 0) used = used or bit(board[p])
-                }
-                masks[c] = topology.fullMask and used.inv()
+        indexed = false
+        nextNaked = 0
+        noCandidates = false
+        failedUnit = 3 * n
+        remaining = board.size
+        placed.fill(0)
+        for (cell in board.indices) {
+            if (board[cell] == 0) continue
+            remaining--
+            val digit = bit(board[cell])
+            for (unit in topology.cellUnits[cell]) {
+                if (placed[unit] and digit != 0) return false
+                placed[unit] = placed[unit] or digit
             }
+        }
+        for (cell in board.indices) {
+            val u = topology.cellUnits[cell]
+            val used = placed[u[0]] or placed[u[1]] or placed[u[2]]
+            masks[cell] = if (board[cell] == 0) topology.fullMask and used.inv() else 0
         }
         return true
     }
 
     fun has(c: Int, v: Int): Boolean = masks[c] and bit(v) != 0
 
-    fun positionMask(unit: Int, value: Int): Int {
-        val cells = topology.units[unit]
-        var positions = 0
-        for (p in cells.indices) {
-            if (has(cells[p], value)) positions = positions or (1 shl p)
+    // Fixtures can restrict masks after initialization, before the first deduction
+    fun indexCandidates() {
+        if (indexed) return
+        positions.fill(0)
+        for (u in topology.units.indices) {
+            val unit = topology.units[u]
+            var empty = 0
+            var seen = 0
+            var repeated = 0
+            for (p in unit.indices) {
+                val cell = unit[p]
+                if (board[cell] != 0) continue
+                empty = empty or (1 shl p)
+                var mask = masks[cell]
+                if (mask == 0) noCandidates = true
+                repeated = repeated or (seen and mask)
+                seen = seen or mask
+                while (mask != 0) {
+                    val i = u * n + Integer.numberOfTrailingZeros(mask)
+                    positions[i] = positions[i] or (1 shl p)
+                    mask = mask and (mask - 1)
+                }
+            }
+            emptyPositions[u] = empty
+            hiddenSingles[u] = seen and repeated.inv()
+            if ((placed[u] or seen) != topology.fullMask) failedUnit = minOf(failedUnit, u)
         }
-        return positions
+        indexed = true
+    }
+
+    fun firstNakedSingle(): Int {
+        while (nextNaked < masks.size && population(masks[nextNaked]) != 1) nextNaked++
+        return if (nextNaked < masks.size) nextNaked else -1
+    }
+
+    fun positionMask(unit: Int, value: Int): Int {
+        if (!indexed) indexCandidates()
+        return positions[unit * n + value - 1]
     }
 
     fun positions(unit: Int, value: Int): IntArray {
@@ -58,23 +119,47 @@ internal class LogicalState(val topology: Topology, val control: EvaluationContr
     }
 
     fun contradiction(): Boolean {
-        for (c in board.indices) {
-            if ((board[c] or masks[c]) == 0) return true
+        if (!indexed) indexCandidates()
+        if (noCandidates) return true
+        // A missing digit cannot reappear, since all techniques only remove candidates
+        control.tick(minOf(3 * n, failedUnit + 1))
+        return failedUnit < 3 * n
+    }
+
+    private fun clearPosition(unit: Int, position: Int, value: Int) {
+        val index = unit * n + value - 1
+        val left = positions[index] and (1 shl position).inv()
+        positions[index] = left
+        if (left == 0) {
+            hiddenSingles[unit] = hiddenSingles[unit] and bit(value).inv()
+            if (placed[unit] and bit(value) == 0) failedUnit = minOf(failedUnit, unit)
+        } else if (population(left) == 1) {
+            hiddenSingles[unit] = hiddenSingles[unit] or bit(value)
         }
-        for (unit in topology.units) {
-            control.tick()
-            var seen = 0
-            var possible = 0
-            for (c in unit) {
-                // Values are 0..25. Empty cells contribute zero, the others bit(value)
-                val placed = (1 shl board[c]) ushr 1
-                if (seen and placed != 0) return true
-                seen = seen or placed
-                possible = possible or masks[c]
-            }
-            if ((possible or seen) != topology.fullMask) return true
+    }
+
+    private fun removeCandidate(cell: Int, value: Int) {
+        val left = masks[cell] and bit(value).inv()
+        masks[cell] = left
+        if (left == 0 && board[cell] == 0) noCandidates = true
+        if (cell < nextNaked && population(left) == 1) nextNaked = cell
+        val u = topology.cellUnits[cell]
+        clearPosition(u[0], topology.col[cell], value)
+        clearPosition(u[1], topology.row[cell], value)
+        clearPosition(u[2], topology.boxPosition[cell], value)
+    }
+
+    private fun setValue(cell: Int, value: Int) {
+        board[cell] = value
+        remaining--
+        val u = topology.cellUnits[cell]
+        for (unit in u) {
+            placed[unit] = placed[unit] or bit(value)
         }
-        return false
+        emptyPositions[u[0]] = emptyPositions[u[0]] and (1 shl topology.col[cell]).inv()
+        emptyPositions[u[1]] = emptyPositions[u[1]] and (1 shl topology.row[cell]).inv()
+        emptyPositions[u[2]] = emptyPositions[u[2]] and (1 shl topology.boxPosition[cell]).inv()
+        while (masks[cell] != 0) removeCandidate(cell, firstValue(masks[cell]))
     }
 
     /**
@@ -82,11 +167,10 @@ internal class LogicalState(val topology: Topology, val control: EvaluationContr
      */
     fun applySingle(cell: Int, value: Int) {
         check(board[cell] == 0 && has(cell, value))
-        board[cell] = value
-        masks[cell] = 0
-        val keep = bit(value).inv()
+        if (!indexed) indexCandidates()
+        setValue(cell, value)
         for (peer in topology.peers[cell]) {
-            masks[peer] = masks[peer] and keep
+            if (has(peer, value)) removeCandidate(peer, value)
         }
     }
 
@@ -157,12 +241,12 @@ internal class LogicalState(val topology: Topology, val control: EvaluationContr
         check(step.placements.isNotEmpty() || step.eliminations.isNotEmpty())
         check(step.placements.all { board[it.cell] == 0 && has(it.cell, it.value) })
         check(step.eliminations.all { has(it.cell, it.value) })
+        if (!indexed) indexCandidates()
         for (p in step.placements) {
-            board[p.cell] = p.value
-            masks[p.cell] = 0
+            setValue(p.cell, p.value)
         }
         for (e in step.eliminations) {
-            masks[e.cell] = masks[e.cell] and bit(e.value).inv()
+            removeCandidate(e.cell, e.value)
         }
     }
 
@@ -171,13 +255,28 @@ internal class LogicalState(val topology: Topology, val control: EvaluationContr
      *
      * @param value One-based symbol to remove.
      * @param seenBy Witness cells that every target must see.
-     * @param except Cell indices excluded from the targets; defaults to the witness cells.
+     * @param count Number of active witnesses at the start of the buffer
+     * @return Candidates for [value] visible to every active witness
      */
-    fun commonEliminations(value: Int, seenBy: IntArray, except: IntArray = seenBy): List<Candidate> {
-        if (seenBy.isEmpty()) return emptyList()
+    fun commonEliminations(value: Int, seenBy: IntArray, count: Int = seenBy.size): List<Candidate> {
+        if (count == 0) return emptyList()
         var out: ArrayList<Candidate>? = null
-        for (c in topology.peers[seenBy[0]]) {
-            if (has(c, value) && c !in except && seenBy.all { topology.sees(c, it) }) {
+        target@ for (c in topology.peers[seenBy[0]]) {
+            if (!has(c, value)) continue
+            for (i in 1 until count) {
+                if (!topology.sees(c, seenBy[i])) continue@target
+            }
+            if (out == null) out = ArrayList()
+            out.add(Candidate(c, value))
+        }
+        return out ?: emptyList()
+    }
+
+    // Two chain endpoints already exclude themselves from the intersection of their peers
+    fun commonEliminations(value: Int, a: Int, b: Int, exceptA: Int = -1, exceptB: Int = -1): List<Candidate> {
+        var out: ArrayList<Candidate>? = null
+        for (c in topology.peers[a]) {
+            if (has(c, value) && c != exceptA && c != exceptB && topology.sees(c, b)) {
                 if (out == null) out = ArrayList()
                 out.add(Candidate(c, value))
             }

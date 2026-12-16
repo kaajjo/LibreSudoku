@@ -73,6 +73,30 @@ class ClassicDifficultyAdapter(
             captureSteps = captureSteps,
             checkpoint = checkpoint
         )
+        return assess(type, geometry, raw)
+    }
+
+    // Lower tiers can still reach the requested difficulty through score promotion
+    internal fun evaluateCandidate(
+        type: GameType,
+        puzzle: IntArray,
+        target: GameDifficulty,
+        checkpoint: () -> Unit
+    ): ClassicAssessment? {
+        val geometry = ClassicGameTypes.geometryOf(type)
+        val maxTier = when (target) {
+            GameDifficulty.Simple -> LogicTier.NAKED_SINGLES
+            GameDifficulty.Easy -> LogicTier.SINGLES
+            GameDifficulty.Moderate -> LogicTier.BASIC
+            GameDifficulty.Hard -> LogicTier.ADVANCED
+            GameDifficulty.Challenge, GameDifficulty.Unspecified -> LogicTier.CHAINS
+            GameDifficulty.Custom -> error("Custom is not a generation target")
+        }
+        val raw = rater.rateUpTo(puzzle, geometry, exposeSimple, maxTier, checkpoint) ?: return null
+        return assess(type, geometry, raw)
+    }
+
+    private fun assess(type: GameType, geometry: SudokuGeometry, raw: LogicalRating): ClassicAssessment {
         val difficulty = when (raw) {
             is LogicalRating.Rated -> RatingPolicy.difficulty(
                 geometry = geometry,

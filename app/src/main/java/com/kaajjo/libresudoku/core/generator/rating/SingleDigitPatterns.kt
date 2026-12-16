@@ -13,20 +13,25 @@ internal object SingleDigitPatterns {
         for (digit in 1..n) {
             s.control.check()
             for (u in 0 until 2 * n) {
-                val first = s.positions(u, digit)
-                if (first.size != 2) continue
+                val first = s.positionMask(u, digit)
+                if (population(first) != 2) continue
+                val left = t.firstCell(u, first)
+                val right = t.lastCell(u, first)
                 for (v in u + 1 until 2 * n) {
                     s.control.tick()
                     val sameOrientation = u / n == v / n
                     if (kite == sameOrientation) continue
-                    val second = s.positions(v, digit)
-                    if (second.size != 2 || second.any { it in first }) continue
+                    val second = s.positionMask(v, digit)
+                    if (population(second) != 2) continue
+                    val start = t.firstCell(v, second)
+                    val end = t.lastCell(v, second)
+                    if (left == start || left == end || right == start || right == end) continue
                     for (i in 0..1) {
                         for (j in 0..1) {
-                            val a = first[1 - i]
-                            val p = first[i]
-                            val q = second[j]
-                            val b = second[1 - j]
+                            val a = if (i == 0) right else left
+                            val p = if (i == 0) left else right
+                            val q = if (j == 0) start else end
+                            val b = if (j == 0) end else start
                             val connected = if (kite) {
                                 t.box[p] == t.box[q]
                             } else if (u < n) {
@@ -40,8 +45,9 @@ internal object SingleDigitPatterns {
                                 continue
                             }
 
-                            val changes = s.commonEliminations(digit, intArrayOf(a, b), intArrayOf(a, p, q, b))
-                            s.eliminate(
+                            val changes = s.commonEliminations(digit, a, b, p, q)
+                            if (changes.isEmpty()) continue
+                            return s.eliminate(
                                 if (kite) Technique.TWO_STRING_KITE else Technique.SKYSCRAPER,
                                 changes,
                                 listOf(a, p, q, b),
@@ -57,7 +63,7 @@ internal object SingleDigitPatterns {
                                     ),
                                     InferenceLink(Candidate(q, digit), Candidate(b, digit), LinkKind.STRONG, v)
                                 )
-                            )?.let { return it }
+                            )
                         }
                     }
                 }
@@ -74,46 +80,65 @@ internal object SingleDigitPatterns {
     fun emptyRectangle(s: LogicalState): LogicalStep? {
         val t = s.topology
         val n = s.n
+        val rows = s.scratch().pool
+        val cols = s.scratch().masks
         for (box in 0 until n) {
+            val unit = 2 * n + box
             for (digit in 1..n) {
                 s.control.check()
-                val support = s.positions(2 * n + box, digit)
-                if (support.size < 3) continue
-                val rows = support.map { t.row[it] }.distinct()
-                val cols = support.map { t.col[it] }.distinct()
-                for (row in rows) {
-                    for (col in cols) {
+                val positions = s.positionMask(unit, digit)
+                if (population(positions) < 3) continue
+                // Preserve first occurrence order, including columns first seen in a later row
+                var rowCount = 0
+                var colCount = 0
+                var seenCols = 0
+                var pending = positions
+                while (pending != 0) {
+                    val cell = t.firstCell(unit, pending)
+                    val row = t.row[cell]
+                    val col = t.col[cell]
+                    if (rowCount == 0 || rows[rowCount - 1] != row) rows[rowCount++] = row
+                    if (seenCols and (1 shl col) == 0) cols[colCount++] = col
+                    seenCols = seenCols or (1 shl col)
+                    pending = pending and (pending - 1)
+                }
+                if (rowCount < 2 || colCount < 2) {
+                    s.control.tick(rowCount * colCount)
+                    continue
+                }
+                for (i in 0 until rowCount) {
+                    val row = rows[i]
+                    for (j in 0 until colCount) {
+                        val col = cols[j]
                         s.control.tick()
-                        if (support.any { t.row[it] != row && t.col[it] != col }) continue
-                        if (support.none { t.row[it] != row } || support.none { t.col[it] != col }) continue
+                        val arms = t.overlap[unit][row] or t.overlap[unit][n + col]
+                        if (positions and arms != positions) continue
                         for (orientation in 0..1) {
                             for (line in 0 until n) {
                                 val u = if (orientation == 0) n + line else line
-                                val pair = s.positions(u, digit)
-                                if (pair.size != 2 || pair.any { t.box[it] == box }) continue
+                                val pair = s.positionMask(u, digit)
+                                if (population(pair) != 2) continue
+                                val left = t.firstCell(u, pair)
+                                val right = t.lastCell(u, pair)
+                                if (t.box[left] == box || t.box[right] == box) continue
                                 for (o in 0..1) {
-                                    val p = pair[o]
-                                    val q = pair[1 - o]
+                                    val p = if (o == 0) left else right
+                                    val q = if (o == 0) right else left
                                     if (orientation == 0 && t.row[p] != row ||
                                         orientation == 1 && t.col[p] != col
                                     ) {
                                         continue
                                     }
                                     val target = if (orientation == 0) t.row[q] * n + col else row * n + t.col[q]
-                                    if (!s.has(target, digit) || target in support || target in pair) continue
-                                    // If q is true, target is false. Otherwise p is true; all remaining box
-                                    // candidates must lie in the other arm and all see target.
-                                    val remaining = support.filter { !t.sees(p, it) }
-                                    if (remaining.isEmpty() ||
-                                        !t.sees(q, target) ||
-                                        remaining.any { !t.sees(target, it) }
-                                    ) {
+                                    if (!s.has(target, digit) || t.box[target] == box || target == p || target == q) {
                                         continue
                                     }
+                                    // If q is true it excludes the target. Otherwise p removes one arm, leaving
+                                    // the other arm aligned with the target outside the box
                                     return s.eliminate(
                                         Technique.EMPTY_RECTANGLE,
                                         listOf(Candidate(target, digit)),
-                                        support.toList() + listOf(p, q),
+                                        s.positions(unit, digit).toList() + listOf(p, q),
                                         listOf(digit),
                                         listOf(2 * n + box, row, n + col, u),
                                         listOf(
@@ -143,16 +168,26 @@ internal object SingleDigitPatterns {
         val left = IntArray(t.units.size)
         val right = IntArray(t.units.size)
         val color = IntArray(t.cells)
-        val queue = IntArray(t.cells)
+        val queue = s.scratch().cells
         val visited = BooleanArray(t.cells)
+        val parentUnit = IntArray(t.cells)
+        val unitColors = IntArray(t.units.size)
+
+        fun links(digit: Int, size: Int) = (1 until size).map { i ->
+            val u = parentUnit[i]
+            val cell = queue[i]
+            val parent = if (left[u] == cell) right[u] else left[u]
+            InferenceLink(Candidate(parent, digit), Candidate(cell, digit), LinkKind.STRONG, u)
+        }
+
         for (digit in 1..s.n) {
             s.control.check()
             left.fill(-1)
             for (u in t.units.indices) {
                 val mask = s.positionMask(u, digit)
                 if (population(mask) != 2) continue
-                left[u] = t.units[u][Integer.numberOfTrailingZeros(mask)]
-                right[u] = t.units[u][Integer.numberOfTrailingZeros(mask and (mask - 1))]
+                left[u] = t.firstCell(u, mask)
+                right[u] = t.lastCell(u, mask)
             }
             visited.fill(false)
             for (start in s.board.indices) {
@@ -163,19 +198,20 @@ internal object SingleDigitPatterns {
                 queue[0] = start
                 color[start] = 0
                 visited[start] = true
-                val links = ArrayList<InferenceLink>()
+                unitColors.fill(0)
                 var bipartite = true
                 while (head < tail) {
                     s.control.tick()
                     val c = queue[head++]
                     for (u in t.cellUnits[c]) {
+                        unitColors[u] = unitColors[u] or (1 shl color[c])
                         if (left[u] < 0) continue
                         val other = if (c == left[u]) right[u] else left[u]
                         if (color[other] == -1) {
                             color[other] = color[c] xor 1
                             visited[other] = true
+                            parentUnit[tail] = u
                             queue[tail++] = other
-                            links += InferenceLink(Candidate(c, digit), Candidate(other, digit), LinkKind.STRONG, u)
                         } else if (color[other] == color[c]) {
                             bipartite = false
                         }
@@ -185,13 +221,13 @@ internal object SingleDigitPatterns {
                 // An odd conjugate cycle means inconsistent candidates. Do not invent a coloring.
                 // The exact solver at the boundary diagnoses invalid puzzles; this detector skips it.
                 if (!bipartite) continue
-                val members = queue.copyOf(tail)
                 if (wrapOnly != false) {
-                    for (i in members.indices) {
-                        for (j in i + 1 until members.size) {
-                            val a = members[i]
-                            val b = members[j]
+                    for (i in 0 until tail) {
+                        for (j in i + 1 until tail) {
+                            val a = queue[i]
+                            val b = queue[j]
                             if (color[a] == color[b] && t.sees(a, b)) {
+                                val members = queue.copyOf(tail)
                                 val changes = members.filter { color[it] == color[a] }.map { Candidate(it, digit) }
                                 return s.eliminate(
                                     Technique.COLOR_WRAP,
@@ -199,7 +235,7 @@ internal object SingleDigitPatterns {
                                     members.toList(),
                                     listOf(digit),
                                     listOf(t.sharedUnit(a, b)),
-                                    links,
+                                    links(digit, tail),
                                     members.map { ColoredCandidate(Candidate(it, digit), color[it]) }
                                 )
                             }
@@ -208,28 +244,26 @@ internal object SingleDigitPatterns {
                 }
 
                 if (wrapOnly != true) {
-                    val changes = ArrayList<Candidate>()
+                    var changes: ArrayList<Candidate>? = null
                     for (c in s.board.indices) {
                         if (color[c] == -1 && s.has(c, digit)) {
-                            var sees0 = false
-                            var sees1 = false
-                            for (p in members) {
-                                if (t.sees(c, p)) {
-                                    if (color[p] == 0) sees0 = true else sees1 = true
-                                }
+                            val u = t.cellUnits[c]
+                            if ((unitColors[u[0]] or unitColors[u[1]] or unitColors[u[2]]) == 3) {
+                                if (changes == null) changes = ArrayList()
+                                changes.add(Candidate(c, digit))
                             }
-                            if (sees0 && sees1) changes += Candidate(c, digit)
                         }
                     }
-                    if (changes.isEmpty()) continue
-                    s.eliminate(
+                    if (changes == null) continue
+                    val members = queue.copyOf(tail)
+                    return s.eliminate(
                         Technique.COLOR_TRAP,
                         changes,
                         members.toList(),
                         listOf(digit),
-                        links = links,
+                        links = links(digit, tail),
                         colors = members.map { ColoredCandidate(Candidate(it, digit), color[it]) }
-                    )?.let { return it }
+                    )
                 }
             }
         }

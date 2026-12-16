@@ -2,6 +2,8 @@ package com.kaajjo.libresudoku.core.qqwing
 
 import android.os.Process
 import android.util.Log
+import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
+import com.kaajjo.libresudoku.core.generator.dlx.DlxSearchBudgetExceeded
 import java.util.Date
 import java.util.LinkedList
 import java.util.Random
@@ -86,12 +88,34 @@ class QQWingController {
 
     fun solve(gameBoard: IntArray?, gameType: GameType): IntArray {
         isImpossible = false
-        level = gameBoard
+        solutionCount = 0
         options.needNow = true
         options.action = Action.SOLVE
         options.printSolution = true
         options.threads = 1
         options.gameType = gameType
+        val cells = gameType.size * gameType.size
+        if (gameBoard == null || gameBoard.size != cells || gameType == GameType.Unspecified) {
+            isImpossible = true
+            return IntArray(cells)
+        }
+
+        // Killer saves also carry a classical base, with no cage input to this method
+        if (!options.logHistory && !options.printHistory && !options.printInstructions && !options.printStats) {
+            val engine = DlxEngine.forSolving(gameType.size, gameType.sectionHeight, gameType.sectionWidth)
+            try {
+                solutionCount = engine.solve(gameBoard)
+                isImpossible = solutionCount == 0
+                return engine.solvedBoard
+            } catch (_: IllegalArgumentException) {
+                isImpossible = true
+                return IntArray(cells)
+            } catch (_: DlxSearchBudgetExceeded) {
+                // This synchronous API has no "unknown" result. Keep its original solver as a fallback
+            }
+        }
+        level = gameBoard
+        solution = IntArray(cells)
         doAction()
         return solution
     }

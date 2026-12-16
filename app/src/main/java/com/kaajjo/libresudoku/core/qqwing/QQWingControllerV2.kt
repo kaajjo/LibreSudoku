@@ -8,13 +8,13 @@ import com.kaajjo.libresudoku.core.generator.rating.EvaluationBudgetExceeded
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
 import com.kaajjo.libresudoku.core.generator.rating.RatingPolicy
-import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.qqwing.models.QQWingResult
 import com.kaajjo.libresudoku.core.qqwing.models.RatingMetadata
 import com.kaajjo.libresudoku.core.qqwing.models.SolveResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
@@ -82,13 +82,18 @@ class QQWingControllerV2(
         // Serialize only seed acquisition, not the CPU work. Avoid a shared seeded RNG on Default.
         val requestSeed = synchronized(random) { random.nextLong() }
         return withContext(Dispatchers.Default) {
-            val context = currentCoroutineContext()
-            context.ensureActive()
+            val job = currentCoroutineContext().job
+            job.ensureActive()
             val started = System.nanoTime()
             val allowedNanos = maxGenerationMillis * 1_000_000L
-            val checkpoint: () -> Unit = {
-                context.ensureActive()
+            fun checkBudget() {
+                job.ensureActive()
                 if (System.nanoTime() - started >= allowedNanos) throw GenerationTimeBudgetExceeded()
+            }
+            // Check cancellation on every poll and the deadline every 16 polls
+            var polls = 0
+            val checkpoint: () -> Unit = {
+                if (++polls and 15 == 0) checkBudget() else job.ensureActive()
             }
 
             val rng = Random(requestSeed)
@@ -100,18 +105,9 @@ class QQWingControllerV2(
                 "Generation profile must request 1..boardSize holes for $type"
             }
 
-            // Only these classic profiles rule out singles. At most 57 hidden singles
-            // on 9x9 cost 798 points, below the first score promotion
-            val skipSingles = when (type) {
-                GameType.Default6x6 -> targetDifficulty == GameDifficulty.Challenge
-                GameType.Default9x9 -> targetDifficulty in listOf(
-                    GameDifficulty.Moderate,
-                    GameDifficulty.Hard,
-                    GameDifficulty.Challenge
-                ) &&
-                    range.last * RatingPolicy.weight(Technique.HIDDEN_SINGLE_ROW) <= RatingPolicy.EASY_MAX_SCORE
-                else -> false
-            }
+            val skipSingles = RatingPolicy.canSkipSingles(
+                ClassicGameTypes.geometryOf(type), range.last, targetDifficulty, exposeSimple
+            )
             val search = DlxGenerator.Search(type, plan, profile.topK, rng, maxSearchNodesPerCheck, checkpoint)
 
             var attempted = 0
@@ -121,7 +117,7 @@ class QQWingControllerV2(
 
             try {
                 repeat(attemptLimit) {
-                    checkpoint()
+                    checkBudget()
                     attempted++
 
                     try {
@@ -132,8 +128,12 @@ class QQWingControllerV2(
                         }
 
                         val board = generated.puzzle
-                        val assessment = evaluator.evaluateKnownUnique(type, board, checkpoint)
-                        checkpoint()
+                        val assessment = evaluator.evaluateCandidate(type, board, targetDifficulty, checkpoint)
+                        checkBudget()
+                        if (assessment == null) {
+                            mismatched++
+                            return@repeat
+                        }
                         when (val rating = assessment.rating) {
                             is LogicalRating.BeyondSupported -> beyond++
                             is LogicalRating.Rated -> {
@@ -171,12 +171,12 @@ class QQWingControllerV2(
                     }
                 }
             } catch (_: GenerationTimeBudgetExceeded) {
-                context.ensureActive()
+                job.ensureActive()
                 throw NoRatedPuzzleException(
                     "Time budget exhausted for $targetDifficulty; attempts=$attempted, mismatched=$mismatched, beyond=$beyond, budgeted=$budgeted"
                 )
             }
-            context.ensureActive()
+            job.ensureActive()
             throw NoRatedPuzzleException(
                 "No rated puzzle for $targetDifficulty; attempts=$attempted, mismatched=$mismatched, beyond=$beyond, budgeted=$budgeted"
             )
@@ -199,11 +199,11 @@ class QQWingControllerV2(
             if (input.size != type.size * type.size || input.any { it !in 0..type.size }) {
                 return@withContext SolveResult.Impossible
             }
-            val context = currentCoroutineContext()
-            val checkpoint = { context.ensureActive() }
+            val job = currentCoroutineContext().job
+            val checkpoint = { job.ensureActive() }
 
             try {
-                val engine = DlxEngine(type.size, type.sectionHeight, type.sectionWidth, Random(0), checkpoint)
+                val engine = DlxEngine.forSolving(type.size, type.sectionHeight, type.sectionWidth, checkpoint)
                 val count = engine.solve(input, 2, checkpoint, maxSearchNodesPerCheck)
                 if (count == 0) SolveResult.Impossible else SolveResult.Success(engine.solvedBoard, count)
             } catch (_: IllegalArgumentException) {

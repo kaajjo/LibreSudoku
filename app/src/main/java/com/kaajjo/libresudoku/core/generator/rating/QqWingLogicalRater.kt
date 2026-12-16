@@ -1,7 +1,7 @@
 package com.kaajjo.libresudoku.core.generator.rating
 
 /**
- * Independent of the mutable legacy QQWing class. Every stronger pass starts from the ORIGINAL givens.
+ * Cumulative tiers reuse the moves made before the previous tier stalled
  * A completed trace proves one solution and, since all rules preserve ALL completions, uniqueness
  * if the input was satisfiable. A stalled trace alone proves neither solvability nor uniqueness.
  *
@@ -37,6 +37,24 @@ class QqWingLogicalRater(private val limits: EvaluationLimits = EvaluationLimits
     ): LogicalRating = rateObserved(board, geometry, distinguishNakedSingles, captureSteps, checkpoint, null)
 
     /**
+     * Stops at [maxTier] when screening a generation candidate
+     *
+     * @param board Row-major givens with zero for empty cells
+     * @param geometry Grid and box dimensions
+     * @param distinguishNakedSingles Whether to try naked singles separately
+     * @param maxTier Last active tier to evaluate
+     * @param checkpoint Cancellation and deadline check
+     * @return Null if the puzzle stalls below CHAINS at the cutoff, otherwise the logical rating
+     */
+    internal fun rateUpTo(
+        board: IntArray,
+        geometry: SudokuGeometry,
+        distinguishNakedSingles: Boolean,
+        maxTier: LogicTier,
+        checkpoint: () -> Unit
+    ): LogicalRating? = evaluate(board, geometry, distinguishNakedSingles, false, checkpoint, null, maxTier)
+
+    /**
      * Test hook: full state snapshots after each move, not an input oracle for technique selection.
      *
      * @param board Row-major givens, with zero for empty cells; copied before evaluation.
@@ -53,7 +71,19 @@ class QqWingLogicalRater(private val limits: EvaluationLimits = EvaluationLimits
         captureSteps: Boolean,
         checkpoint: () -> Unit,
         observer: ((LogicTier, LogicalStep, IntArray, IntArray) -> Unit)?
-    ): LogicalRating {
+    ): LogicalRating = checkNotNull(
+        evaluate(board, geometry, distinguishNakedSingles, captureSteps, checkpoint, observer, LogicTier.CHAINS)
+    )
+
+    private fun evaluate(
+        board: IntArray,
+        geometry: SudokuGeometry,
+        distinguishNakedSingles: Boolean,
+        captureSteps: Boolean,
+        checkpoint: () -> Unit,
+        observer: ((LogicTier, LogicalStep, IntArray, IntArray) -> Unit)?,
+        maxTier: LogicTier
+    ): LogicalRating? {
         checkpoint()
         if (board.size != geometry.cellCount) return LogicalRating.InvalidInput("Wrong board length")
         val input = board.copyOf()
@@ -61,28 +91,66 @@ class QqWingLogicalRater(private val limits: EvaluationLimits = EvaluationLimits
         val t = Topology.of(geometry)
         val control = EvaluationControl(limits, checkpoint)
         val tiers = RatingPolicy.activeTiers(distinguishNakedSingles)
+        require(maxTier in tiers)
         val stalled = ArrayList<LogicTier>()
-        var last: LogicReport? = null
+        val state = LogicalState(t, control)
+        var pass = Pass(state)
 
         for (tier in tiers) {
             control.check()
-            val state = LogicalState(t, control)
-            if (!state.initialize(input)) return LogicalRating.InvalidInput("Conflicting givens")
-            val report = run(state, tier, captureSteps, observer)
-            when (report.status) {
-                LogicStatus.SOLVED -> return if (input.none { it == 0 }) {
-                    LogicalRating.AlreadySolved(report)
-                } else {
-                    LogicalRating.Rated(report, frozen(stalled))
+            val startOperations = control.operations
+            val startChecks = control.checks
+            // Every active tier tries the previous tier's rules first, in the same order.
+            // Replay their cost but reuse their exact moves. Observers still see each pass in full
+            if (stalled.isEmpty() || observer != null || !control.replay(pass.prefixOperations, pass.prefixChecks)) {
+                if (!state.initialize(input)) return LogicalRating.InvalidInput("Conflicting givens")
+                if (stalled.isNotEmpty()) pass = Pass(state)
+            }
+            val status = advance(pass, tier, captureSteps, observer)
+            when (status) {
+                LogicStatus.SOLVED -> {
+                    val report = pass.report(tier, status)
+                    return if (input.none { it == 0 }) {
+                        LogicalRating.AlreadySolved(report)
+                    } else {
+                        LogicalRating.Rated(report, frozen(stalled))
+                    }
                 }
-                LogicStatus.CONTRADICTION -> return LogicalRating.Contradiction(report)
-                LogicStatus.STALLED -> {
-                    stalled += tier
-                    last = report
+                LogicStatus.CONTRADICTION -> return LogicalRating.Contradiction(pass.report(tier, status))
+                LogicStatus.STALLED -> when (tier) {
+                    LogicTier.CHAINS -> return LogicalRating.BeyondSupported(pass.report(tier, status))
+                    maxTier -> return null
+                    else -> {
+                        stalled += tier
+                        pass.prefixOperations -= startOperations
+                        pass.prefixChecks -= startChecks
+                    }
                 }
             }
         }
-        return LogicalRating.BeyondSupported(checkNotNull(last))
+        error("Missing final tier")
+    }
+
+    private class Pass(val state: LogicalState) {
+        val counts = IntArray(Technique.entries.size)
+        val steps = ArrayList<LogicalStep>()
+        var effortScore = 0
+        var techniqueFloor: LogicTier? = null
+        var prefixOperations = 0L
+        var prefixChecks = 0L
+
+        fun report(tier: LogicTier, status: LogicStatus) = LogicReport(
+            state.topology.geometry,
+            tier,
+            status,
+            state.board,
+            state.masks,
+            steps,
+            counts,
+            state.control.operations,
+            effortScore,
+            techniqueFloor
+        )
     }
 
     /**
@@ -99,41 +167,38 @@ class QqWingLogicalRater(private val limits: EvaluationLimits = EvaluationLimits
         captureSteps: Boolean,
         observer: ((LogicTier, LogicalStep, IntArray, IntArray) -> Unit)? = null
     ): LogicReport {
-        val counts = IntArray(Technique.entries.size)
-        val steps = ArrayList<LogicalStep>()
-        val compact = !captureSteps && observer == null
-        var effortScore = 0
-        var techniqueFloor: LogicTier? = null
+        val pass = Pass(s)
+        return pass.report(tier, advance(pass, tier, captureSteps, observer))
+    }
 
-        fun report(status: LogicStatus) = LogicReport(
-            s.topology.geometry,
-            tier,
-            status,
-            s.board,
-            s.masks,
-            steps,
-            counts,
-            s.control.operations,
-            effortScore,
-            techniqueFloor
-        )
+    private fun advance(
+        pass: Pass,
+        tier: LogicTier,
+        captureSteps: Boolean,
+        observer: ((LogicTier, LogicalStep, IntArray, IntArray) -> Unit)?
+    ): LogicStatus {
+        val s = pass.state
+        val compact = !captureSteps && observer == null
 
         while (true) {
+            // Exclude the last unsuccessful search from the saved move prefix
+            pass.prefixOperations = s.control.operations
+            pass.prefixChecks = s.control.checks
             s.control.check()
-            if (s.contradiction()) return report(LogicStatus.CONTRADICTION)
-            if (s.board.all { it != 0 }) return report(LogicStatus.SOLVED)
+            if (s.contradiction()) return LogicStatus.CONTRADICTION
+            if (s.remaining == 0) return LogicStatus.SOLVED
             val single = if (compact) BasicTechniques.applySingle(s, tier != LogicTier.NAKED_SINGLES) else null
             val technique = single ?: run {
                 val step = (if (compact) afterSingles(s, tier) else nextStep(s, tier))
-                    ?: return report(LogicStatus.STALLED)
+                    ?: return LogicStatus.STALLED
                 s.apply(step)
-                if (captureSteps) steps += step
+                if (captureSteps) pass.steps += step
                 observer?.invoke(tier, step, s.board.copyOf(), s.masks.copyOf())
                 step.technique
             }
-            counts[technique.ordinal]++
-            effortScore += RatingPolicy.weight(technique)
-            techniqueFloor = RatingPolicy.stronger(techniqueFloor, technique.tier)
+            pass.counts[technique.ordinal]++
+            pass.effortScore += RatingPolicy.weight(technique)
+            pass.techniqueFloor = RatingPolicy.stronger(pass.techniqueFloor, technique.tier)
         }
     }
 
