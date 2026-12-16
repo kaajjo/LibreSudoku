@@ -50,9 +50,8 @@ class CreateSudokuViewModel @Inject constructor(
                         gameType = board.type
                     )
                     withContext(Dispatchers.Main) {
-                        gameBoard = parsedBoard
+                        replaceBoard(board.type, parsedBoard)
                         gameDifficulty = board.difficulty
-                        gameType = board.type
                     }
                 }
             }
