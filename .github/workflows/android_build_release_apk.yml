@@ -1,45 +1,71 @@
-name: Build and Sign Release APK
+name: Android CI
 
 on:
   push:
-    branches: ["main"]
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   build_and_sign:
     name: Build and Sign APK
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Validate Gradle Wrapper
-        uses: gradle/wrapper-validation-action@v2
-
-      - name: Set Up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           java-version: 17
           distribution: temurin
 
-      - name: Setup Gradle
-        uses: gradle/gradle-build-action@v3
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Build Release APK
         run: ./gradlew :app:assembleRelease
 
-      - uses: ilharp/sign-android-release@v1
-        name: Sign APK
-        id: sign_release
-        with:
-          releaseDir: app/build/outputs/apk/release/
-          signingKey: ${{ secrets.ANDROID_SIGNING_KEY }}
-          keyAlias: ${{ secrets.ANDROID_KEY_ALIAS }}
-          keyStorePassword: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          keyPassword: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          buildToolsVersion: 35.0.0
+      - name: Sign and verify APK
+        shell: bash
+        env:
+          SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          keystore=$(mktemp "$RUNNER_TEMP/keystore.XXXXXX")
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$SIGNING_KEY" | base64 --decode > "$keystore"
 
-      - uses: actions/upload-artifact@v4
+          apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out release.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$apksigner" verify --verbose release.apk
+
+      - uses: actions/upload-artifact@v7
         with:
           name: release.apk
-          path: ${{ steps.sign_release.outputs.signedFile }}
+          path: release.apk
+          if-no-files-found: error
+
+  unit_tests:
+    name: Unit Tests
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          java-version: 17
+          distribution: temurin
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest
