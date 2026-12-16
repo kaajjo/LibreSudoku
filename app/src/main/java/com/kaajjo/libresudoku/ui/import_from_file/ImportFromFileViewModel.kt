@@ -18,7 +18,7 @@ import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
-import com.kaajjo.libresudoku.domain.usecase.folder.InsertFolderUseCase
+import com.kaajjo.libresudoku.domain.repository.FolderRepository
 import com.kaajjo.libresudoku.navArgs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -34,7 +34,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ImportFromFileViewModel @Inject constructor(
-    private val insertFolderUseCase: InsertFolderUseCase,
+    private val folderRepository: FolderRepository,
     private val boardRepository: BoardRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -98,7 +98,7 @@ class ImportFromFileViewModel @Inject constructor(
             var folderUidToImport = folderUid
 
             if (folderUidToImport == -1L) {
-                folderUidToImport = insertFolderUseCase(
+                folderUidToImport = folderRepository.insert(
                     Folder(
                         uid = 0,
                         name = folderName ?: sudokuListToImport.value.size.toString(),

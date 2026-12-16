@@ -15,9 +15,6 @@ import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
-import com.kaajjo.libresudoku.domain.usecase.board.GetBoardUseCase
-import com.kaajjo.libresudoku.domain.usecase.board.UpdateBoardUseCase
-import com.kaajjo.libresudoku.domain.usecase.record.GetAllRecordsUseCase
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import kotlinx.coroutines.Dispatchers
@@ -80,13 +77,11 @@ class GameViewModelHintTest {
             savedGameRepository = FakeSavedGameRepository(),
             appSettingsManager = appSettingsManager,
             recordRepository = recordRepository,
-            updateBoardUseCase = UpdateBoardUseCase(boardRepository),
-            getBoardUseCase = GetBoardUseCase(boardRepository),
+            boardRepository = boardRepository,
             themeSettingsManager = ThemeSettingsManager(context),
             savedStateHandle = SavedStateHandle(
                 mapOf("gameUid" to BOARD_UID, "playedBefore" to false)
             ),
-            getAllRecordsUseCase = GetAllRecordsUseCase(recordRepository),
             timeSource = mainDispatcher.scheduler.timeSource
         )
 

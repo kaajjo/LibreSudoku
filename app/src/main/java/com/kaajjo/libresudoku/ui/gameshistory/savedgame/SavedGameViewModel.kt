@@ -19,8 +19,8 @@ import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
+import com.kaajjo.libresudoku.domain.repository.FolderRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
-import com.kaajjo.libresudoku.domain.usecase.folder.GetFolderUseCase
 import com.kaajjo.libresudoku.navArgs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +37,7 @@ class SavedGameViewModel
 @Inject constructor(
     private val boardRepository: BoardRepository,
     private val savedGameRepository: SavedGameRepository,
-    private val getFolderUseCase: GetFolderUseCase,
+    private val folderRepository: FolderRepository,
     appSettingsManager: AppSettingsManager,
     themeSettingsManager: ThemeSettingsManager,
     savedStateHandle: SavedStateHandle
@@ -98,7 +98,7 @@ class SavedGameViewModel
 
                 viewModelScope.launch {
                     boardEntity.folderId?.let { folderUid ->
-                        val folder = getFolderUseCase(folderUid)
+                        val folder = folderRepository.get(folderUid)
                         folder.collectLatest {
                             _gameFolder.emit(it)
                         }

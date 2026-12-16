@@ -14,9 +14,6 @@ import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
-import com.kaajjo.libresudoku.domain.usecase.board.GetBoardUseCase
-import com.kaajjo.libresudoku.domain.usecase.board.UpdateBoardUseCase
-import com.kaajjo.libresudoku.domain.usecase.record.GetAllRecordsUseCase
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
 import com.kaajjo.libresudoku.ui.game.models.GameSettings
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
@@ -643,11 +640,9 @@ class GameViewModelTest {
         savedGameRepository = savedGameRepository,
         appSettingsManager = appSettings,
         recordRepository = recordRepository,
-        updateBoardUseCase = UpdateBoardUseCase(boardRepository),
-        getBoardUseCase = GetBoardUseCase(boardRepository),
+        boardRepository = boardRepository,
         themeSettingsManager = themeSettings,
         savedStateHandle = SavedStateHandle(mapOf("gameUid" to BOARD_ID, "playedBefore" to playedBefore)),
-        getAllRecordsUseCase = GetAllRecordsUseCase(recordRepository),
         timeSource = timeSource
     ).also(viewModels::add)
 

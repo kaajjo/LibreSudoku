@@ -19,11 +19,9 @@ import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
+import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
-import com.kaajjo.libresudoku.domain.usecase.board.GetBoardUseCase
-import com.kaajjo.libresudoku.domain.usecase.board.UpdateBoardUseCase
-import com.kaajjo.libresudoku.domain.usecase.record.GetAllRecordsUseCase
 import com.kaajjo.libresudoku.navArgs
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
 import com.kaajjo.libresudoku.ui.game.models.GameSettings
@@ -63,11 +61,9 @@ class GameViewModel @Inject constructor(
     private val savedGameRepository: SavedGameRepository,
     private val appSettingsManager: AppSettingsManager,
     private val recordRepository: RecordRepository,
-    private val updateBoardUseCase: UpdateBoardUseCase,
-    private val getBoardUseCase: GetBoardUseCase,
+    private val boardRepository: BoardRepository,
     themeSettingsManager: ThemeSettingsManager,
     savedStateHandle: SavedStateHandle,
-    private val getAllRecordsUseCase: GetAllRecordsUseCase,
     private val timeSource: TimeSource
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(GameUiState())
@@ -333,7 +329,7 @@ class GameViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             try {
                 settingsReady.await()
-                val entity = getBoardUseCase(navArgs.gameUid)
+                val entity = boardRepository.get(navArgs.gameUid)
                 val saved = savedGameRepository.get(entity.uid).takeIf { navArgs.playedBefore }
                 val initial = parser.parseBoard(entity.initialBoard, entity.type).map { row ->
                     row.map { it.copy(locked = it.value != 0) }
@@ -346,7 +342,7 @@ class GameViewModel @Inject constructor(
                     }
                     List(entity.type.size) { row ->
                         List(entity.type.size) { col -> Cell(row, col, values[row * entity.type.size + col]) }
-                    }.also { updateBoardUseCase(entity.copy(solvedBoard = parser.boardToString(it))) }
+                    }.also { boardRepository.update(entity.copy(solvedBoard = parser.boardToString(it))) }
                 }.mapIndexed { row, cells ->
                     cells.mapIndexed { col, cell -> cell.copy(locked = initial[row][col].locked) }
                 }
@@ -377,7 +373,7 @@ class GameViewModel @Inject constructor(
                 undoRedoManager = UndoRedoManager(GameState(state.gameBoard, state.notes))
                 recordsJob?.cancel()
                 recordsJob = viewModelScope.launch {
-                    getAllRecordsUseCase(entity.difficulty, entity.type).collect { records ->
+                    recordRepository.getAll(entity.difficulty, entity.type).collect { records ->
                         _uiState.update { it.copy(allRecords = records) }
                     }
                 }

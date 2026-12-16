@@ -33,9 +33,7 @@ class CreateSudokuViewModelTest {
                 every { inputMethod } returns flowOf(0)
             },
             themeSettingsManager = mockk(relaxed = true),
-            getBoardUseCase = mockk(),
-            updateBoardUseCase = mockk(),
-            insertBoardUseCase = mockk(),
+            boardRepository = mockk(),
             savedStateHandle = SavedStateHandle(mapOf("gameUid" to -1L))
         )
     }
