@@ -10,6 +10,7 @@ import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.hint.SmartHintEngine
+import com.kaajjo.libresudoku.core.hint.inspectCage
 import com.kaajjo.libresudoku.core.qqwing.QQWingController
 import com.kaajjo.libresudoku.core.utils.GameState
 import com.kaajjo.libresudoku.core.utils.SudokuParser
@@ -663,8 +664,8 @@ class GameViewModel @Inject constructor(
         _uiState.update { it.copy(hint = HintSession()) }
         hintJob = viewModelScope.launch {
             val settings = appSettingsManager.advancedHintSettings.first()
-            val hint = withContext(Dispatchers.Default) {
-                hintEngine.find(
+            val session = withContext(Dispatchers.Default) {
+                val hint = hintEngine.find(
                     type = snapshot.gameType,
                     board = snapshot.gameBoard,
                     solution = snapshot.solvedBoard,
@@ -674,8 +675,13 @@ class GameViewModel @Inject constructor(
                     cages = snapshot.cages,
                     checkpoint = { ensureActive() }
                 )
+                val cage = inspectCage(
+                    snapshot.gameType, snapshot.gameBoard, snapshot.solvedBoard, snapshot.cages,
+                    snapshot.currCell, hint
+                ) { ensureActive() }
+                HintSession(hint, cage)
             }
-            _uiState.update { it.copy(hint = HintSession(hint)) }
+            _uiState.update { it.copy(hint = session) }
         }
     }
 

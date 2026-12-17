@@ -3,6 +3,7 @@ package com.kaajjo.libresudoku.ui.game.models
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.PreferencesConstants
+import com.kaajjo.libresudoku.core.hint.CageCombinations
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
@@ -93,7 +94,7 @@ data class GameUiState(
 }
 
 /** A null result means the search is still running */
-data class HintSession(val result: SmartHint? = null)
+data class HintSession(val result: SmartHint? = null, val cage: CageCombinations? = null)
 
 /**
  * Preference values used by the Game screen and its input rules.

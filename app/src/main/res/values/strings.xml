@@ -400,6 +400,9 @@
     <string name="hint_cage_pair_look">The highlighted cage adds up to %1$d. Which two numbers could fill the empty cells?</string>
     <string name="hint_cage_pair_reason">The two cells must add up to %1$d. Choose one number from %2$s (%3$s) and one from %4$s (%5$s). They must be different.</string>
     <string name="hint_cage_pair_move">%1$d + %2$d = %3$d. Place %4$s in %5$s.</string>
+    <string name="hint_cage_last">The other cells add up to %2$d. For %4$s, that leaves %1$d − %2$d = %3$d. Its only candidate is %5$s.</string>
+    <string name="hint_cage_only">The cage total is %1$d. The empty cells need different numbers that add up to %2$d. Only %4$s fits %3$s.\n%5$s</string>
+    <string name="hint_cage_choices">The cage total is %1$d. The empty cells need different numbers that add up to %2$d. That leaves %4$s in %3$s.\n%5$s</string>
     <string name="hint_last_look">Only one cell is empty %1$s. What is missing?</string>
     <string name="hint_last_reason">You already have %1$s. Each number must appear exactly once.</string>
     <string name="hint_single_look">Look at %1$s. Which numbers can you rule out using its row, column and box?</string>

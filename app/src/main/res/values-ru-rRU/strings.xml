@@ -401,6 +401,9 @@
     <string name="hint_cage_pair_look">Сумма выделенной группы равна %1$d. Какие два числа могут стоять в пустых клетках?</string>
     <string name="hint_cage_pair_reason">На две клетки остаётся %1$d. Кандидаты в %2$s — %3$s, в %4$s — %5$s. Найдите пару с этой суммой без повторов.</string>
     <string name="hint_cage_pair_move">%1$d + %2$d = %3$d. Поставьте %4$s в %5$s.</string>
+    <string name="hint_cage_last">Сумма остальных чисел равна %2$d. На %4$s остаётся %1$d − %2$d = %3$d. Единственный кандидат — %5$s.</string>
+    <string name="hint_cage_only">Сумма группы — %1$d. На пустые клетки остаётся %2$d. Без повторов в %3$s можно поставить только %4$s.\n%5$s</string>
+    <string name="hint_cage_choices">Сумма группы — %1$d. На пустые клетки остаётся %2$d. Без повторов в %3$s можно поставить %4$s.\n%5$s</string>
     <string name="hint_last_look">Найдите последнюю пустую клетку %1$s. Какого числа не хватает?</string>
     <string name="hint_last_reason">Уже стоят %1$s. Каждое число должно встретиться ровно один раз.</string>
     <string name="hint_single_look">Посмотрите на клетку %1$s. Какие числа уже есть в её строке, столбце и блоке?</string>

@@ -52,10 +52,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,6 +86,8 @@ import com.kaajjo.libresudoku.ui.util.drawVerticalScrollbar
 
 private enum class Section { HINT, DETAILS, EARLIER, CELL }
 
+private data class Page(val section: Section, val index: Int)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SmartHintScreen(
@@ -104,15 +104,16 @@ internal fun SmartHintScreen(
     val guide = remember(session, builder) { session.result?.let(builder::build) }
     val selected = state.revealTarget?.let { it.row * state.size + it.col }
     val cellPages = remember(builder, selected, session) {
-        if (selected == null || session.result == null) emptyList() else builder.inspectCell(selected, session.result)
+        if (selected == null || session.result == null) emptyList()
+        else builder.inspectCell(selected, session.result, session.cage)
     }
     val cellAction = if (selected != null && cellPages.isNotEmpty()) {
         stringResource(R.string.hint_check_cell, builder.cell(selected))
     } else null
     val deduction = session.result as? SmartHint.Deduction
     val priorCount = deduction?.priorSteps?.size ?: 0
-    var section by rememberSaveable { mutableStateOf(Section.HINT) }
-    var index by rememberSaveable { mutableIntStateOf(0) }
+    var page by remember(session, selected) { mutableStateOf(Page(Section.HINT, 0)) }
+    val (section, index) = page
     val total = when (section) {
         Section.HINT -> 3
         Section.DETAILS -> guide?.details?.pages?.size ?: 0
@@ -132,14 +133,14 @@ internal fun SmartHintScreen(
     }
 
     fun open(target: Section) {
-        index = if (target == Section.HINT && section != Section.CELL) 1 else 0
-        section = target
+        val destination = if (target == Section.HINT && section != Section.CELL) 1 else 0
+        page = Page(target, destination)
     }
     val leaveDetail: () -> Unit = {
         if (section == Section.HINT) onEvent(GameUiEvent.CancelAdvancedHint) else open(Section.HINT)
     }
     val previous: () -> Unit = {
-        if (index > 0) index-- else leaveDetail()
+        if (index > 0) page = Page(section, index - 1) else leaveDetail()
     }
     BackHandler(onBack = previous)
     Scaffold(
@@ -208,7 +209,7 @@ internal fun SmartHintScreen(
                             onOpen = ::open,
                             onNext = {
                                 when {
-                                    index < total - 1 -> index++
+                                    index < total - 1 -> page = Page(section, index + 1)
                                     section != Section.HINT -> open(Section.HINT)
                                     else -> onEvent(GameUiEvent.ApplyAdvancedHint)
                                 }

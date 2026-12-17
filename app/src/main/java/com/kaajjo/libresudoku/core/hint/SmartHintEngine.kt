@@ -78,10 +78,7 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
         if (!state.initialize(input)) return Unavailable.INVALID
         if (state.remaining == 0) return Unavailable.COMPLETE
         return try {
-            val killerCages = when (type) {
-                GameType.Killer6x6, GameType.Killer9x9, GameType.Killer12x12 -> cages
-                else -> emptyList()
-            }
+            val killerCages = if (type.isKiller) cages else emptyList()
             findDeduction(state, settings, focus, killerCages, notes, answer)
         } catch (_: EvaluationBudgetExceeded) {
             Unavailable.LIMIT
@@ -158,11 +155,9 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
         val n = state.n
         for (cage in cages) {
             state.control.check()
-            if (cage.cells.size !in 1..n) continue
-            if (cage.cells.any { it.row !in 0 until n || it.col !in 0 until n }) continue
-            val cells = cage.cells.map { it.row * n + it.col }
+            val cells = cage.indices(n) ?: continue
             val empty = cells.filter { state.board[it] == 0 }
-            if (empty.size !in 1..2 || cells.distinct().size != cells.size) continue
+            if (empty.size !in 1..2) continue
             val target = focus?.takeIf { it in empty } ?: empty.first()
             val used = cells.map { state.board[it] }.filter { it != 0 }
             val remaining = cage.sum - used.sum()

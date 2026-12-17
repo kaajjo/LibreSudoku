@@ -11,6 +11,7 @@ import com.kaajjo.libresudoku.core.generator.rating.LogicalStep
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
 import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.generator.rating.Topology
+import com.kaajjo.libresudoku.core.hint.CageCombinations
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.ui.components.board.BoardHint
@@ -184,7 +185,7 @@ internal class HintGuideBuilder(
         }
 
     /** A local check can still help if the chosen techniques found no move */
-    fun inspectCell(target: Int, hint: SmartHint): List<HintFrame> {
+    fun inspectCell(target: Int, hint: SmartHint, cage: CageCombinations? = null): List<HintFrame> {
         if (target !in 0 until n * n || value(target) != 0) return emptyList()
         when (hint) {
             is SmartHint.Correction, SmartHint.Unavailable.INVALID, SmartHint.Unavailable.CHECK_ENTRIES,
@@ -211,7 +212,43 @@ internal class HintGuideBuilder(
             ),
             R.string.hint_cell_title
         )
-        return blockedGroups(target, witnesses) + result
+        val pages = blockedGroups(target, witnesses) + result
+        if (cage == null || cage.target != target) return pages
+        return pages + inspectSum(cage, result.board.primary)
+    }
+
+    private fun inspectSum(cage: CageCombinations, before: Set<Candidate>): HintFrame {
+        val target = cage.target
+        val valid = cage.examples.keys.map { Candidate(target, it) }.toSet()
+        val last = cage.examples.values.first().isEmpty()
+        val explanation = if (last) {
+            text(
+                R.string.hint_cage_last, cage.total, cage.total - cage.remaining,
+                cage.remaining, cell(target), digit(cage.remaining)
+            )
+        } else {
+            val sums = cage.examples.entries.joinToString("\n") { (v, others) ->
+                val parts = (listOf(v) + others).joinToString(" + ")
+                val expression = "$parts = ${cage.remaining}"
+                if (n > 9) "${digit(v)} → $expression" else expression
+            }
+            text(
+                if (valid.size == 1) R.string.hint_cage_only else R.string.hint_cage_choices,
+                cage.total, cage.remaining, cell(target), digits(cage.examples.keys.toList()), sums
+            )
+        }
+        return HintFrame(
+            explanation,
+            BoardHint(
+                region = cage.cells.toSet(),
+                focus = setOf(target),
+                candidates = cage.candidates + before,
+                primary = valid,
+                removals = before - valid,
+                isolatedDigit = cage.remaining.takeIf { last && before.size == 1 }
+            ),
+            R.string.hint_cage
+        )
     }
 
     private fun single(hint: SmartHint.Deduction, step: LogicalStep): HintGuide {

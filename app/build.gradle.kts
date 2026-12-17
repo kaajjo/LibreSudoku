@@ -64,6 +64,11 @@ android {
     }
 }
 
+// HintGuideTest formats both catalogs directly on the JVM
+tasks.withType<Test>().configureEach {
+    inputs.files("src/main/res/values/strings.xml", "src/main/res/values-ru-rRU/strings.xml")
+}
+
 aboutLibraries {
     // Remove the "generated" timestamp to allow for reproducible builds
     excludeFields = arrayOf("generated")
@@ -91,6 +96,7 @@ dependencies {
     testImplementation("io.mockk:mockk:1.13.13")
     androidTestImplementation("androidx.room:room-testing:2.6.1")
     androidTestImplementation(libs.ext.junit)
+    androidTestImplementation(libs.ui.test.junit4)
     androidTestImplementation("androidx.test:runner:1.6.2")
     implementation(libs.graphics.shape)
 

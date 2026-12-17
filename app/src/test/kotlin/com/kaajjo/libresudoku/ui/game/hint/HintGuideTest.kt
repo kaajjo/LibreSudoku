@@ -17,6 +17,8 @@ import com.kaajjo.libresudoku.core.hint.HintLevel
 import com.kaajjo.libresudoku.core.hint.HintSettings
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.hint.SmartHintEngine
+import com.kaajjo.libresudoku.core.hint.inspectCage
+import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.generation.validation.corpusCases
@@ -35,6 +37,42 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 class HintGuideTest {
     private val grid = List(9) { row -> List(9) { col -> Cell(row, col) } }
+
+    @Test
+    fun cageInspectionShowsTheDecimalSumAndUsesTheBoardAlphabetForCandidates() {
+        val type = GameType.Killer12x12
+        val solved = List(12) { r -> List(12) { c -> Cell(r, c, (r * 4 + r / 3 + c) % 12 + 1) } }
+        val empty = solved.map { row -> row.map { it.copy(value = 0) } }
+        val group = Cage(sum = 33, cells = empty[0].takeLast(3))
+        val hint = SmartHint.Unavailable.FILTERED
+        for (locale in listOf("values", "values-ru-rRU")) {
+            val builder = HintGuideBuilder(type, empty, strings(locale))
+            val cage = checkNotNull(inspectCage(type, empty, solved, listOf(group), empty[0][9], hint))
+            val pages = builder.inspectCell(9, hint, cage)
+            assertEquals(2, pages.size)
+            val last = pages.last()
+            assertTrue("A, B, C" in last.text)
+            assertTrue("A → 10 + 11 + 12 = 33" in last.text)
+            assertEquals((10..12).map { Candidate(9, it) }.toSet(), last.board.primary)
+            assertEquals((1..9).map { Candidate(9, it) }.toSet(), last.board.removals)
+            assertEquals(setOf(9, 10, 11), last.board.region)
+            assertEquals(null, last.board.placement)
+            val pair = empty.map { row -> row.map { it.copy() } }
+            pair[0][11].value = 12
+            pair[11][10].value = 10
+            val options = checkNotNull(inspectCage(type, pair, solved, listOf(group), pair[0][9], hint))
+            val forced = HintGuideBuilder(type, pair, strings(locale)).inspectCell(9, hint, options).last()
+            assertTrue("A → 10 + 11 = 21" in forced.text)
+            assertEquals(setOf(Candidate(9, 10)), forced.board.primary)
+            val filled = empty.map { row -> row.map { it.copy() } }
+            filled[0][10].value = 11
+            filled[0][11].value = 12
+            val check = checkNotNull(inspectCage(type, filled, solved, listOf(group), empty[0][9], hint))
+            val frame = HintGuideBuilder(type, filled, strings(locale)).inspectCell(9, hint, check).last()
+            assertTrue("33 − 23 = 10" in frame.text)
+            assertEquals(setOf(Candidate(9, 10)), frame.board.primary)
+        }
+    }
 
     @Test
     fun renderAllTechniquesWithRealEvidenceInBothLanguages() {
@@ -462,17 +500,32 @@ class HintGuideTest {
         assertEquals(R.string.hint_erase, guide.action)
     }
 
-    private fun strings(directory: String): HintText {
+    @Test
+    fun bothCatalogsSupplyEveryHintLabelAndUseTheSameArguments() {
+        val english = catalog("values")
+        val russian = catalog("values-ru-rRU")
+        assertEquals(english.keys, russian.keys)
+        val argument = Regex("""%(?:\d+\$)?[a-zA-Z]""")
+        fun arguments(template: String) = argument.findAll(template).map { it.value }.toSet()
+        for ((key, template) in english) {
+            val translated = russian.getValue(key)
+            assertTrue(key, template.isNotBlank() && translated.isNotBlank())
+            assertEquals(key, arguments(template), arguments(translated))
+        }
+    }
+
+    private fun catalog(directory: String): Map<String, String> {
         val file = File("src/main/res/$directory/strings.xml")
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
         val nodes = document.getElementsByTagName("string")
-        val templates = (0 until nodes.length)
+        return (0 until nodes.length)
             .map { nodes.item(it) as Element }
             .filter { it.getAttribute("name").startsWith("hint_") }
-            .associate { element ->
-                val id = R.string::class.java.getField(element.getAttribute("name")).getInt(null)
-                id to element.textContent.replace("\\n", "\n")
-            }
+            .associate { it.getAttribute("name") to it.textContent.replace("\\n", "\n") }
+    }
+
+    private fun strings(directory: String): HintText {
+        val templates = catalog(directory).mapKeys { R.string::class.java.getField(it.key).getInt(null) }
         return HintText { id, args -> templates.getValue(id).format(*args) }
     }
 }
