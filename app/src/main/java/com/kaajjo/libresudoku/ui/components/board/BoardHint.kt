@@ -26,6 +26,7 @@ data class BoardHint(
     val blocked: Set<Int> = emptySet(),
     val candidates: Set<Candidate> = emptySet(),
     val isolatedDigit: Int? = null,
+    val hypothetical: Boolean = false,
     val primary: Set<Candidate> = emptySet(),
     val secondary: Set<Candidate> = emptySet(),
     val links: List<InferenceLink> = emptyList(),
@@ -80,14 +81,15 @@ internal fun DrawScope.drawHintCandidates(
     val width = (side - 2 * inset) / columns
     val height = (side - 2 * inset - top) / rows
     val pair = hint.links.singleOrNull()?.takeIf { it.from.cell == it.to.cell && hint.candidates.size == 2 }
+    val centered = hint.isolatedDigit != null || hint.hypothetical
     val radius = when {
-        hint.isolatedDigit != null -> side * .26f
+        centered -> side * .26f
         pair != null -> side * if (killer) .16f else .2f
         else -> minOf(width, height) * .49f
     }
 
     fun center(c: Candidate): Offset {
-        if (hint.isolatedDigit != null || pair != null) {
+        if (centered || pair != null) {
             val dx = when {
                 pair == null -> 0f
                 c == pair.from -> -radius * 1.1f
@@ -151,7 +153,7 @@ internal fun DrawScope.drawHintCandidates(
             } else {
                 drawCircle(fill, radius, point)
             }
-        } else if (hint.isolatedDigit != null) {
+        } else if (centered) {
             drawCircle(colors.outline, radius, point, style = Stroke(width = 1.dp.toPx()))
         }
         val ink = when {
@@ -160,7 +162,7 @@ internal fun DrawScope.drawHintCandidates(
             primary -> colors.onPrimary
             else -> colors.onSurfaceVariant
         }
-        val scale = if (hint.isolatedDigit != null || pair != null) 1.35f else 1.7f
+        val scale = if (centered || pair != null) 1.35f else 1.7f
         digit(candidate.value, point, radius * scale, ink, primary || secondary || removed)
         if (removed) {
             val diagonal = Offset(radius * .8f, -radius * .8f)

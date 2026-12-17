@@ -1,20 +1,20 @@
 package com.kaajjo.libresudoku.core.hint
 
 import com.kaajjo.libresudoku.core.Note
+import com.kaajjo.libresudoku.core.generator.rating.Blockage
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
-import com.kaajjo.libresudoku.core.generator.rating.LogicalStep
+import com.kaajjo.libresudoku.core.generator.rating.ForcingChain
+import com.kaajjo.libresudoku.core.generator.rating.LogicalMove
 
 sealed interface SmartHint {
     data class Correction(
         val wrong: Candidate,
         val conflicts: List<Int>,
-        val blockage: Blockage? = null
+        val blockage: Blockage? = null,
+        val refutation: Refutation? = null
     ) : SmartHint
 
-    sealed interface Blockage {
-        data class NoCandidates(val cell: Int) : Blockage
-        data class NoPosition(val unit: Int, val value: Int) : Blockage
-    }
+    class Refutation(val chain: ForcingChain, val candidates: List<List<Int>>)
 
     data class CageRemainder(
         val cells: List<Int>,
@@ -24,9 +24,9 @@ sealed interface SmartHint {
     ) : SmartHint
 
     class Deduction(
-        val step: LogicalStep,
+        val step: LogicalMove,
         val candidates: List<List<Int>>,
-        val priorSteps: List<LogicalStep>
+        val priorSteps: List<LogicalMove>
     ) : SmartHint {
         val placement = step.placements.singleOrNull()
         val priorEliminations get() = priorSteps.flatMap { it.eliminations }

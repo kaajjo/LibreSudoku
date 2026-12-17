@@ -3,9 +3,19 @@ package com.kaajjo.libresudoku.core.hint
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
+import com.kaajjo.libresudoku.core.generator.rating.Blockage
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
+import com.kaajjo.libresudoku.core.generator.rating.EvaluationBudgetExceeded
+import com.kaajjo.libresudoku.core.generator.rating.EvaluationControl
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
+import com.kaajjo.libresudoku.core.generator.rating.ForcingChain
+import com.kaajjo.libresudoku.core.generator.rating.ForcingChains
+import com.kaajjo.libresudoku.core.generator.rating.LogicalState
+import com.kaajjo.libresudoku.core.generator.rating.LogicalStep
+import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
 import com.kaajjo.libresudoku.core.generator.rating.Technique
+import com.kaajjo.libresudoku.core.generator.rating.Topology
+import com.kaajjo.libresudoku.core.generator.rating.bit
 import com.kaajjo.libresudoku.core.hint.SmartHint.Unavailable
 import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.GameType
@@ -32,7 +42,7 @@ class SmartHintEngineTest {
         assertNull(hint.placement)
         val note = hint.removals.first().let { Note(it.cell / 9, it.cell % 9, it.value) }
         val partial = engine.find(type, board, solution, listOf(note)) as SmartHint.Deduction
-        assertEquals(hint.step.signature(), partial.step.signature())
+        assertEquals((hint.step as LogicalStep).signature(), (partial.step as LogicalStep).signature())
         assertFalse(note in partial.updateNotes(listOf(note)))
         assertEquals(PUZZLE, SudokuParser().boardToString(board))
     }
@@ -48,9 +58,11 @@ class SmartHintEngineTest {
             assertTrue(Note(cell / 9, cell % 9, SOLUTION[cell].digitToInt()) in notes)
         }
         val next = engine.find(type, board, solution, notes) as SmartHint.Deduction
-        assertNotEquals(hint.step.signature(), next.step.signature())
+        val first = hint.step as LogicalStep
+        assertNotEquals(first.signature(), (next.step as LogicalStep).signature())
         assertTrue(next.priorEliminations.containsAll(hint.removals))
-        assertEquals(hint.step.signature(), (engine.find(type, board, solution) as SmartHint.Deduction).step.signature())
+        val replay = engine.find(type, board, solution) as SmartHint.Deduction
+        assertEquals(first.signature(), (replay.step as LogicalStep).signature())
     }
 
     @Test
@@ -61,11 +73,12 @@ class SmartHintEngineTest {
         val selected = grid[8][7]
         val focused = engine.find(type, grid, solution, selected = selected) as SmartHint.Deduction
         assertEquals(Candidate(79, solution[8][7].value), focused.placement)
-        assertEquals(Technique.FULL_HOUSE, focused.step.technique)
-        assertEquals(listOf(8), focused.step.units)
+        val step = focused.step as LogicalStep
+        assertEquals(Technique.FULL_HOUSE, step.technique)
+        assertEquals(listOf(8), step.units)
         val settings = HintSettings(fullHouse = false, nakedSingle = false)
         val hidden = engine.find(type, grid, solution, settings = settings) as SmartHint.Deduction
-        assertEquals(Technique.HIDDEN_SINGLE_SECTION, hidden.step.technique)
+        assertEquals(Technique.HIDDEN_SINGLE_SECTION, (hidden.step as LogicalStep).technique)
         assertEquals(Unavailable.FILTERED, engine.find(type, board, solution,
             settings = settings.copy(level = HintLevel.SINGLES)))
     }
@@ -150,9 +163,25 @@ class SmartHintEngineTest {
     }
 
     @Test
+    fun forcingChainsShareTheOperationBudgetAndLeaveCandidatesIntactOnCancellation() {
+        val topology = Topology.of(SudokuGeometry(9, 3, 3))
+        fun position(control: EvaluationControl) = LogicalState(topology, control).also {
+            check(it.initialize(IntArray(81)))
+            it.masks[0] = bit(1) or bit(2)
+        }
+        val bounded = position(EvaluationControl(EvaluationLimits(maxOperations = 1)) {})
+        assertThrows(EvaluationBudgetExceeded::class.java) { ForcingChains.find(bounded) }
+        assertEquals(bit(1) or bit(2), bounded.masks[0])
+        val cancelled = position(EvaluationControl(EvaluationLimits()) { throw CancellationException() })
+        assertThrows(CancellationException::class.java) { ForcingChains.find(cancelled) }
+        assertEquals(bit(1) or bit(2), cancelled.masks[0])
+        assertTrue(cancelled.board.all { it == 0 })
+    }
+
+    @Test
     fun playThroughCorpusWithFreshRequestsAndNoInitialPencilMarks() {
         var completed = 0
-        var stalled = 0
+        var contradictions = 0
         var placements = 0
         var eliminations = 0
         for (case in corpusCases()) {
@@ -176,12 +205,13 @@ class SmartHintEngineTest {
                     completed++
                     break
                 }
-                if (hint == Unavailable.STALLED && case.expectedTier == "BEYOND") {
-                    stalled++
-                    break
-                }
                 check(hint is SmartHint.Deduction && ++moves < n * n * n) {
                     "Unexpected hint $hint for $n/${case.seed} after $moves steps"
+                }
+                val proof = hint.step
+                if (proof is ForcingChain) {
+                    verifyContradiction(Topology.of(case.geometry), puzzle, hint, proof)
+                    contradictions++
                 }
                 val move = hint.placement
                 if (move == null) {
@@ -203,7 +233,48 @@ class SmartHintEngineTest {
                 }
             }
         }
-        println("Smart hints solved $completed boards and stalled on $stalled after $placements placements and $eliminations eliminations")
+        assertTrue(contradictions > 0)
+        println("Smart hints solved $completed boards with $placements placements and $eliminations eliminations, including $contradictions forcing chains")
+    }
+
+    // Replay the proof with plain sets, independently of the rater's indexes and single detectors
+    private fun verifyContradiction(
+        topology: Topology,
+        board: List<List<Cell>>,
+        hint: SmartHint.Deduction,
+        proof: ForcingChain
+    ) {
+        val values = board.flatten().map { it.value }.toMutableList()
+        val candidates = hint.candidates.map { it.toMutableSet() }
+        fun place(p: Candidate) {
+            assertEquals(0, values[p.cell])
+            assertTrue(p.value in candidates[p.cell])
+            values[p.cell] = p.value
+            candidates[p.cell].clear()
+            for (peer in topology.peers[p.cell]) candidates[peer].remove(p.value)
+        }
+        assertNull(hint.placement)
+        assertEquals(listOf(proof.assumption), hint.removals)
+        place(proof.assumption)
+        for (step in proof.steps) {
+            val forced = step.placements.single()
+            val group = step.units.singleOrNull()
+            if (group == null) {
+                assertEquals(setOf(forced.value), candidates[forced.cell])
+            } else {
+                assertEquals(listOf(forced.cell), topology.units[group].filter { forced.value in candidates[it] })
+            }
+            place(forced)
+        }
+        when (val end = proof.blockage) {
+            is Blockage.NoCandidates -> {
+                assertEquals(0, values[end.cell])
+                assertTrue(candidates[end.cell].isEmpty())
+            }
+            is Blockage.NoPosition -> assertTrue(topology.units[end.unit].none {
+                values[it] == end.value || end.value in candidates[it]
+            })
+        }
     }
 
     private companion object {

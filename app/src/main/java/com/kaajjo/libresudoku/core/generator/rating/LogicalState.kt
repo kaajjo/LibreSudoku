@@ -237,7 +237,7 @@ internal class LogicalState(val topology: Topology, val control: EvaluationContr
      *
      * @param step Trusted logical move whose effects are validated before the state is mutated.
      */
-    fun apply(step: LogicalStep) {
+    fun apply(step: LogicalMove) {
         check(step.placements.isNotEmpty() || step.eliminations.isNotEmpty())
         check(step.placements.all { board[it.cell] == 0 && has(it.cell, it.value) })
         check(step.eliminations.all { has(it.cell, it.value) })

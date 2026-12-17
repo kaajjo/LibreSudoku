@@ -86,6 +86,13 @@ data class ColoredCandidate(val candidate: Candidate, val color: Int)
 
 internal fun <T> frozen(items: Collection<T>): List<T> = Collections.unmodifiableList(ArrayList(items))
 
+/** Effects shared by rated techniques and proofs requested only during play */
+sealed interface LogicalMove {
+    val boardSize: Int
+    val placements: List<Candidate>
+    val eliminations: List<Candidate>
+}
+
 /**
  * A replayable logical operation. Evidence is a structured witness, not a localized UI sentence.
  * Eliminations includes the direct peer propagation of a placement; solved cells have mask zero.
@@ -105,7 +112,7 @@ internal fun <T> frozen(items: Collection<T>): List<T> = Collections.unmodifiabl
  */
 class LogicalStep internal constructor(
     val technique: Technique,
-    val boardSize: Int,
+    override val boardSize: Int,
     placements: Collection<Candidate> = emptyList(),
     eliminations: Collection<Candidate> = emptyList(),
     supportCells: Collection<Int> = emptyList(),
@@ -116,9 +123,9 @@ class LogicalStep internal constructor(
     val explanationKey: String = technique.name,
     /** ALS split point; other techniques leave this zero. */
     val supportSplit: Int = 0
-) {
-    val placements = frozen(placements)
-    val eliminations = frozen(eliminations.distinct())
+) : LogicalMove {
+    override val placements = frozen(placements)
+    override val eliminations = frozen(eliminations.distinct())
     val supportCells = frozen(supportCells)
     val symbols = frozen(symbols)
     val units = frozen(units)

@@ -4,7 +4,9 @@ import androidx.annotation.StringRes
 import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
+import com.kaajjo.libresudoku.core.generator.rating.Blockage
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
+import com.kaajjo.libresudoku.core.generator.rating.ForcingChain
 import com.kaajjo.libresudoku.core.generator.rating.LogicalStep
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
 import com.kaajjo.libresudoku.core.generator.rating.Technique
@@ -38,7 +40,7 @@ internal class HintGuideBuilder(
     private val n = type.size
     internal val topology = Topology.of(SudokuGeometry(n, type.sectionHeight, type.sectionWidth))
 
-    private fun value(cell: Int) = grid[cell / n][cell % n].value
+    internal fun value(cell: Int) = grid[cell / n][cell % n].value
     internal fun cell(index: Int) = "R${index / n + 1}C${index % n + 1}"
     internal fun cells(indices: List<Int>) = indices.joinToString(", ", transform = ::cell)
     internal fun digit(v: Int) = v.toString(16).uppercase()
@@ -68,13 +70,24 @@ internal class HintGuideBuilder(
         val (target, wrong) = hint.wrong
         val peer = hint.conflicts.firstOrNull()
         val region = when (val blocked = hint.blockage) {
-            is SmartHint.Blockage.NoCandidates -> topology.sharedUnit(target, blocked.cell)
-            is SmartHint.Blockage.NoPosition -> blocked.unit
+            is Blockage.NoCandidates -> topology.sharedUnit(target, blocked.cell)
+            is Blockage.NoPosition -> blocked.unit
             null -> peer?.let { topology.sharedUnit(target, it) } ?: topology.row[target]
         }
         val look = BoardHint(region = topology.units[region].toSet())
+        hint.refutation?.let {
+            val pages = forcingPages(it.chain, it.candidates, entered = true)
+            return HintGuide(
+                R.string.hint_forcing,
+                HintFrame(text(R.string.hint_review, unit(region)), look),
+                pages.last().copy(title = null),
+                HintFrame(text(R.string.hint_clear, digit(wrong), cell(target)), BoardHint(mistake = target)),
+                R.string.hint_erase,
+                HintDetails(R.string.hint_follow, pages)
+            )
+        }
         val reason = when (val blocked = hint.blockage) {
-            is SmartHint.Blockage.NoCandidates -> {
+            is Blockage.NoCandidates -> {
                 val peers = topology.peers[blocked.cell]
                 val occupied = peers.filter { value(it) != 0 }.distinctBy(::value)
                 HintFrame(
@@ -85,7 +98,7 @@ internal class HintGuideBuilder(
                     )
                 )
             }
-            is SmartHint.Blockage.NoPosition -> {
+            is Blockage.NoPosition -> {
                 val empty = look.region.filter { value(it) == 0 }
                 val occupied = empty.mapNotNull { c -> topology.peers[c].firstOrNull { value(it) == blocked.value } }
                 HintFrame(
@@ -103,7 +116,7 @@ internal class HintGuideBuilder(
             }
         }
         val question = when (val blocked = hint.blockage) {
-            is SmartHint.Blockage.NoPosition -> text(R.string.hint_missing_place, digit(blocked.value), unit(region))
+            is Blockage.NoPosition -> text(R.string.hint_missing_place, digit(blocked.value), unit(region))
             else -> text(R.string.hint_review, unit(region))
         }
         return HintGuide(
@@ -201,8 +214,7 @@ internal class HintGuideBuilder(
         return blockedGroups(target, witnesses) + result
     }
 
-    private fun single(hint: SmartHint.Deduction): HintGuide {
-        val step = hint.step
+    private fun single(hint: SmartHint.Deduction, step: LogicalStep): HintGuide {
         val result = checkNotNull(hint.placement)
         val (target, v) = result
         val location = cell(target)
@@ -278,10 +290,13 @@ internal class HintGuideBuilder(
     }
 
     private fun deduction(hint: SmartHint.Deduction): HintGuide {
-        val step = hint.step
-        if (hint.placement != null && step.technique != Technique.AIC) return single(hint)
+        val step = when (val proof = hint.step) {
+            is ForcingChain -> return forcingGuide(hint, proof, elimination(hint, BoardHint()))
+            is LogicalStep -> proof
+        }
+        if (hint.placement != null && step.technique != Technique.AIC) return single(hint, step)
         val pattern = pattern(step)
-        val evidence = evidence(hint)
+        val evidence = evidence(hint, step)
         val marks = pattern.region.flatMap { c -> hint.candidates[c].map { Candidate(c, it) } }.toSet()
         val look = HintFrame(
             pattern.look,
@@ -292,14 +307,18 @@ internal class HintGuideBuilder(
         return HintGuide(
             pattern.title, look, reason, move,
             if (hint.placement == null) R.string.hint_update_notes else R.string.hint_enter,
-            patternDetails(hint, reason.board)
+            patternDetails(hint, step, reason.board)
         )
     }
 
     fun review(hint: SmartHint.Deduction, index: Int): HintFrame {
         val prior = hint.earlier(index)
-        val pattern = pattern(prior.step)
-        val evidence = evidence(prior).copy(region = pattern.region)
+        val step = when (val proof = prior.step) {
+            is ForcingChain -> return forcingReview(prior, proof)
+            is LogicalStep -> proof
+        }
+        val pattern = pattern(step)
+        val evidence = evidence(prior, step).copy(region = pattern.region)
         val result = elimination(prior, evidence, reviewing = true)
         return result.copy(title = pattern.title, text = pattern.reason + "\n\n" + result.text)
     }
@@ -313,7 +332,19 @@ internal class HintGuideBuilder(
         }
         val affected = hint.removals.map { it.cell }.toSet()
         val explanation = if (reviewing) detail else notePreview(hint, detail, affected)
-        val endpoints = eliminationWitnesses(hint.step, board)
+        val step = hint.step
+        val candidates = affected.flatMap { c -> hint.candidates[c].map { Candidate(c, it) } }
+        if (step is ForcingChain) {
+            return HintFrame(
+                explanation,
+                BoardHint(
+                    candidates = hint.removals.toSet(), focus = affected,
+                    isolatedDigit = step.assumption.value, removals = hint.removals.toSet()
+                )
+            )
+        }
+        check(step is LogicalStep)
+        val endpoints = eliminationWitnesses(step, board)
         if (endpoints.isNotEmpty() && !reviewing) {
             return HintFrame(
                 explanation,
@@ -328,14 +359,12 @@ internal class HintGuideBuilder(
                 )
             )
         }
-        val step = hint.step
         val lines = when (step.technique) {
             Technique.X_WING, Technique.SWORDFISH, Technique.JELLYFISH ->
                 step.units.drop(step.units.size / 2).flatMap { topology.units[it].toList() }.toSet()
             Technique.FINNED_X_WING -> topology.units[step.units.last()].toSet()
             else -> board.region
         }
-        val candidates = affected.flatMap { c -> hint.candidates[c].map { Candidate(c, it) } }
         val links = when {
             reviewing -> board.links
             step.technique == Technique.COLOR_TRAP && affected.size <= 3 -> hint.removals.flatMap { target ->
@@ -393,8 +422,7 @@ internal class HintGuideBuilder(
         }
     }
 
-    private fun evidence(hint: SmartHint.Deduction): BoardHint {
-        val step = hint.step
+    private fun evidence(hint: SmartHint.Deduction, step: LogicalStep): BoardHint {
         val primary = mutableSetOf<Candidate>()
         val secondary = mutableSetOf<Candidate>()
         val support = step.supportCells

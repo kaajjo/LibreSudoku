@@ -4,15 +4,22 @@ import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.generator.rating.BasicTechniques
+import com.kaajjo.libresudoku.core.generator.rating.Blockage
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
+import com.kaajjo.libresudoku.core.generator.rating.ForcingChains
+import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
 import com.kaajjo.libresudoku.core.generator.rating.LogicalState
 import com.kaajjo.libresudoku.core.generator.rating.LogicalStep
+import com.kaajjo.libresudoku.core.generator.rating.QqWingLogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.generator.rating.values
+import com.kaajjo.libresudoku.core.hint.HintLevel
+import com.kaajjo.libresudoku.core.hint.HintSettings
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.hint.SmartHintEngine
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.SudokuParser
+import com.kaajjo.libresudoku.generation.validation.corpusCases
 import com.kaajjo.libresudoku.generation.validation.findTechnique
 import com.kaajjo.libresudoku.generation.validation.fixtures
 import com.kaajjo.libresudoku.generation.validation.fresh
@@ -233,6 +240,45 @@ class HintGuideTest {
     }
 
     @Test
+    fun forcingChainKeepsEveryHypotheticalPlacementOutOfTheActualMove() {
+        val case = corpusCases().first { it.expectedTier == "BEYOND" && it.seed == 43 }
+        val rating = QqWingLogicalRater().rate(case.puzzle, case.geometry) as LogicalRating.BeyondSupported
+        val state = fresh(case.geometry)
+        val original = rating.report.solutionSnapshot()
+        val masks = rating.report.candidateMasksSnapshot()
+        check(state.initialize(original))
+        masks.copyInto(state.masks)
+        val proof = checkNotNull(ForcingChains.find(state))
+        assertTrue(original.contentEquals(state.board))
+        assertTrue(masks.contentEquals(state.masks))
+        val hint = SmartHint.Deduction(proof, masks.map(::values), emptyList())
+        val board = List(12) { row -> List(12) { col -> Cell(row, col, original[row * 12 + col]) } }
+        for (locale in listOf("values", "values-ru-rRU")) {
+            val builder = HintGuideBuilder(GameType.Default12x12, board, strings(locale))
+            val guide = checkNotNull(builder.build(hint))
+            val pages = checkNotNull(guide.details).pages
+            assertEquals(proof.steps.size + 2, pages.size)
+            assertTrue(guide.look.board.removals.isEmpty())
+            assertEquals(setOf(proof.assumption), pages.first().board.candidates)
+            val placed = mutableSetOf(proof.assumption)
+            for ((i, step) in proof.steps.withIndex()) {
+                val frame = pages[i + 1]
+                placed += step.placements.single()
+                assertEquals(placed, frame.board.candidates)
+                assertEquals(step.placements.single(), frame.board.primary.single())
+                assertTrue(frame.text.contains(builder.cell(step.position)))
+            }
+            assertTrue(pages.all { it.board.hypothetical && it.board.placement == null })
+            assertEquals(placed, guide.reason.board.candidates)
+            assertFalse(guide.move.board.hypothetical)
+            assertEquals(setOf(proof.assumption), guide.move.board.removals)
+            val affected = hint.updateNotes(emptyList()).map { it.row * 12 + it.col }.toSet()
+            assertEquals(setOf(proof.assumption.cell), affected)
+            assertTrue(guide.move.board.placement == null)
+        }
+    }
+
+    @Test
     fun selectedCellExplainsVisibleConstraintsEvenWhenNoTechniqueIsAvailable() {
         val type = GameType.Default9x9
         val parser = SudokuParser()
@@ -271,7 +317,7 @@ class HintGuideTest {
         var notes = emptyList<Note>()
         val prior = mutableListOf<SmartHint.Deduction>()
         var hint = engine.find(type, board, solution) as SmartHint.Deduction
-        while (hint.step.technique != Technique.XY_CHAIN) {
+        while ((hint.step as LogicalStep).technique != Technique.XY_CHAIN) {
             check(hint.placement == null && prior.size < 30)
             prior += hint
             notes = hint.updateNotes(notes)
@@ -287,7 +333,7 @@ class HintGuideTest {
         }
         for ((index, previous) in prior.withIndex()) {
             val restored = hint.earlier(index)
-            assertEquals(previous.step.signature(), restored.step.signature())
+            assertEquals((previous.step as LogicalStep).signature(), (restored.step as LogicalStep).signature())
             assertEquals(previous.candidates, restored.candidates)
             assertEquals(previous.priorEliminations, restored.priorEliminations)
             val review = builder.review(hint, index)
@@ -319,7 +365,7 @@ class HintGuideTest {
         val solved = parser.parseBoard("984761352132584769567932418249815673316427895875693124728356941653149287491278536", type)
         val hint = SmartHintEngine().find(type, puzzle, solved) as SmartHint.Deduction
         val guide = checkNotNull(HintGuideBuilder(type, puzzle, strings("values-ru-rRU")).build(hint))
-        assertEquals(Technique.HIDDEN_SINGLE_SECTION, hint.step.technique)
+        assertEquals(Technique.HIDDEN_SINGLE_SECTION, (hint.step as LogicalStep).technique)
         val details = checkNotNull(guide.details).pages
         assertEquals(guide.reason.board.blocked, details.flatMap { it.board.blocked }.toSet())
         assertTrue(details.isNotEmpty())
@@ -333,7 +379,7 @@ class HintGuideTest {
         puzzle[0][1].value = 2
         val error = SmartHintEngine().find(type, puzzle, solved) as SmartHint.Correction
         assertTrue(error.conflicts.isEmpty())
-        assertEquals(8, (error.blockage as SmartHint.Blockage.NoPosition).value)
+        assertEquals(8, (error.blockage as Blockage.NoPosition).value)
         val blocked = checkNotNull(HintGuideBuilder(type, puzzle, strings("values-ru-rRU")).build(error))
         assertEquals(null, blocked.look.board.mistake)
         assertEquals(1, blocked.reason.board.mistake)
@@ -346,6 +392,37 @@ class HintGuideTest {
     }
 
     @Test
+    fun aPlausibleMistakeCanBeExplainedByFollowingItsForcedMoves() {
+        val type = GameType.Default9x9
+        val parser = SudokuParser()
+        val board = parser.parseBoard("904001000000580009007000018000000070010020800070690000000000941600109000400000030", type)
+        val solved = parser.parseBoard("984761352132584769567932418249815673316427895875693124728356941653149287491278536", type)
+        board[0][6].value = 6
+        val engine = SmartHintEngine()
+        val correction = engine.find(type, board, solved) as SmartHint.Correction
+        assertTrue(correction.conflicts.isEmpty())
+        assertEquals(null, correction.blockage)
+        val refutation = checkNotNull(correction.refutation)
+        assertEquals(correction.wrong, refutation.chain.assumption)
+        assertTrue(refutation.chain.steps.isNotEmpty())
+        for (locale in listOf("values", "values-ru-rRU")) {
+            val guide = checkNotNull(HintGuideBuilder(type, board, strings(locale)).build(correction))
+            val discussion = checkNotNull(guide.details).pages
+            assertEquals(null, guide.look.board.mistake)
+            assertTrue(discussion.all { it.board.mistake == 6 && correction.wrong !in it.board.candidates })
+            assertEquals(6, guide.move.board.mistake)
+            assertTrue(guide.move.board.candidates.isEmpty())
+            assertEquals(R.string.hint_erase, guide.action)
+        }
+        val restricted = HintSettings(level = HintLevel.ADVANCED)
+        val basic = engine.find(type, board, solved, settings = restricted) as SmartHint.Correction
+        assertEquals(null, basic.refutation)
+        assertEquals(6, board[0][6].value)
+        board[0][8].value = 7
+        assertEquals(null, (engine.find(type, board, solved) as SmartHint.Correction).refutation)
+    }
+
+    @Test
     fun incorrectEntryCanTakeTheLastPositionInADifferentColumn() {
         val type = GameType.Default9x9
         val parser = SudokuParser()
@@ -354,7 +431,7 @@ class HintGuideTest {
         puzzle[0][4].value = 6
         val error = SmartHintEngine().find(type, puzzle, solved) as SmartHint.Correction
         assertTrue(error.conflicts.isEmpty())
-        assertEquals(SmartHint.Blockage.NoPosition(12, 6), error.blockage)
+        assertEquals(Blockage.NoPosition(12, 6), error.blockage)
         val builder = HintGuideBuilder(type, puzzle, strings("values-ru-rRU"))
         val guide = checkNotNull(builder.build(error))
         assertEquals("Проверьте, осталось ли место для 6 в столбце 4.", guide.look.text)
@@ -376,7 +453,7 @@ class HintGuideTest {
         val solved = parser.parseBoard("817654392932871654654392187163485729248967531579123468786549213491236875325718946", type)
         puzzle[1][6].value = 7
         val error = SmartHintEngine().find(type, puzzle, solved) as SmartHint.Correction
-        assertEquals(SmartHint.Blockage.NoCandidates(33), error.blockage)
+        assertEquals(Blockage.NoCandidates(33), error.blockage)
         assertTrue(error.conflicts.isEmpty())
         val guide = checkNotNull(HintGuideBuilder(type, puzzle, strings("values")).build(error))
         assertEquals(setOf(33), guide.reason.board.focus)

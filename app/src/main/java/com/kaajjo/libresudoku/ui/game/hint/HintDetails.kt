@@ -12,11 +12,14 @@ import com.kaajjo.libresudoku.ui.components.board.BoardHint
 
 internal data class HintDetails(@StringRes val action: Int, val pages: List<HintFrame>)
 
-internal fun HintGuideBuilder.patternDetails(hint: SmartHint.Deduction, board: BoardHint): HintDetails? {
-    val step = hint.step
+internal fun HintGuideBuilder.patternDetails(
+    hint: SmartHint.Deduction,
+    step: LogicalStep,
+    board: BoardHint
+): HintDetails? {
     return when (step.technique) {
         Technique.XY_WING, Technique.XYZ_WING, Technique.W_WING ->
-            HintDetails(R.string.hint_cases, wingCases(hint))
+            HintDetails(R.string.hint_cases, wingCases(hint, step))
         Technique.X_WING, Technique.FINNED_X_WING ->
             HintDetails(R.string.hint_cases, xWingCases(step, board))
         Technique.SWORDFISH, Technique.JELLYFISH ->
@@ -116,8 +119,7 @@ private fun HintGuideBuilder.rectangleCases(step: LogicalStep): List<HintFrame> 
     )
 }
 
-private fun HintGuideBuilder.wingCases(hint: SmartHint.Deduction): List<HintFrame> {
-    val step = hint.step
+private fun HintGuideBuilder.wingCases(hint: SmartHint.Deduction, step: LogicalStep): List<HintFrame> {
     val support = step.supportCells
 
     fun forcedWing(assumption: Candidate, wing: Int): HintFrame {

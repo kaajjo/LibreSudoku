@@ -12,4 +12,7 @@ data class HintSettings(
     val hiddenSingle: Boolean = true,
     val checkWrongValue: Boolean = true,
     val level: HintLevel = HintLevel.CHAINS
-)
+) {
+    internal val allowForcingChains: Boolean
+        get() = level == HintLevel.CHAINS && fullHouse && nakedSingle && hiddenSingle
+}

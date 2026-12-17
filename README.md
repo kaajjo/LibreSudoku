@@ -75,7 +75,9 @@ The classic Sudoku generator builds a complete grid using a randomized version o
 
 A separate logical solver rates each puzzle using progressively larger sets of techniques, from singles to alternating inference chains and ALS-XZ. When the solver stalls, it keeps its deductions and enables the next set. For all board sizes, it records the hardest technique used and sums the weights of the individual steps. On 6x6 and 12x12 boards, the hardest technique determines the difficulty. On 9x9 boards, the total score can raise the difficulty above that level.
 
-Smart hints use the same techniques on the current board. The solver rebuilds candidates from the filled cells. If your notes already reflect an elimination, it verifies the logic and continues to the next step. You can review earlier deductions or follow a chain one link at a time. In Killer Sudoku, hints also use the cage sum when one or two cells are empty.
+Smart hints use the same techniques on the current board. The solver rebuilds candidates from the filled cells. If your notes already reflect an elimination, it verifies the logic and continues to the next step. You can check the candidates in a selected cell, review earlier deductions or follow a chain one link at a time. In Killer Sudoku, hints also use the cage sum when one or two cells are empty.
+
+With all techniques enabled, hints can also test a candidate on a copy of the board and follow forced singles. If a cell runs out of candidates or a digit has nowhere to go, the hint shows the contradiction and offers to remove the original candidate. These forcing chains do not affect difficulty ratings.
 
 ## 🌍 Translation
 You can help to translate LibreSudoku into your language at [Hosted Weblate](https://hosted.weblate.org/engage/libresudoku/)\

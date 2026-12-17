@@ -7,13 +7,15 @@ import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationBudgetExceeded
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationControl
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
+import com.kaajjo.libresudoku.core.generator.rating.ForcingChains
 import com.kaajjo.libresudoku.core.generator.rating.LogicTier
+import com.kaajjo.libresudoku.core.generator.rating.LogicalMove
 import com.kaajjo.libresudoku.core.generator.rating.LogicalState
-import com.kaajjo.libresudoku.core.generator.rating.LogicalStep
 import com.kaajjo.libresudoku.core.generator.rating.QqWingLogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
 import com.kaajjo.libresudoku.core.generator.rating.Topology
 import com.kaajjo.libresudoku.core.generator.rating.bit
+import com.kaajjo.libresudoku.core.generator.rating.blockageAfter
 import com.kaajjo.libresudoku.core.generator.rating.values
 import com.kaajjo.libresudoku.core.hint.SmartHint.Unavailable
 import com.kaajjo.libresudoku.core.qqwing.Cage
@@ -54,12 +56,23 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
         if (wrong.isNotEmpty()) {
             if (!settings.checkWrongValue) return Unavailable.CHECK_ENTRIES
             val cell = focus?.takeIf { it in wrong } ?: wrong.first()
+            val entry = Candidate(cell, input[cell])
             val conflicts = topology.peers[cell].filter { input[it] == input[cell] }
             // With several mistakes a blocked cell may have more than one cause
-            val blockage = if (wrong.size == 1 && conflicts.isEmpty() && state.initialize(input)) {
-                findBlockage(state, cell)
+            if (wrong.size > 1 || conflicts.isNotEmpty() || !state.initialize(input)) {
+                return SmartHint.Correction(entry, conflicts)
+            }
+            val blockage = state.blockageAfter(cell)
+            val refutation = if (blockage == null && settings.allowForcingChains) {
+                input[cell] = 0
+                check(state.initialize(input))
+                try {
+                    ForcingChains.refute(state, entry)?.let { SmartHint.Refutation(it, state.masks.map(::values)) }
+                } catch (_: EvaluationBudgetExceeded) {
+                    null
+                }
             } else null
-            return SmartHint.Correction(Candidate(cell, input[cell]), conflicts, blockage)
+            return SmartHint.Correction(entry, conflicts, blockage, refutation)
         }
 
         if (!state.initialize(input)) return Unavailable.INVALID
@@ -73,27 +86,6 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
         } catch (_: EvaluationBudgetExceeded) {
             Unavailable.LIMIT
         }
-    }
-
-    private fun findBlockage(state: LogicalState, cell: Int): SmartHint.Blockage? {
-        val topology = state.topology
-        for (peer in topology.peers[cell]) {
-            if (state.board[peer] == 0 && state.masks[peer] == 0) return SmartHint.Blockage.NoCandidates(peer)
-        }
-        fun hasPlace(unit: Int, value: Int) =
-            topology.units[unit].any { state.board[it] == value || state.has(it, value) }
-
-        for (unit in topology.cellUnits[cell]) {
-            for (value in 1..state.n) {
-                if (!hasPlace(unit, value)) return SmartHint.Blockage.NoPosition(unit, value)
-            }
-        }
-        // Outside these three groups only the entered digit could have lost a position
-        val wrong = state.board[cell]
-        for (unit in topology.units.indices) {
-            if (!hasPlace(unit, wrong)) return SmartHint.Blockage.NoPosition(unit, wrong)
-        }
-        return null
     }
 
     private fun findDeduction(
@@ -123,7 +115,7 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
         )
 
         val cage = cageRemainder(state, cages, settings, focus, answer)
-        val previous = mutableListOf<LogicalStep>()
+        val previous = mutableListOf<LogicalMove>()
         while (true) {
             state.control.check()
             if (state.contradiction()) return Unavailable.INVALID
@@ -132,11 +124,9 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
             val step = preferred ?: single(null) ?: run {
                 if (cage != null) return cage
                 rater.afterSingles(state, tier)
-            }
-            if (step == null) {
-                val restricted = tier != LogicTier.CHAINS || !settings.fullHouse ||
-                    !settings.nakedSingle || !settings.hiddenSingle
-                return if (restricted) Unavailable.FILTERED else Unavailable.STALLED
+            } ?: run {
+                if (!settings.allowForcingChains) return Unavailable.FILTERED
+                ForcingChains.find(state) ?: return Unavailable.STALLED
             }
             if (step.placements.any { answer[it.cell] != it.value } ||
                 step.eliminations.any { answer[it.cell] == it.value }
@@ -152,7 +142,7 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
         }
     }
 
-    private fun LogicalStep.alreadyMarked(state: LogicalState, marks: IntArray) =
+    private fun LogicalMove.alreadyMarked(state: LogicalState, marks: IntArray) =
         eliminations.all { (cell, value) ->
             marks[cell] and state.masks[cell] != 0 && marks[cell] and bit(value) == 0
         }
