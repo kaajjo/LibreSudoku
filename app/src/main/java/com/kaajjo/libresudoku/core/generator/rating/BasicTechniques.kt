@@ -7,9 +7,16 @@ internal object BasicTechniques {
      *
      * @param s Current candidate state and evaluation control; the returned move is not applied.
      * @param hidden Whether hidden singles are allowed after Full House and naked singles.
+     * @param focus When present, only return a deduction for this cell
      */
-    fun singles(s: LogicalState, hidden: Boolean): LogicalStep? =
-        findSingle(s, hidden) { technique, cell, value, unit ->
+    fun singles(
+        s: LogicalState,
+        hidden: Boolean,
+        fullHouse: Boolean = true,
+        naked: Boolean = true,
+        focus: Int? = null
+    ): LogicalStep? =
+        findSingle(s, hidden, fullHouse, naked, focus) { technique, cell, value, unit ->
             s.place(technique, cell, value, if (unit < 0) emptyList() else listOf(unit))
         }
 
@@ -25,27 +32,40 @@ internal object BasicTechniques {
     private inline fun <T> findSingle(
         s: LogicalState,
         hidden: Boolean,
+        fullHouse: Boolean = true,
+        naked: Boolean = true,
+        focus: Int? = null,
         found: (technique: Technique, cell: Int, value: Int, unit: Int) -> T
     ): T? {
         // Classify a last empty cell in a unit before generic singles. This matches the
         // scoring convention of Full House and keeps the witness replayable.
         s.indexCandidates()
-        for (u in s.emptyPositions.indices) {
-            val positions = s.emptyPositions[u]
-            if (population(positions) != 1) continue
-            val cell = s.topology.firstCell(u, positions)
-            if (population(s.masks[cell]) != 1) continue
-            s.control.tick(u + 1)
-            return found(Technique.FULL_HOUSE, cell, firstValue(s.masks[cell]), u)
+        if (fullHouse) {
+            for (u in s.emptyPositions.indices) {
+                val positions = s.emptyPositions[u]
+                if (population(positions) != 1) continue
+                val cell = s.topology.firstCell(u, positions)
+                if (focus != null && cell != focus) continue
+                if (population(s.masks[cell]) != 1) continue
+                s.control.tick(u + 1)
+                return found(Technique.FULL_HOUSE, cell, firstValue(s.masks[cell]), u)
+            }
+            s.control.tick(s.emptyPositions.size)
         }
-        s.control.tick(s.emptyPositions.size)
-        val naked = s.firstNakedSingle()
-        if (naked >= 0) return found(Technique.SINGLE, naked, firstValue(s.masks[naked]), -1)
+        if (naked) {
+            val cell = when {
+                focus == null -> s.firstNakedSingle()
+                population(s.masks[focus]) == 1 -> focus
+                else -> -1
+            }
+            if (cell >= 0) return found(Technique.SINGLE, cell, firstValue(s.masks[cell]), -1)
+        }
         if (!hidden) return null
         val n = s.n
         for (i in s.topology.boxesFirst.indices) {
             val u = s.topology.boxesFirst[i]
-            val unique = s.hiddenSingles[u]
+            if (focus != null && u !in s.topology.cellUnits[focus]) continue
+            val unique = if (focus == null) s.hiddenSingles[u] else s.hiddenSingles[u] and s.masks[focus]
             if (unique == 0) continue
             s.control.tick(i + 1)
             val v = firstValue(unique)

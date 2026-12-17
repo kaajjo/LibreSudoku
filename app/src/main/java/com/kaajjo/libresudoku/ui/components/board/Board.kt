@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -80,6 +81,7 @@ internal fun rememberSelectedCell(vararg inputs: Any?): MutableState<Cell> =
  * @param boardColors colors of the board (see [BoardColors])
  * @param settings number size and board highlights
  * @param cages a list of [Cage] for killer sudoku
+ * @param hint Temporary annotations that replace pencil marks during a walkthrough
  */
 @Composable
 fun Board(
@@ -100,7 +102,8 @@ fun Board(
     zoomable: Boolean = false,
     boardColors: SudokuBoardColors = LocalBoardColors.current,
     settings: BoardSettings = LocalBoardSettings.current,
-    cages: List<Cage> = emptyList()
+    cages: List<Cage> = emptyList(),
+    hint: BoardHint? = null
 ) {
     BoxWithConstraints(
         modifier = modifier
@@ -153,6 +156,8 @@ fun Board(
         }
 
         val notePaint = rememberTextPaint(noteSizePx, notesColor)
+        val hintColors = MaterialTheme.colorScheme
+        val hintPaint = if (hint != null) remember { Paint(Paint.ANTI_ALIAS_FLAG) } else null
         val killerSumPaint = rememberTextPaint(killerSumSizePx, notesColor)
         val noteHighlightPaint = remember(highlightColor) {
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -165,7 +170,8 @@ fun Board(
 
         val boardModifier = Modifier
             .fillMaxSize()
-            .pointerInput(enabled, board, cellSize) {
+            .pointerInput(enabled, board, cellSize, hint != null) {
+                if (hint != null) return@pointerInput
                 detectTapGestures(
                     onTap = {
                         val totalOffset = it / zoom + offset
@@ -295,6 +301,8 @@ fun Board(
                 )
             }
 
+            if (hint != null) drawHintCells(hint, size, cellSize, hintColors)
+
             drawBoardFrame(
                 thickLineColor = thickLineColor,
                 thickLineWidth = thickLineWidth,
@@ -336,7 +344,7 @@ fun Board(
                 cellSize = cellSize
             )
 
-            if (!notes.isNullOrEmpty() && !questions && renderNotes) {
+            if (hint == null && !notes.isNullOrEmpty() && !questions && renderNotes) {
                 drawNotes(
                     size = size,
                     paint = notePaint,
@@ -350,7 +358,7 @@ fun Board(
             }
 
             // doesn't look good on 6x6
-            if (settings.crossHighlight && size != 6) {
+            if (hint == null && settings.crossHighlight && size != 6) {
                 drawCrossSelection(
                     gameSize = size,
                     sectionWidth = getSectionWidthForSize(size),
@@ -386,6 +394,9 @@ fun Board(
                         )
                     )
                 }
+            }
+            if (hint != null && hintPaint != null && !questions) {
+                drawHintCandidates(hint, size, cellSize, cages.isNotEmpty(), hintPaint, hintColors)
             }
         }
     }

@@ -1,0 +1,145 @@
+package com.kaajjo.libresudoku.ui.components.board
+
+import android.graphics.Paint
+import android.graphics.Typeface
+import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
+import com.kaajjo.libresudoku.core.generator.rating.Candidate
+import com.kaajjo.libresudoku.core.generator.rating.InferenceLink
+import com.kaajjo.libresudoku.core.generator.rating.LinkKind
+
+/** Transient annotations in board coordinates, independent of the player's pencil marks */
+data class BoardHint(
+    val region: Set<Int> = emptySet(),
+    val support: Set<Int> = emptySet(),
+    val focus: Set<Int> = emptySet(),
+    val blocked: Set<Int> = emptySet(),
+    val candidates: Set<Candidate> = emptySet(),
+    val primary: Set<Candidate> = emptySet(),
+    val secondary: Set<Candidate> = emptySet(),
+    val links: List<InferenceLink> = emptyList(),
+    val removals: Set<Candidate> = emptySet(),
+    val placement: Candidate? = null,
+    val mistake: Int? = null
+)
+
+internal fun DrawScope.drawHintCells(hint: BoardHint, n: Int, side: Float, colors: ColorScheme) {
+    val inset = side * 0.06f
+    val inner = Size(side - inset * 2, side - inset * 2)
+    val radius = CornerRadius(side * .18f)
+    val stroke = Stroke(width = 1.8.dp.toPx())
+
+    fun corner(cell: Int) = Offset(cell % n * side + inset, cell / n * side + inset)
+    for (cell in hint.region) {
+        drawRoundRect(colors.primary.copy(alpha = .09f), corner(cell), inner, radius)
+    }
+    for (cell in hint.support) {
+        drawRoundRect(colors.primary.copy(alpha = .19f), corner(cell), inner, radius)
+    }
+    for (cell in hint.focus) {
+        drawRoundRect(colors.primary, corner(cell), inner, radius, style = stroke)
+    }
+    hint.mistake?.let {
+        drawRoundRect(colors.error.copy(alpha = .12f), corner(it), inner, radius)
+        drawRoundRect(colors.error, corner(it), inner, radius, style = stroke)
+    }
+    for (cell in hint.blocked) {
+        val center = corner(cell) + Offset(inner.width / 2, inner.height / 2)
+        val r = side * .11f
+        for (dy in listOf(-r, r)) {
+            val delta = Offset(r, dy)
+            drawLine(colors.onSurfaceVariant.copy(alpha = .58f), center - delta, center + delta,
+                1.6.dp.toPx(), cap = StrokeCap.Round)
+        }
+    }
+}
+
+internal fun DrawScope.drawHintCandidates(
+    hint: BoardHint,
+    n: Int,
+    side: Float,
+    killer: Boolean,
+    paint: Paint,
+    colors: ColorScheme
+) {
+    val columns = getSectionWidthForSize(n)
+    val rows = getSectionHeightForSize(n)
+    val top = if (killer) side * .25f else 0f
+    val width = side * .94f / columns
+    val height = (side * .94f - top) / rows
+    val radius = minOf(width, height) * .49f
+
+    fun center(c: Candidate): Offset {
+        val x = c.cell % n * side + side * .03f + ((c.value - 1) % columns + .5f) * width
+        val y = c.cell / n * side + side * .03f + top + ((c.value - 1) / columns + .5f) * height
+        return Offset(x, y)
+    }
+
+    fun digit(value: Int, at: Offset, size: Float, color: Color, bold: Boolean) {
+        paint.color = color.toArgb()
+        paint.textSize = size
+        paint.textAlign = Paint.Align.CENTER
+        paint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+        val baseline = at.y - (paint.ascent() + paint.descent()) / 2f
+        drawContext.canvas.nativeCanvas.drawText(value.toString(16).uppercase(), at.x, baseline, paint)
+    }
+
+    if (hint.links.isNotEmpty()) {
+        val dashed = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
+        for (link in hint.links) {
+            val strong = link.kind == LinkKind.STRONG
+            drawLine(
+                color = colors.primary.copy(alpha = if (strong) .72f else .55f),
+                start = center(link.from),
+                end = center(link.to),
+                strokeWidth = if (strong) 1.8.dp.toPx() else 1.4.dp.toPx(),
+                pathEffect = if (strong) null else dashed
+            )
+        }
+    }
+
+    for (candidate in hint.candidates) {
+        if (hint.placement?.cell == candidate.cell) continue
+        val point = center(candidate)
+        val removed = candidate in hint.removals
+        val primary = candidate in hint.primary
+        val secondary = candidate in hint.secondary
+        val ink = when {
+            removed -> {
+                drawCircle(colors.errorContainer, radius, point)
+                colors.onErrorContainer
+            }
+            secondary -> {
+                val offset = Offset(radius, radius)
+                drawRoundRect(colors.tertiary, point - offset, Size(radius * 2, radius * 2), CornerRadius(radius / 3))
+                colors.onTertiary
+            }
+            primary -> {
+                drawCircle(colors.primary, radius, point)
+                colors.onPrimary
+            }
+            else -> colors.onSurfaceVariant
+        }
+        digit(candidate.value, point, radius * 1.63f, ink, primary || secondary || removed)
+        if (removed) {
+            val diagonal = Offset(radius * .85f, -radius * .85f)
+            drawLine(colors.error, point - diagonal, point + diagonal, 1.7.dp.toPx(), cap = StrokeCap.Round)
+        }
+    }
+    hint.placement?.let { (cell, value) ->
+        val point = Offset((cell % n + .5f) * side, (cell / n + .5f) * side + top * .22f)
+        val r = side * if (killer) .32f else .4f
+        drawCircle(colors.primary, r, point)
+        digit(value, point, r * 1.6f, colors.onPrimary, true)
+    }
+}

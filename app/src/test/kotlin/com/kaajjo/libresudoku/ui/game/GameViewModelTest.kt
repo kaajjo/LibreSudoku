@@ -3,6 +3,7 @@ package com.kaajjo.libresudoku.ui.game
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.core.Note
+import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.qqwing.advanced_hint.AdvancedHintSettings
@@ -466,6 +467,94 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `smart hint previews do not edit the board or lose the original selection`() = runGameTest {
+        val viewModel = loadedGame(timeSource = TestTimeSource())
+        viewModel.sendEvent(GameUiEvent.CellTapped(0, 1))
+        val before = viewModel.uiState.value
+        val hint = requestHint(viewModel) as SmartHint.Deduction
+        assertEquals(1, hint.placement?.cell)
+        viewModel.sendEvent(GameUiEvent.CellTapped(0, 0))
+        viewModel.sendEvent(GameUiEvent.NumberTapped(4))
+        viewModel.sendEvent(GameUiEvent.ComputeNotes)
+        viewModel.sendEvent(GameUiEvent.CancelAdvancedHint)
+        viewModel.sendEvent(GameUiEvent.ApplyAdvancedHint)
+        assertEquals(before, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `elimination saves just the affected notes as a single undoable move`() = runGameTest {
+        coEvery { boardRepository.get(BOARD_ID) } returns board().copy(
+            initialBoard = "700500090900300008100709050800023000600078300371050800060000100200095400008030000",
+            solvedBoard = "732584691956312748184769253845123967629478315371956824563247189217895436498631572"
+        )
+        val viewModel = loadedGame(timeSource = TestTimeSource())
+        val before = viewModel.uiState.value
+        val hint = requestHint(viewModel) as SmartHint.Deduction
+        assertTrue(hint.removals.isNotEmpty())
+        viewModel.sendEvent(GameUiEvent.ApplyAdvancedHint)
+        runCurrent()
+        val after = viewModel.uiState.value
+        assertEquals(before.gameBoard, after.gameBoard)
+        assertEquals(hint.updateNotes(emptyList()), after.notes)
+        assertTrue(after.notes.isNotEmpty())
+        assertTrue(persistedGame!!.notes.isNotEmpty())
+        assertEquals(0, after.mistakesMade)
+        assertEquals(0, after.hintsUsed)
+        viewModel.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Undo))
+        assertEquals(before.notes, viewModel.uiState.value.notes)
+        viewModel.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Redo))
+        assertEquals(after.notes, viewModel.uiState.value.notes)
+        val next = requestHint(viewModel) as SmartHint.Deduction
+        assertTrue(next.priorEliminations.containsAll(hint.removals))
+    }
+
+    @Test
+    fun `placing a smart hint respects notes and finishes the puzzle without a penalty`() = runGameTest {
+        val viewModel = loadedGame(timeSource = TestTimeSource())
+        viewModel.sendEvent(GameUiEvent.ComputeNotes)
+        val notes = viewModel.uiState.value.notes
+        requestHint(viewModel)
+        viewModel.sendEvent(GameUiEvent.ApplyAdvancedHint)
+        assertEquals(5, viewModel.uiState.value.gameBoard[0][0].value)
+        assertFalse(viewModel.uiState.value.notes.any { it.row == 0 && it.col == 0 })
+        viewModel.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Undo))
+        assertEquals(notes, viewModel.uiState.value.notes)
+        viewModel.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Redo))
+        requestHint(viewModel)
+        viewModel.sendEvent(GameUiEvent.ApplyAdvancedHint)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.endGame)
+        assertEquals("00:00", viewModel.uiState.value.timeText)
+        assertEquals(0, viewModel.uiState.value.mistakesCount)
+        assertEquals(null, viewModel.uiState.value.hint)
+    }
+
+    @Test
+    fun `pausing cancels the pending hint and prevents it from resurfacing`() = runGameTest {
+        val viewModel = loadedGame(timeSource = TestTimeSource())
+        viewModel.sendEvent(GameUiEvent.RequestAdvancedHint)
+        assertTrue(viewModel.uiState.value.hint != null)
+        viewModel.sendEvent(GameUiEvent.TogglePause)
+        runCurrent()
+        viewModel.sendEvent(GameUiEvent.TogglePause)
+        viewModel.sendEvent(GameUiEvent.ApplyAdvancedHint)
+        assertEquals(null, viewModel.uiState.value.hint)
+        assertEquals(0, viewModel.uiState.value.gameBoard[0][0].value)
+    }
+
+    @Test
+    fun `direct reveal from a walkthrough still uses the original cell and time penalty`() = runGameTest {
+        val viewModel = loadedGame(timeSource = TestTimeSource())
+        viewModel.sendEvent(GameUiEvent.CellTapped(0, 1))
+        requestHint(viewModel)
+        viewModel.sendEvent(GameUiEvent.RevealSelectedCell)
+        assertEquals(null, viewModel.uiState.value.hint)
+        assertEquals(3, viewModel.uiState.value.gameBoard[0][1].value)
+        assertEquals("00:30", viewModel.uiState.value.timeText)
+        assertEquals(1, viewModel.uiState.value.hintsUsed)
+    }
+
+    @Test
     fun `wrong value advanced hint clears the cell in cell first mode`() = runGameTest {
         assertWrongValueHintClearsCell(inputMethod = 0)
     }
@@ -593,24 +682,28 @@ class GameViewModelTest {
         val beforeHint = viewModel.uiState.value
         assertEquals(3, beforeHint.gameBoard[0][0].value)
 
-        viewModel.sendEvent(GameUiEvent.RequestAdvancedHint)
-        runCurrent()
-        // Hint computation uses Default; this timeout measures real time, not the test clock.
-        val hintState = withContext(Dispatchers.Default) {
-            withTimeout(5_000) {
-                viewModel.uiState.first { !it.advancedHintLoading && it.advancedHintData != null }
-            }
-        }
-        assertEquals(3, hintState.advancedHintData?.targetCell?.value)
+        val hint = requestHint(viewModel) as SmartHint.Correction
+        assertEquals(3, hint.wrong.value)
 
         viewModel.sendEvent(GameUiEvent.ApplyAdvancedHint)
         runCurrent()
         assertEquals(0, viewModel.uiState.value.gameBoard[0][0].value)
-        assertFalse(viewModel.uiState.value.advancedHintMode)
+        assertEquals(null, viewModel.uiState.value.hint)
         assertEquals(3, beforeHint.gameBoard[0][0].value)
         viewModel.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Undo))
         runCurrent()
         assertEquals(3, viewModel.uiState.value.gameBoard[0][0].value)
+    }
+
+    private suspend fun TestScope.requestHint(viewModel: GameViewModel): SmartHint {
+        viewModel.sendEvent(GameUiEvent.RequestAdvancedHint)
+        runCurrent()
+        // Hint computation uses Default, so measure the timeout in real time
+        return withContext(Dispatchers.Default) {
+            withTimeout(5_000) {
+                viewModel.uiState.first { it.hint?.result != null }.hint!!.result!!
+            }
+        }
     }
 
     private fun runGameTest(test: suspend TestScope.() -> Unit) = runTest(dispatcher) {

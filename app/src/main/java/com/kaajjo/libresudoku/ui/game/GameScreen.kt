@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -51,7 +50,6 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -68,13 +66,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
 import com.kaajjo.libresudoku.R
-import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.advanced_hint.AdvancedHintData
 import com.kaajjo.libresudoku.destinations.SettingsAdvancedHintScreenDestination
 import com.kaajjo.libresudoku.destinations.SettingsCategoriesScreenDestination
-import com.kaajjo.libresudoku.ui.components.AdvancedHintContainer
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.board.Board
 import com.kaajjo.libresudoku.ui.game.components.DefaultGameKeyboard
@@ -83,6 +78,7 @@ import com.kaajjo.libresudoku.ui.game.components.NotesMenu
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
 import com.kaajjo.libresudoku.ui.game.components.ToolbarItem
 import com.kaajjo.libresudoku.ui.game.components.UndoRedoMenu
+import com.kaajjo.libresudoku.ui.game.hint.SmartHintScreen
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import com.kaajjo.libresudoku.ui.game.models.GameUiSideEffect
 import com.kaajjo.libresudoku.ui.game.models.GameUiState
@@ -175,6 +171,11 @@ private fun GameScreenContent(
     onEvent: (GameUiEvent) -> Unit,
     restartButtonAngle: Float
 ) {
+    if (uiState.hint != null) {
+        SmartHintScreen(uiState, uiState.hint, onEvent)
+        return
+    }
+
     val settings = uiState.settings
     val restartButtonAnimation by animateFloatAsState(
         targetValue = restartButtonAngle,
@@ -190,10 +191,6 @@ private fun GameScreenContent(
         targetValue = if (showPauseOverlay) 0.90f else 1f,
         label = "Game board scale"
     )
-
-    BackHandler(enabled = uiState.advancedHintMode) {
-        onEvent(GameUiEvent.CancelAdvancedHint)
-    }
 
     Scaffold(
         topBar = {
@@ -358,36 +355,27 @@ private fun GameScreenContent(
                     questions = showPauseOverlay && SDK_INT < Build.VERSION_CODES.R,
                     renderNotes = uiState.renderNotes && !uiState.showSolution,
                     zoomable = uiState.gameType == GameType.Default12x12 || uiState.gameType == GameType.Killer12x12,
-                    cages = uiState.cages,
-                    cellsToHighlight = uiState.advancedHintData
-                        ?.takeIf { uiState.advancedHintMode }
-                        ?.let { it.helpCells + it.targetCell }
+                    cages = uiState.cages
                 )
             }
 
-            AnimatedContent(uiState.advancedHintMode, label = "Advanced hint mode") { hintMode ->
-                if (hintMode) {
-                    GameHintContent(uiState, onEvent)
+            AnimatedContent(!uiState.endGame, label = "Game controls") { playing ->
+                if (playing) {
+                    GameControls(uiState, onEvent)
                 } else {
-                    AnimatedContent(!uiState.endGame, label = "Game controls") { playing ->
-                        if (playing) {
-                            GameControls(uiState, onEvent)
-                        } else {
-                            AfterGameStats(
-                                modifier = Modifier.fillMaxWidth(),
-                                difficulty = uiState.gameDifficulty,
-                                type = uiState.gameType,
-                                hintsUsed = uiState.hintsUsed,
-                                mistakesMade = uiState.mistakesMade,
-                                mistakesLimit = settings.mistakesLimit,
-                                mistakesLimitCount = uiState.mistakesCount,
-                                giveUp = uiState.giveUp,
-                                notesTaken = uiState.notesTaken,
-                                records = uiState.allRecords,
-                                timeText = uiState.timeText
-                            )
-                        }
-                    }
+                    AfterGameStats(
+                        modifier = Modifier.fillMaxWidth(),
+                        difficulty = uiState.gameDifficulty,
+                        type = uiState.gameType,
+                        hintsUsed = uiState.hintsUsed,
+                        mistakesMade = uiState.mistakesMade,
+                        mistakesLimit = settings.mistakesLimit,
+                        mistakesLimitCount = uiState.mistakesCount,
+                        giveUp = uiState.giveUp,
+                        notesTaken = uiState.notesTaken,
+                        records = uiState.allRecords,
+                        timeText = uiState.timeText
+                    )
                 }
             }
         }
@@ -432,39 +420,6 @@ private fun GameScreenContent(
 }
 
 @Composable
-private fun GameHintContent(uiState: GameUiState, onEvent: (GameUiEvent) -> Unit) {
-    if (uiState.advancedHintLoading) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            CircularProgressIndicator()
-            TextButton(onClick = { onEvent(GameUiEvent.CancelAdvancedHint) }) {
-                Text(stringResource(R.string.action_cancel))
-            }
-        }
-    } else {
-        val hintData = uiState.advancedHintData
-        AdvancedHintContainer(
-            advancedHintData = hintData ?: AdvancedHintData(
-                titleRes = R.string.advanced_hint_no_hint_title,
-                textResWithArg = R.string.advanced_hint_no_hint to emptyList(),
-                targetCell = Cell(-1, -1),
-                helpCells = emptyList()
-            ),
-            onApplyClick = if (hintData != null) {
-                { onEvent(GameUiEvent.ApplyAdvancedHint) }
-            } else {
-                null
-            },
-            onBackClick = { onEvent(GameUiEvent.CancelAdvancedHint) },
-            onSettingsClick = { onEvent(GameUiEvent.OpenHintSettings) }
-        )
-    }
-}
-
-@Composable
 private fun GameControls(uiState: GameUiState, onEvent: (GameUiEvent) -> Unit) {
     Column(
         verticalArrangement = if (uiState.settings.funKeyboardOverNum) ReverseArrangement else Arrangement.Top
@@ -496,7 +451,13 @@ private fun GameControls(uiState: GameUiState, onEvent: (GameUiEvent) -> Unit) {
                 ToolbarItem(
                     modifier = Modifier.weight(1f),
                     painter = painterResource(R.drawable.ic_lightbulb_stars_24),
-                    onClick = { onEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Hint)) }
+                    description = stringResource(
+                        if (uiState.settings.advancedHintEnabled) R.string.hint_title else R.string.hint_reveal
+                    ),
+                    onClick = {
+                        if (uiState.settings.advancedHintEnabled) onEvent(GameUiEvent.RequestAdvancedHint)
+                        else onEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Hint))
+                    }
                 )
             }
             Box(modifier = Modifier.weight(1f)) {
@@ -522,13 +483,6 @@ private fun GameControls(uiState: GameUiState, onEvent: (GameUiEvent) -> Unit) {
                 onClick = { onEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Remove)) },
                 onLongClick = { onEvent(GameUiEvent.ToggleEraseMode) }
             )
-            if (uiState.settings.advancedHintEnabled) {
-                ToolbarItem(
-                    modifier = Modifier.weight(1f),
-                    painter = rememberVectorPainter(Icons.Rounded.AutoAwesome),
-                    onClick = { onEvent(GameUiEvent.RequestAdvancedHint) }
-                )
-            }
         }
     }
 }

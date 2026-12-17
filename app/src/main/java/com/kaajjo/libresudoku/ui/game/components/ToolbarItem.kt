@@ -36,6 +36,7 @@ enum class ToolBarItem {
 fun ToolbarItem(
     modifier: Modifier = Modifier,
     painter: Painter,
+    description: String? = null,
     toggled: Boolean = false,
     onClick: () -> Unit = { },
     onLongClick: () -> Unit = { }
@@ -58,7 +59,7 @@ fun ToolbarItem(
         ) {
             Icon(
                 painter = painter,
-                contentDescription = null,
+                contentDescription = description,
                 tint = if (toggled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
             )
         }

@@ -214,7 +214,7 @@ class QqWingLogicalRater(private val limits: EvaluationLimits = EvaluationLimits
         return afterSingles(s, tier)
     }
 
-    private fun afterSingles(s: LogicalState, tier: LogicTier): LogicalStep? {
+    internal fun afterSingles(s: LogicalState, tier: LogicTier): LogicalStep? {
         if (tier == LogicTier.NAKED_SINGLES || tier == LogicTier.SINGLES) return null
         // Retain the old internal passes for replay/debug callers, but do not rate with them.
         if (tier != LogicTier.PAIRS) BasicTechniques.locked(s)?.let { return it }

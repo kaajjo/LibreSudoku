@@ -6,7 +6,7 @@ import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.advanced_hint.AdvancedHintData
+import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.data.database.model.Record
 
 /**
@@ -42,10 +42,7 @@ import com.kaajjo.libresudoku.data.database.model.Record
  * @property showMenu Whether the game actions menu is expanded.
  * @property showNotesMenu Whether the notes actions menu is expanded.
  * @property showUndoRedoMenu Whether the undo/redo menu is expanded.
- * @property advancedHintMode Whether the advanced hint panel replaces the normal game controls.
- * @property advancedHintLoading Whether an advanced hint is currently being calculated.
- * @property advancedHintData The calculated hint, or null before calculation, after cancellation,
- * or when no hint is available; [advancedHintLoading] distinguishes an unfinished calculation.
+ * @property hint The open walkthrough, or null during normal play
  * @property allRecords Completion records matching the loaded game type and difficulty.
  * @property size The number of rows and columns in [gameBoard].
  */
@@ -79,13 +76,14 @@ data class GameUiState(
     val showMenu: Boolean = false,
     val showNotesMenu: Boolean = false,
     val showUndoRedoMenu: Boolean = false,
-    val advancedHintMode: Boolean = false,
-    val advancedHintLoading: Boolean = false,
-    val advancedHintData: AdvancedHintData? = null,
+    val hint: HintSession? = null,
     val allRecords: List<Record> = emptyList()
 ) {
     val size: Int get() = gameBoard.size
 }
+
+/** A null result means the search is still running */
+data class HintSession(val result: SmartHint? = null)
 
 /**
  * Preference values used by the Game screen and its input rules.
@@ -101,7 +99,7 @@ data class GameUiState(
  * @property mistakesLimit Whether counted mistakes end the game at [PreferencesConstants.MISTAKES_LIMIT].
  * @property autoEraseNotes Whether entering a value removes conflicting notes from related cells.
  * @property resetTimerOnRestart Whether restarting a game resets its elapsed time.
- * @property disableHints Whether regular hints are disabled.
+ * @property disableHints Whether the hint button is hidden
  * @property inputMethod Preferred input order: 0 for cell-first and 1 for digit-first.
  * @property advancedHintEnabled Whether the advanced hint action is available.
  */

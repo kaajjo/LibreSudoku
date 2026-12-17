@@ -8,7 +8,9 @@ import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.qqwing.QQWingController
-import com.kaajjo.libresudoku.core.qqwing.advanced_hint.AdvancedHint
+import com.kaajjo.libresudoku.core.generator.rating.Candidate
+import com.kaajjo.libresudoku.core.hint.SmartHint
+import com.kaajjo.libresudoku.core.hint.SmartHintEngine
 import com.kaajjo.libresudoku.core.utils.GameState
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.core.utils.SudokuUtils
@@ -27,6 +29,7 @@ import com.kaajjo.libresudoku.ui.game.models.GameSettings
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import com.kaajjo.libresudoku.ui.game.models.GameUiSideEffect
 import com.kaajjo.libresudoku.ui.game.models.GameUiState
+import com.kaajjo.libresudoku.ui.game.models.HintSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -34,6 +37,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -72,6 +76,7 @@ class GameViewModel @Inject constructor(
     private val state get() = _uiState.value
     private val navArgs: GameScreenNavArgs = savedStateHandle.navArgs()
     private val sudokuUtils = SudokuUtils()
+    private val hintEngine = SmartHintEngine()
     private val parser = SudokuParser()
     private val settingsReady = CompletableDeferred<Unit>()
     private var boardEntity: SudokuBoard? = null
@@ -131,6 +136,9 @@ class GameViewModel @Inject constructor(
                 val previous = state.settings
                 if (!settings.timerEnabled) playRequested = true
                 _uiState.update { it.copy(settings = settings) }
+                if (state.hint != null && (!settings.advancedHintEnabled || settings.disableHints)) {
+                    cancelAdvancedHint()
+                }
                 settingsReady.complete(Unit)
                 if (!state.isLoading && !state.loadError) {
                     if (previous.mistakesMethod != settings.mistakesMethod) checkMistakesAll()
@@ -165,6 +173,12 @@ class GameViewModel @Inject constructor(
             GameUiEvent.RequestAdvancedHint -> getAdvancedHint()
             GameUiEvent.CancelAdvancedHint -> cancelAdvancedHint()
             GameUiEvent.ApplyAdvancedHint -> applyAdvancedHint()
+            GameUiEvent.RevealSelectedCell -> {
+                if (state.hint != null && state.gamePlaying && !state.settings.disableHints && selectedCellEditable()) {
+                    cancelAdvancedHint()
+                    useHint()
+                }
+            }
             GameUiEvent.ToggleSolution -> toggleSolution()
             GameUiEvent.ShowRestartDialog -> showRestartDialog()
             GameUiEvent.DismissRestartDialog -> dismissRestartDialog()
@@ -191,6 +205,9 @@ class GameViewModel @Inject constructor(
         GameUiEvent.OpenSettings,
         GameUiEvent.OpenHintSettings,
         GameUiEvent.RetryLoading -> true
+        is GameUiEvent.CellTapped, is GameUiEvent.NumberTapped, is GameUiEvent.ToolbarClicked,
+        GameUiEvent.ToggleEraseMode, GameUiEvent.ComputeNotes, GameUiEvent.ClearNotes,
+        GameUiEvent.RequestAdvancedHint -> !state.isLoading && !state.loadError && state.hint == null
         else -> !state.isLoading && !state.loadError
     }
 
@@ -213,6 +230,7 @@ class GameViewModel @Inject constructor(
 
     private fun togglePause() {
         if (!state.settings.timerEnabled) return
+        cancelAdvancedHint()
         playRequested = !state.gamePlaying
         if (playRequested) startTimer() else pauseTimer()
         _uiState.update { it.copy(currCell = Cell(-1, -1)) }
@@ -637,39 +655,57 @@ class GameViewModel @Inject constructor(
     }
 
     private fun getAdvancedHint() {
-        if (!state.gamePlaying || !state.settings.advancedHintEnabled) return
-        cancelAdvancedHint()
+        if (!state.gamePlaying || !state.settings.advancedHintEnabled || state.settings.disableHints) return
         val snapshot = state
-        _uiState.update { it.copy(advancedHintMode = true, advancedHintLoading = true, currCell = Cell(-1, -1)) }
+        _uiState.update { it.copy(hint = HintSession()) }
         hintJob = viewModelScope.launch {
             val settings = appSettingsManager.advancedHintSettings.first()
             val hint = withContext(Dispatchers.Default) {
-                AdvancedHint(
-                    type = snapshot.gameType, board = snapshot.gameBoard.copyCells(),
-                    solvedBoard = snapshot.solvedBoard.copyCells(), notes = snapshot.notes, settings = settings
-                ).getEasiestHint()
+                hintEngine.find(
+                    type = snapshot.gameType,
+                    board = snapshot.gameBoard,
+                    solution = snapshot.solvedBoard,
+                    notes = snapshot.notes,
+                    settings = settings,
+                    selected = snapshot.currCell,
+                    cages = snapshot.cages,
+                    checkpoint = { ensureActive() }
+                )
             }
-            _uiState.update { it.copy(advancedHintData = hint, advancedHintLoading = false) }
+            _uiState.update { it.copy(hint = HintSession(hint)) }
         }
     }
 
     private fun cancelAdvancedHint() {
         hintJob?.cancel()
         hintJob = null
-        _uiState.update { it.copy(advancedHintMode = false, advancedHintLoading = false, advancedHintData = null) }
+        if (state.hint != null) _uiState.update { it.copy(hint = null) }
     }
 
     private fun applyAdvancedHint() {
         if (!state.gamePlaying) return
-        val target = state.advancedHintData?.targetCell ?: return
-        if (target.row !in state.gameBoard.indices || target.col !in state.gameBoard.indices) return
-        _uiState.update { it.copy(currCell = it.gameBoard[target.row][target.col].copy()) }
-        if (selectedCellEditable()) {
-            clearNotesAtCell()
-            setValueCell(if (state.currCell.value == target.value) 0 else target.value)
-            rememberMove()
+        when (val hint = state.hint?.result) {
+            null, is SmartHint.Unavailable -> return
+            is SmartHint.Correction -> applyValue(hint.wrong, erase = true)
+            is SmartHint.CageRemainder -> applyValue(hint.placement)
+            is SmartHint.Deduction -> if (hint.placement != null) {
+                applyValue(hint.placement)
+            } else {
+                _uiState.update { it.copy(notes = hint.updateNotes(it.notes)) }
+            }
         }
+        rememberMove()
         cancelAdvancedHint()
+    }
+
+    private fun applyValue(target: Candidate, erase: Boolean = false) {
+        val row = target.cell / state.size
+        val col = target.cell % state.size
+        val cell = state.gameBoard[row][col]
+        if (cell.locked || cell.value != (if (erase) target.value else 0)) return
+        _uiState.update { it.copy(currCell = cell.copy()) }
+        clearNotesAtCell()
+        setValueCell(if (erase) 0 else target.value, countMistake = false)
     }
 
     private fun leaveScreen(effect: GameUiSideEffect) {
