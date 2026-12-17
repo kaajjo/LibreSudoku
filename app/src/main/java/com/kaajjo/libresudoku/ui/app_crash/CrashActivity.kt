@@ -134,6 +134,12 @@ class CrashActivity : ComponentActivity() {
                                 }
                             }
                         }
+                        Text(
+                            text = stringResource(R.string.crash_log_copy_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()

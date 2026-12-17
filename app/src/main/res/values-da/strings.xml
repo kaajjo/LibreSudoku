@@ -204,15 +204,13 @@
     <string name="action_move_selected">Flyt valgte</string>
     <string name="move_games_to_folder_subtitle">Vælg den mappe, du vil flytte de valgte spil til</string>
     <string name="pref_cross_highlight_subtitle">Fremhæv nogle bokse på brættet</string>
-    <string name="pref_crash_reporting">Nedbrudsrapportering</string>
-    <string name="pref_crash_reporting_subtitle">Hjælp os med at rette fejl. Appen sender ikke logfiler af sig selv, du vil blive bedt om at sende en nedbrudsrapport via email</string>
     <string name="pref_fun_keyboard_over_num">Funktionspanel over værdierne</string>
     <string name="pref_fun_keyboard_over_num_subtitle">Placer funktionspanelet over værditastaturet</string>
     <string name="learn_basic_5">Den samme logik gælder for rækker og kolonner. Se på den første række. Tallet 4 i R7C3 blokerer den tredje kolonne i vores række. Tallet 4 i R3C5 blokerer to kolonner på én gang (4 og 6), fordi der ikke kan være andre firere i samme boks. R6C7 blokerer kolonne 7</string>
     <string name="learn_basic_3">Derudover blokerer tallet 8 i R7C5 også hele rækken i vores boks</string>
     <string name="learn_basic_2">Lad os nu tage et kig på tallet 8. Tallet 8 i række 4, kolonne 3 (R4C3) blokerer hele kolonnen i vores boks. Så nummer 8 kan ikke stå der</string>
     <string name="create_incorrect_puzzle">Forkert spil</string>
-    <string name="learn_basic_6">Derfor står vi kun tilbage med én celle, som kan indeholde tallet 4. Dette er celle R1C3</string>
+    <string name="learn_basic_6">Derfor står vi kun tilbage med én celle, som kan indeholde tallet 4. Dette er celle R1C2</string>
     <string name="learn_hidden_pairs_1">Skjulte par er næsten det samme som nøgne par, den eneste forskel er, at de er skjult blandt de andre. Disse to celler har noget til fælles, de kan rumme tallene 6 og 9, og det er de eneste to felter her, hvor de kan stå</string>
     <string name="learn_hidden_pairs_2">Du kan konkludere, at disse to celler kun indeholder disse to tal, og ikke de andre. Så du kan fjerne unødvendige mærker fra disse celler. Som med nøgne par fungerer dette på samme måde med kolonner og rækker</string>
     <string name="libraries_licenses_title">Open Source-Licenser</string>
@@ -250,7 +248,6 @@
     </plurals>
     <string name="last_played_section_title">Senest spillede spil</string>
     <string name="pref_board_theme_subtitle">Tilpas sudoku-brættets udseende</string>
-    <string name="dialog_crash_report_text">Ups, LibreSudoku er lige gået ned. Vil du sende en nedbrudsrapport til udviklerne\?</string>
     <plurals name="puzzles_in_folder">
         <item quantity="one">%1$d spil</item>
         <item quantity="other">%1$d spil</item>

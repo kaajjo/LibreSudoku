@@ -127,7 +127,7 @@
     <string name="learn_basic_1">Valitaan osaneliö seitsemän. Neljä ruutua on jo täytetty</string>
     <string name="learn_basic_3">Lisäksi, numero kahdeksan ruudussa R7C5 estää saman numeron sijaitsemisen samalla rivillä osaneliön sisällä</string>
     <string name="learn_basic_4">Jäljelle jää vain yksi ruutu jossa numero kahdeksan voi sijaita</string>
-    <string name="learn_basic_6">Lopulta jäljelle jää vain yksi ruutu jossa numero neljä voi sijaita. Tämä on ruutu R1C3</string>
+    <string name="learn_basic_6">Lopulta jäljelle jää vain yksi ruutu jossa numero neljä voi sijaita. Tämä on ruutu R1C2</string>
     <string name="page_previous">Edellinen</string>
     <string name="page_next">Seuraava</string>
     <string name="can_continue_label">Voi jatkaa</string>
@@ -201,9 +201,6 @@
     <string name="add_to_folder_from_file">Tuo tiedostosta</string>
     <string name="difficulty_unspecified">Määrittelemätön</string>
     <string name="difficulty_simple">Yksinkertainen</string>
-    <string name="pref_crash_reporting">Kaatumisraportointi</string>
-    <string name="dialog_crash_report_text">Hups, LibreSudoku kaatui. Haluatko lähettää kaatumisraportin kehittäjille?</string>
-    <string name="pref_crash_reporting_subtitle">Auta meitä korjaamaan vikoja. Sovellus ei lähetä lokeja itsestään, sinua pyydetään lähettämään kaatumisraportti sähköpostitse</string>
     <string name="type_unspecified">Määrittelemätön</string>
     <string name="pref_appearance">Ulkoasu</string>
     <string name="pref_dark_theme">Tumma teema</string>

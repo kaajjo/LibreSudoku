@@ -169,7 +169,7 @@
     <string name="learn_basic_3">Also, the 8 in R7C5 blocks the entire row within this box.</string>
     <string name="learn_basic_4">We are left with only one cell where the number 8 can go.</string>
     <string name="learn_basic_5">The same logic applies to rows and columns. Look at the first row. The 4 in R7C3 blocks the 3rd column. The 4 in R3C5 blocks two columns (4 and 6) because there can be no other 4s in that box. R6C7 blocks column 7.</string>
-    <string name="learn_basic_6">As a result, only one cell in the first row can contain the number 4: R1C3.</string>
+    <string name="learn_basic_6">As a result, only one cell in the first row can contain the number 4: R1C2.</string>
     <string name="learn_hidden_pairs_title">Hidden pairs</string>
     <string name="learn_hidden_pairs_1">Hidden pairs are like naked pairs, but hidden among other candidates. These two cells share 6 and 9 as possible values, and they are the only cells in this box that can hold 6 or 9.</string>
     <string name="learn_hidden_pairs_2">Since 6 and 9 must be in these two cells, we can eliminate all other candidates from them. This logic also applies to rows and columns.</string>
@@ -267,9 +267,6 @@
     <string name="move_games_to_folder_subtitle">Select the folder to which you want to move the selected games</string>
     <string name="pref_cross_highlight_subtitle">Highlight some boxes on the board</string>
     <string name="pref_cross_highlight">Cross highlight</string>
-    <string name="dialog_crash_report_text">Oops, LibreSudoku just crashed. Do you want to send a crash report to the developers?</string>
-    <string name="pref_crash_reporting">Crash reporting</string>
-    <string name="pref_crash_reporting_subtitle">Help us fix bugs. The app doesn\'t send logs automatically; you will be prompted to send a crash report via email.</string>
     <string name="pref_fun_keyboard_over_num">Function panel above numbers</string>
     <string name="pref_fun_keyboard_over_num_subtitle">Places the function panel above the number keyboard</string>
     <string name="pref_date_format">Date format</string>
@@ -359,7 +356,8 @@
     <string name="perf_assistance_summary">Mistakes checking, highlight identical values, remaining uses…</string>
     <string name="perf_other_summary">Remember type and difficulty, keep screen awake, reset stats…</string>
     <string name="pref_board_theme_summary">Apply accent colors, position lines, font size…</string>
-    <string name="action_share_crash_log">Share crash log</string>
+    <string name="crash_log_copy_hint">Tap the error details to copy them.</string>
+    <string name="action_share_crash_log">Report issue on GitHub</string>
     <string name="action_restart_app">Restart the app</string>
     <string name="crash_screen_title">Whoops, something went wrong</string>
     <string name="action_generate">Generate</string>

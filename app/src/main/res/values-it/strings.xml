@@ -58,7 +58,7 @@
     <string name="learn_basic_2">Ora diamo un\'occhiata al numero 8. Il numero 8 nella riga 4, colonna 3 (R4C3) blocca l\'intera colonna nel nostro quadrato. Quindi il numero 8 non può stare lì</string>
     <string name="learn_basic_3">Inoltre il numero 8 in R7C5 blocca l\'intera riga nel nostro quadrato</string>
     <string name="learn_basic_5">La stessa logica si applica a righe e colonne Guarda la prima riga. Il numero 4 in R7C3 blocca la terza colonna nella nostra riga. Il numero 4 in R3C5 blocca due colonne contemporaneamente (4 e 6), perché non ci possono essere altri quattro nello stesso blocco. R6C7 blocca la colonna 7</string>
-    <string name="learn_basic_6">Di conseguenza, ci rimane solo una cella che possa contenere il numero 4. Questa è la cella R1C3</string>
+    <string name="learn_basic_6">Di conseguenza, ci rimane solo una cella che possa contenere il numero 4. Questa è la cella R1C2</string>
     <string name="learn_hidden_pairs_title">Coppie nascoste</string>
     <string name="learn_hidden_pairs_1">Le coppie nascoste sono quasi le stesse delle coppie nude, l\'unica differenza è che sono nascoste tra le altre. Queste due celle hanno qualcosa in comune, possono tenere i numeri 6 e 9, e questi sono gli unici due quadrati dove possono stare</string>
     <string name="learn_hidden_pairs_2">Puoi concludere che queste due celle contengono solo questi due numeri, e non gli altri. Quindi puoi rimuovere segni non necessari da quelle celle. Come con coppie nude, questo funziona con colonne e righe</string>
@@ -239,7 +239,6 @@
     <string name="redo">Rifai</string>
     <string name="pref_boardtheme_accent_subtitle">Rendi più colorata la tavola del sudoku</string>
     <string name="action_move_selected">Mossa selezionata</string>
-    <string name="dialog_crash_report_text">Oops, LibreSudoku è appena andato in crash. Vuoi inviare una segnalazione agli sviluppatori\?</string>
     <string name="pref_date_format_custom_textfield_label">Schema</string>
     <plurals name="number_puzzles_to_import">
         <item quantity="one">%1$d puzzle da importare</item>
@@ -253,13 +252,11 @@
     </plurals>
     <string name="move_games_to_folder_subtitle">Seleziona la cartella nella quale vuoi spostare le partite selezionate</string>
     <string name="pref_cross_highlight_subtitle">Evidenzia alcune celle sulla tavola</string>
-    <string name="pref_crash_reporting">Segnalazione crash</string>
     <plurals name="puzzles_in_folder">
         <item quantity="one">%1$d puzzle</item>
         <item quantity="many">%1$d puzzle</item>
         <item quantity="other">%1$d puzzle</item>
     </plurals>
-    <string name="pref_crash_reporting_subtitle">Aiutateci a risolvere i bug. L\'applicazione non invia i log da sola, vi verrà richiesto di inviare una segnalazione di arresto anomalo via e-mail</string>
     <string name="pref_date_format">Formato data</string>
     <string name="pref_save_last_diff_and_type">Ricorda tipo e difficoltà</string>
     <string name="pref_save_last_diff_and_type_subtitle">Ricordati la dimensione e la difficoltà dell\'ultima partita</string>

@@ -89,7 +89,7 @@
     <string name="learn_basic_2">Acum să aruncăm o privire la numărul 8. Numărul 8 din rândul 4, coloana 3 (R4C3) blochează întreaga coloană din căsuța noastră. Deci numărul 8 nu poate sta acolo</string>
     <string name="learn_basic_3">De asemenea, numărul 8 din R7C5 blochează întregul rând din căsuța noastră</string>
     <string name="learn_basic_4">Și ne rămâne cu o singură celulă în care să stea numărul 8</string>
-    <string name="learn_basic_6">Ca urmare, ne rămâne doar o singură celulă care poate conține numărul 4. Aceasta este celula R1C3</string>
+    <string name="learn_basic_6">Ca urmare, ne rămâne doar o singură celulă care poate conține numărul 4. Aceasta este celula R1C2</string>
     <string name="learn_hidden_pairs_title">Perechi ascunse</string>
     <string name="page_previous">Anterior</string>
     <string name="page_next">Următor</string>
@@ -128,7 +128,6 @@
     <string name="pref_board_theme_subtitle">Personalizați aspectul tabelului de sudoku</string>
     <string name="action_move_selected">Mutați selecția</string>
     <string name="pref_cross_highlight">Evidențiere încrucișată</string>
-    <string name="pref_crash_reporting">Raportare crash-uri</string>
     <string name="pref_fun_keyboard_over_num">Panou funcții deasupra valorilor</string>
     <string name="pref_fun_keyboard_over_num_subtitle">Plasați panoul de funcții deasupra tastaturii cu valori</string>
     <string name="pref_save_last_diff_and_type">Reținere tip și dificultate</string>
@@ -292,8 +291,6 @@
     <string name="pref_boardtheme_accent">Aplicați culori de accent</string>
     <string name="pref_cross_highlight_subtitle">Evidențiați unele căsuțe în tabel</string>
     <string name="move_games_to_folder_subtitle">Selectați dosarul în care doriți să mutați jocurile selectate</string>
-    <string name="dialog_crash_report_text">Ups, LibreSudoku s-a oprit neintenționat. Doriți să trimiteți un raport al crash-ului către dezvoltatori?</string>
-    <string name="pref_crash_reporting_subtitle">Ajutați-ne să remediem erorile. Aplicația nu trimite rapoartele de la sine, vi se va solicita să trimiteți un raport prin e-mail</string>
     <string name="pref_date_format">Format dată</string>
     <string name="mistakes_made">Greșeli: %1$d</string>
     <string name="stat_time_average">Mediu: %1$s</string>

@@ -82,7 +82,7 @@
     <string name="learn_basic_title">Temel</string>
     <string name="learn_basic_3">Ayrıca R7C5\'teki 8 sayısı kutumuzdaki tüm sırayı engeller</string>
     <string name="learn_basic_4">Ve elimizde 8 rakamının yer alabileceği tek bir hücre kalıyor</string>
-    <string name="learn_basic_6">Sonuç olarak, elimizde 4 rakamının bulunabileceği tek bir hücre kalır. Bu hücre R1C3</string>
+    <string name="learn_basic_6">Sonuç olarak, elimizde 4 rakamının bulunabileceği tek bir hücre kalır. Bu hücre R1C2</string>
     <string name="learn_hidden_pairs_title">Gizli çiftler</string>
     <string name="page_previous">Önceki</string>
     <string name="page_next">Sonraki</string>
@@ -269,7 +269,6 @@
     </plurals>
     <string name="date_started">Başlama tarihi</string>
     <string name="date_last_played">Son oynandığı tarih</string>
-    <string name="pref_crash_reporting">Çökme bildirimi</string>
     <string name="pref_date_format_custom">Özel tarih biçimi</string>
     <string name="pref_date_format_custom_summ">Java DateTimeFormatter\'a göre tarih kalıbı girin</string>
     <string name="game_id">Oyun #%1$d</string>
@@ -287,8 +286,6 @@
     <string name="import_saving">Kaydediliyor</string>
     <string name="action_move_selected">Seçileni taşı</string>
     <string name="move_games_to_folder_subtitle">Seçilen oyunları taşımak istediğiniz klasörü seçin</string>
-    <string name="dialog_crash_report_text">Tüh, LibreSudoku az önce çöktü. Geliştiricilere bir çökme bildirimi göndermek ister misiniz?</string>
-    <string name="pref_crash_reporting_subtitle">Hataları düzeltmemize yardımcı olun. Uygulama günlükleri kendi kendine göndermez, e-posta ile bir çökme bildirimi göndermeniz istenir</string>
     <string name="pref_fun_keyboard_over_num_subtitle">İşlev panelini değerler klavyesinin üzerine yerleştir</string>
     <string name="pref_save_last_diff_and_type">Tür ve zorluğu hatırla</string>
     <string name="pref_save_last_diff_and_type_subtitle">Son oyunun türünü ve zorluğunu hatırla</string>

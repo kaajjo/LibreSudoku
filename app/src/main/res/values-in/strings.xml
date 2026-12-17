@@ -26,7 +26,7 @@
     <string name="saved_game_in_progress">Sedang berlangsung</string>
     <string name="give_up_text">Apakah Anda ingin menyerah\? Jika Anda menyerah, Anda akan dapat melihat solusi akhirnya</string>
     <string name="difficulty_hard">Sulit</string>
-    <string name="learn_basic_6">Akibatnya, kita hanya memiliki satu sel yang bisa berisi angka 4. Ini adalah sel R1C3</string>
+    <string name="learn_basic_6">Akibatnya, kita hanya memiliki satu sel yang bisa berisi angka 4. Ini adalah sel R1C2</string>
     <string name="action_clear_notes">Bersihkan catatan</string>
     <string name="delete_record_dialog">Apakah Kamu ingin menghapus data #%1$d\? Hal ini tidak dapat dibatalkan</string>
     <string name="saved_game_type">Jenis: %1$s</string>
@@ -248,8 +248,6 @@
     <string name="move_games_to_folder_subtitle">Pilih folder yang menjadi tujuan babak yang dipilih</string>
     <string name="pref_cross_highlight_subtitle">Sorot beberapa kotak pada papan</string>
     <string name="pref_cross_highlight">Silang sorotan</string>
-    <string name="dialog_crash_report_text">Ups, LibreSudoku baru saja macet. Apakah Anda ingin mengirimkan laporan macet ke para pengembang?</string>
-    <string name="pref_crash_reporting">Melaporkan aplikasi macet</string>
     <string name="folder_import_supported_types">Berikut adalah jenis file yang didukung:
 \n.sdm (atau file .txt berstruktur sama)
 \n.opensudoku
@@ -269,7 +267,6 @@
     </plurals>
     <string name="action_edit">Sunting</string>
     <string name="edit_sudoku">Sunting sudoku</string>
-    <string name="pref_crash_reporting_subtitle">Bantu kami memperbaiki bug. Aplikasi tidak mengirim log dengan sendirinya, Anda akan diminta untuk mengirim laporan kerusakan melalui email</string>
     <string name="pref_fun_keyboard_over_num">Panel fungsi di atas nilai</string>
     <string name="theme_lavender">Lavender</string>
 </resources>
