@@ -69,16 +69,17 @@ The app does not check for updates, download APKs, or request internet access.
 - Custom sudoku from gallery or camera picture
 - More customization options (customize anything that can be customized🔥)
 
-## Generator and logical rating
+## Puzzle generation and solving
 
-The classic generator uses DLX uniqueness checks and a versioned logical rating policy.
+The classic Sudoku generator builds a complete grid using a randomized version of Knuth's Algorithm X. The solver stores candidate placements as bitmasks, one per exact cover constraint, and branches on the constraint with the fewest remaining candidates. The generator then removes clues one at a time. Since the previous puzzle had a unique solution, any alternative solution must differ in the newly emptied cell. The generator restores the clue if it finds such a solution.
+
+A separate logical solver rates each puzzle using progressively larger sets of techniques, from singles to alternating inference chains and ALS-XZ. When the solver stalls, it keeps its deductions and enables the next set. For all board sizes, it records the hardest technique used and sums the weights of the individual steps. On 6x6 and 12x12 boards, the hardest technique determines the difficulty. On 9x9 boards, the total score can raise the difficulty above that level.
 
 ## 🌍 Translation
 You can help to translate LibreSudoku into your language at [Hosted Weblate](https://hosted.weblate.org/engage/libresudoku/)\
 [![Translation status](https://hosted.weblate.org/widgets/libresudoku/-/multi-auto.svg)](https://hosted.weblate.org/engage/libresudoku/)
 
 ## Credits
-This project uses a modified version of [QQWing](https://github.com/stephenostermiller/qqwing) - sudoku puzzle generator and solver\
 
 † [Tachiyomi](https://github.com/tachiyomiorg/tachiyomi)
 
