@@ -77,9 +77,9 @@ A separate logical solver rates each puzzle using progressively larger sets of t
 
 Smart hints use the same techniques on the current board. The solver rebuilds candidates from the filled cells. If your notes already reflect an elimination, it verifies the logic and continues to the next step. You can check the candidates in a selected cell, review earlier deductions or follow a chain one link at a time.
 
-In Killer Sudoku, hints can place a number using the cage sum when one or two cells are empty. Checking a selected cell works for any cage size. It shows an example of how to reach the total for each remaining candidate without repeating a digit.
+In Killer Sudoku, hints check which sets of distinct digits can fill the empty cells of a cage. They can place a forced number or rule out candidates that leave no way to reach the total. Checking a selected cell shows an example sum for each remaining candidate. If an entry repeats a number in the cage or makes the sum impossible, the hint explains why.
 
-With all techniques enabled, hints can also test a candidate on a copy of the board and follow forced singles. If a cell runs out of candidates or a digit has nowhere to go, the hint shows the contradiction and offers to remove the original candidate. These forcing chains do not affect difficulty ratings.
+At the “All techniques” level, hints can also test a candidate on a copy of the board and follow forced singles. If a cell runs out of candidates or a digit has nowhere to go, the hint shows the contradiction and offers to remove the original candidate. These forcing chains require all three singles techniques to be enabled. They do not affect difficulty ratings.
 
 ## 🌍 Translation
 You can help to translate LibreSudoku into your language at [Hosted Weblate](https://hosted.weblate.org/engage/libresudoku/)\

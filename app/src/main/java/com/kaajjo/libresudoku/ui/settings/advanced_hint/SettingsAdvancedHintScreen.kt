@@ -3,9 +3,7 @@ package com.kaajjo.libresudoku.ui.settings.advanced_hint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -20,8 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,9 +63,14 @@ fun SettingsAdvancedHintScreen(
                             OptionSwitch(stringResource(R.string.hint_mode), smart, viewModel::setAdvancedHintEnabled)
                             Text(
                                 stringResource(if (smart) R.string.hint_on else R.string.hint_off),
-                                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = if (smart) 4.dp else 20.dp),
                                 style = MaterialTheme.typography.bodyMedium
                             )
+                            if (smart) {
+                                OptionSwitch(stringResource(R.string.hint_mistakes), options.checkWrongValue) {
+                                    viewModel.updateAdvancedHintSettings(options.copy(checkWrongValue = it))
+                                }
+                            }
                         }
                     }
                 }
@@ -86,34 +92,49 @@ fun SettingsAdvancedHintScreen(
                         }
                     }
                 }
-                item { SettingsCategory(title = stringResource(R.string.hint_checks)) }
-                item {
-                    Column(Modifier.padding(horizontal = 16.dp)) {
-                        Technique(stringResource(R.string.hint_mistakes), options.checkWrongValue) {
-                            viewModel.updateAdvancedHintSettings(options.copy(checkWrongValue = it))
-                        }
-                        Technique(stringResource(R.string.hint_last), options.fullHouse) {
-                            viewModel.updateAdvancedHintSettings(options.copy(fullHouse = it))
-                        }
-                        Technique(stringResource(R.string.hint_naked_single_title), options.nakedSingle) {
-                            viewModel.updateAdvancedHintSettings(options.copy(nakedSingle = it))
-                        }
-                        Technique(stringResource(R.string.hint_hidden_single_title), options.hiddenSingle) {
-                            viewModel.updateAdvancedHintSettings(options.copy(hiddenSingle = it))
-                        }
-                        if (options.level == HintLevel.SINGLES && !options.nakedSingle &&
-                            !options.hiddenSingle && !options.fullHouse
-                        ) {
-                            Text(
-                                stringResource(R.string.hint_none),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                        Spacer(Modifier.height(20.dp))
-                    }
+                item { HintTechniqueOptions(options, viewModel::updateAdvancedHintSettings) }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun HintTechniqueOptions(options: HintSettings, onChange: (HintSettings) -> Unit) {
+    val message = when {
+        options.allowForcingChains -> R.string.hint_forcing_requires
+        options.level == HintLevel.CHAINS -> R.string.hint_forcing_disabled
+        options.level == HintLevel.SINGLES && !options.nakedSingle && !options.hiddenSingle && !options.fullHouse ->
+            R.string.hint_none
+        else -> null
+    }
+    Column(Modifier.padding(bottom = 20.dp)) {
+        SettingsCategory(title = stringResource(R.string.hint_checks))
+        Surface(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainer
+        ) {
+            Column(Modifier.padding(vertical = 4.dp)) {
+                Technique(stringResource(R.string.hint_last), options.fullHouse) {
+                    onChange(options.copy(fullHouse = it))
+                }
+                Technique(stringResource(R.string.hint_naked_single_title), options.nakedSingle) {
+                    onChange(options.copy(nakedSingle = it))
+                }
+                Technique(stringResource(R.string.hint_hidden_single_title), options.hiddenSingle) {
+                    onChange(options.copy(hiddenSingle = it))
                 }
             }
+        }
+        if (message != null) {
+            Text(
+                stringResource(message),
+                modifier = Modifier.padding(start = 32.dp, top = 12.dp, end = 32.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (message == R.string.hint_none) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

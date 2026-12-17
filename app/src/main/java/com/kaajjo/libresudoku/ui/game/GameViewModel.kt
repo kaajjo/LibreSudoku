@@ -696,7 +696,6 @@ class GameViewModel @Inject constructor(
         when (val hint = state.hint?.result) {
             null, is SmartHint.Unavailable -> return
             is SmartHint.Correction -> applyValue(hint.wrong, erase = true)
-            is SmartHint.CageRemainder -> applyValue(hint.placement)
             is SmartHint.Deduction -> if (hint.placement != null) {
                 applyValue(hint.placement)
             } else {

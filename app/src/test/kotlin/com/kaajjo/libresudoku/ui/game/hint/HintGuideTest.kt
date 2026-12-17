@@ -39,6 +39,110 @@ class HintGuideTest {
     private val grid = List(9) { row -> List(9) { col -> Cell(row, col) } }
 
     @Test
+    fun fourInACageOfSixLeavesTooLittleForTwoDifferentDigits() {
+        val type = GameType.Killer6x6
+        val board = List(6) { r -> List(6) { c -> Cell(r, c) } }
+        val solution = SudokuParser().parseBoard("123456456123234561561234345612612345", type)
+        board[2][0].value = 2
+        board[4][0].value = 3
+        board[0][0].value = 4
+        val cages = listOf(Cage(sum = 6, cells = board.first().take(3)))
+        val hint = SmartHintEngine().find(type, board, solution, cages = cages) as SmartHint.Correction
+        assertTrue(hint.conflicts.isEmpty())
+        assertEquals(null, hint.refutation)
+        for (locale in listOf("values", "values-ru-rRU")) {
+            val guide = checkNotNull(HintGuideBuilder(type, board, strings(locale)).build(hint))
+            assertTrue(guide.reason.text, "6 − 4 = 2" in guide.reason.text)
+            assertTrue(guide.reason.text, "1 + 2 = 3" in guide.reason.text)
+            assertEquals(setOf(0, 1, 2), guide.look.board.region)
+            assertEquals(0, guide.reason.board.mistake)
+            assertEquals(R.string.hint_erase, guide.action)
+        }
+    }
+
+    @Test
+    fun cageErrorsHighlightTheRelevantCellsAndNeverPreviewAnAnswer() {
+        val type = GameType.Killer6x6
+        val solution = SudokuParser().parseBoard("123456456123234561561234345612612345", type)
+        val engine = SmartHintEngine()
+        for (locale in listOf("values", "values-ru-rRU")) {
+            val board = List(6) { r -> List(6) { c -> Cell(r, c) } }
+            val builder = HintGuideBuilder(type, board, strings(locale))
+            fun reason(total: Int, vararg cells: Int): HintFrame {
+                val cage = Cage(sum = total, cells = cells.map { board[it / 6][it % 6] })
+                val hint = engine.find(type, board, solution, cages = listOf(cage))
+                val guide = checkNotNull(builder.build(hint))
+                assertEquals(cells.toSet(), guide.look.board.region)
+                assertEquals(null, guide.look.board.mistake)
+                assertEquals(null, guide.move.board.placement)
+                assertEquals(R.string.hint_erase, guide.action)
+                return guide.reason
+            }
+            board[0][0].value = 3
+            board[2][1].value = 3
+            val duplicate = reason(10, 0, 6, 12, 13)
+            assertEquals(setOf(13), duplicate.board.support)
+            assertTrue("R1C1" in duplicate.text && "R3C2" in duplicate.text)
+            board[2][1].value = 0
+            board[0][0].value = 2
+            board[5][1].value = 1
+            val last = reason(3, 0, 1)
+            assertEquals(setOf(31), last.board.support)
+            assertEquals(setOf(1), last.board.focus)
+            assertTrue("3 − 2 = 1" in last.text && "R6C2" in last.text)
+            board[3][2].value = 1
+            val impossible = reason(6, 0, 1, 2)
+            assertTrue("6 − 2 = 4" in impossible.text)
+            assertEquals(setOf(1, 2), impossible.board.candidates.map { it.cell }.toSet())
+            board[0][0].value = 4
+            board[0][1].value = 2
+            board[0][2].value = 3
+            assertTrue("4 + 2 + 3 = 9" in reason(6, 0, 1, 2).text)
+            board[0].forEach { it.value = 0 }
+            board[0][3].value = 1
+            val maximum = reason(15, 3, 4, 5)
+            assertTrue("15 − 1 = 14" in maximum.text && "5 + 6 = 11" in maximum.text)
+        }
+    }
+
+    @Test
+    fun cageStepsExplainForcedNumbersAndRememberEarlierEliminations() {
+        val type = GameType.Killer6x6
+        val empty = List(6) { r -> List(6) { c -> Cell(r, c) } }
+        val solution = SudokuParser().parseBoard("123456456123234561561234345612612345", type)
+        val board = empty.map { row -> row.map { it.copy() } }
+        board[2][0].value = 2
+        board[4][0].value = 3
+        val cages = listOf(Cage(sum = 6, cells = empty[0].take(3)))
+        val engine = SmartHintEngine()
+        val place = engine.find(type, board, solution, cages = cages)
+        val exclude = engine.find(type, empty, solution, cages = cages) as SmartHint.Deduction
+        val notes = exclude.updateNotes(emptyList())
+        val next = engine.find(type, empty, solution, notes, cages = cages) as SmartHint.Deduction
+        for (locale in listOf("values", "values-ru-rRU")) {
+            val guide = checkNotNull(HintGuideBuilder(type, board, strings(locale)).build(place))
+            assertEquals(setOf(0, 1, 2), guide.look.board.region)
+            assertEquals(null, guide.look.board.placement)
+            assertTrue("1 + 2 + 3 = 6" in guide.reason.text)
+            assertTrue("2, 3" in guide.reason.text)
+            assertEquals(setOf(0), guide.reason.board.focus)
+            assertEquals(setOf(12, 24), guide.reason.board.support)
+            assertEquals(Candidate(0, 1), guide.move.board.placement)
+            assertEquals(R.string.hint_enter, guide.action)
+
+            val builder = HintGuideBuilder(type, empty, strings(locale))
+            val pencil = checkNotNull(builder.build(exclude))
+            assertEquals(R.string.hint_update_notes, pencil.action)
+            assertTrue(pencil.look.board.removals.isEmpty())
+            assertEquals(exclude.removals.toSet(), pencil.move.board.removals)
+            assertTrue("R1C2 → 1, 2, 3" in pencil.move.text)
+            val review = builder.review(next, 0)
+            assertEquals(exclude.removals.toSet(), review.board.removals)
+            assertTrue("1 + 2 + 3 = 6" in review.text)
+        }
+    }
+
+    @Test
     fun cageInspectionShowsTheDecimalSumAndUsesTheBoardAlphabetForCandidates() {
         val type = GameType.Killer12x12
         val solved = List(12) { r -> List(12) { c -> Cell(r, c, (r * 4 + r / 3 + c) % 12 + 1) } }
@@ -270,8 +374,10 @@ class HintGuideTest {
     @Test
     fun twelveByTwelveUsesBoardSymbolsAndOneBasedCoordinates() {
         val board = List(12) { row -> List(12) { col -> Cell(row, col) } }
-        val builder = HintGuideBuilder(GameType.Default12x12, board, strings("values-ru-rRU"))
-        val hint = SmartHint.CageRemainder(listOf(143), 12, Candidate(143, 12))
+        val builder = HintGuideBuilder(GameType.Killer12x12, board, strings("values-ru-rRU"))
+        val solved = List(12) { r -> List(12) { c -> Cell(r, c, (r * 4 + r / 3 + c + 1) % 12 + 1) } }
+        val group = Cage(sum = 12, cells = listOf(Cell(11, 11)))
+        val hint = SmartHintEngine().find(GameType.Killer12x12, board, solved, cages = listOf(group))
         val guide = checkNotNull(builder.build(hint))
         assertEquals("Поставьте C в R12C12.", guide.move.text)
         assertFalse(guide.look.text.contains("R12C12"))
@@ -452,9 +558,17 @@ class HintGuideTest {
             assertTrue(guide.move.board.candidates.isEmpty())
             assertEquals(R.string.hint_erase, guide.action)
         }
-        val restricted = HintSettings(level = HintLevel.ADVANCED)
-        val basic = engine.find(type, board, solved, settings = restricted) as SmartHint.Correction
-        assertEquals(null, basic.refutation)
+        val restricted = listOf(
+            HintSettings(level = HintLevel.ADVANCED),
+            HintSettings(fullHouse = false),
+            HintSettings(nakedSingle = false),
+            HintSettings(hiddenSingle = false)
+        )
+        for (settings in restricted) {
+            val hint = engine.find(type, board, solved, settings = settings) as SmartHint.Correction
+            assertEquals(null, hint.refutation)
+        }
+        assertTrue(HintSettings(checkWrongValue = false).allowForcingChains)
         assertEquals(6, board[0][6].value)
         board[0][8].value = 7
         assertEquals(null, (engine.find(type, board, solved) as SmartHint.Correction).refutation)

@@ -5,6 +5,7 @@ import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.generator.rating.Blockage
+import com.kaajjo.libresudoku.core.generator.rating.CageStep
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.generator.rating.ForcingChain
 import com.kaajjo.libresudoku.core.generator.rating.LogicalStep
@@ -55,7 +56,7 @@ internal class HintGuideBuilder(
         return text(label, index % n + 1)
     }
 
-    private fun place(c: Candidate, board: BoardHint) = HintFrame(
+    internal fun place(c: Candidate, board: BoardHint) = HintFrame(
         text(R.string.hint_place, digit(c.value), cell(c.cell)),
         board.copy(placement = c, focus = emptySet())
     )
@@ -63,11 +64,11 @@ internal class HintGuideBuilder(
     fun build(hint: SmartHint): HintGuide? = when (hint) {
         is SmartHint.Unavailable -> null
         is SmartHint.Correction -> correction(hint)
-        is SmartHint.CageRemainder -> cage(hint)
         is SmartHint.Deduction -> deduction(hint)
     }
 
     private fun correction(hint: SmartHint.Correction): HintGuide {
+        hint.cage?.let { return cageCorrection(hint.wrong, it) }
         val (target, wrong) = hint.wrong
         val peer = hint.conflicts.firstOrNull()
         val region = when (val blocked = hint.blockage) {
@@ -126,48 +127,6 @@ internal class HintGuideBuilder(
             reason,
             HintFrame(text(R.string.hint_clear, digit(wrong), cell(target)), reason.board),
             R.string.hint_erase
-        )
-    }
-
-    private fun cage(hint: SmartHint.CageRemainder): HintGuide {
-        val target = hint.placement.cell
-        val filled = hint.cells.filter { value(it) != 0 }
-        val look = BoardHint(region = hint.cells.toSet())
-        if (hint.pairCandidates.isNotEmpty()) {
-            val partner = hint.cells.single { value(it) == 0 && it != target }
-            val remaining = hint.sum - filled.sumOf(::value)
-            fun options(index: Int) = digits(hint.pairCandidates.filter { it.cell == index }.map { it.value })
-            val reason = look.copy(support = filled.toSet(), candidates = hint.pairCandidates.toSet())
-            val other = Candidate(partner, remaining - hint.placement.value)
-            return HintGuide(
-                R.string.hint_cage_pair,
-                HintFrame(text(R.string.hint_cage_pair_look, hint.sum), look),
-                HintFrame(
-                    text(
-                        R.string.hint_cage_pair_reason, remaining,
-                        cell(target), options(target), cell(partner), options(partner)
-                    ),
-                    reason
-                ),
-                HintFrame(
-                    text(
-                        R.string.hint_cage_pair_move, hint.placement.value, other.value,
-                        remaining, digit(hint.placement.value), cell(target)
-                    ),
-                    reason.copy(placement = hint.placement, primary = setOf(other))
-                ),
-                R.string.hint_enter
-            )
-        }
-        val reason = look.copy(support = filled.toSet(), focus = setOf(target))
-        val explanation = if (filled.isEmpty()) text(R.string.hint_cage_one, hint.sum)
-            else text(R.string.hint_cage_subtract, hint.sum, filled.sumOf(::value))
-        return HintGuide(
-            R.string.hint_cage,
-            HintFrame(text(R.string.hint_cage_look, hint.sum), look),
-            HintFrame(explanation, reason),
-            place(hint.placement, reason),
-            R.string.hint_enter
         )
     }
 
@@ -328,6 +287,7 @@ internal class HintGuideBuilder(
 
     private fun deduction(hint: SmartHint.Deduction): HintGuide {
         val step = when (val proof = hint.step) {
+            is CageStep -> return cageGuide(hint, proof)
             is ForcingChain -> return forcingGuide(hint, proof, elimination(hint, BoardHint()))
             is LogicalStep -> proof
         }
@@ -351,6 +311,11 @@ internal class HintGuideBuilder(
     fun review(hint: SmartHint.Deduction, index: Int): HintFrame {
         val prior = hint.earlier(index)
         val step = when (val proof = prior.step) {
+            is CageStep -> {
+                val reason = cageReason(proof, null)
+                val result = elimination(prior, reason.board, reviewing = true)
+                return result.copy(title = R.string.hint_cage, text = reason.text + "\n\n" + result.text)
+            }
             is ForcingChain -> return forcingReview(prior, proof)
             is LogicalStep -> proof
         }
@@ -360,7 +325,7 @@ internal class HintGuideBuilder(
         return result.copy(title = pattern.title, text = pattern.reason + "\n\n" + result.text)
     }
 
-    private fun elimination(hint: SmartHint.Deduction, board: BoardHint, reviewing: Boolean = false): HintFrame {
+    internal fun elimination(hint: SmartHint.Deduction, board: BoardHint, reviewing: Boolean = false): HintFrame {
         val changes = hint.removals.groupBy({ it.value }, { it.cell }).entries
             .groupBy({ it.value.sorted() }, { it.key })
         val message = if (reviewing) R.string.hint_ruled_out else R.string.hint_remove_from
@@ -371,6 +336,12 @@ internal class HintGuideBuilder(
         val explanation = if (reviewing) detail else notePreview(hint, detail, affected)
         val step = hint.step
         val candidates = affected.flatMap { c -> hint.candidates[c].map { Candidate(c, it) } }
+        if (step is CageStep) {
+            return HintFrame(explanation, board.copy(
+                candidates = step.candidates + candidates, focus = affected,
+                removals = hint.removals.toSet()
+            ))
+        }
         if (step is ForcingChain) {
             return HintFrame(
                 explanation,

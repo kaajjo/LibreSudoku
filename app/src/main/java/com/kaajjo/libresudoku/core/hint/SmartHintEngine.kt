@@ -3,6 +3,7 @@ package com.kaajjo.libresudoku.core.hint
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.generator.rating.BasicTechniques
+import com.kaajjo.libresudoku.core.generator.rating.CageStep
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationBudgetExceeded
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationControl
@@ -53,6 +54,7 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
         if (input.indices.any { board[it / n][it % n].locked && input[it] != answer[it] }) {
             return Unavailable.INVALID
         }
+        val killerCages = if (type.isKiller) cages.verifiedCages(n, answer::get) else emptyList()
         if (wrong.isNotEmpty()) {
             if (!settings.checkWrongValue) return Unavailable.CHECK_ENTRIES
             val cell = focus?.takeIf { it in wrong } ?: wrong.first()
@@ -63,22 +65,23 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
                 return SmartHint.Correction(entry, conflicts)
             }
             val blockage = state.blockageAfter(cell)
-            val refutation = if (blockage == null && settings.allowForcingChains) {
-                input[cell] = 0
-                check(state.initialize(input))
-                try {
+            return try {
+                val cage = killerCages.firstOrNull { cell in it.cells }?.conflict(state, entry)
+                if (cage != null) return SmartHint.Correction(entry, conflicts, cage = cage)
+                val refutation = if (blockage == null && settings.allowForcingChains) {
+                    input[cell] = 0
+                    check(state.initialize(input))
                     ForcingChains.refute(state, entry)?.let { SmartHint.Refutation(it, state.masks.map(::values)) }
-                } catch (_: EvaluationBudgetExceeded) {
-                    null
-                }
-            } else null
-            return SmartHint.Correction(entry, conflicts, blockage, refutation)
+                } else null
+                SmartHint.Correction(entry, conflicts, blockage, refutation)
+            } catch (_: EvaluationBudgetExceeded) {
+                SmartHint.Correction(entry, conflicts, blockage)
+            }
         }
 
         if (!state.initialize(input)) return Unavailable.INVALID
         if (state.remaining == 0) return Unavailable.COMPLETE
         return try {
-            val killerCages = if (type.isKiller) cages else emptyList()
             findDeduction(state, settings, focus, killerCages, notes, answer)
         } catch (_: EvaluationBudgetExceeded) {
             Unavailable.LIMIT
@@ -89,7 +92,7 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
         state: LogicalState,
         settings: HintSettings,
         focus: Int?,
-        cages: List<Cage>,
+        cages: List<CageRegion>,
         notes: List<Note>,
         answer: IntArray
     ): SmartHint {
@@ -111,17 +114,27 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
             state, settings.hiddenSingle, settings.fullHouse, settings.nakedSingle, cell
         )
 
-        val cage = cageRemainder(state, cages, settings, focus, answer)
+        val groups = cages.mapNotNull { group ->
+            val count = group.cells.count { state.board[it] == 0 }
+            when {
+                count == 0 -> null
+                count == 1 && !settings.fullHouse -> null
+                count > 1 && settings.level == HintLevel.SINGLES -> null
+                else -> group to count
+            }
+        }.sortedBy { it.second }.map { it.first }
         val previous = mutableListOf<LogicalMove>()
         while (true) {
             state.control.check()
             if (state.contradiction()) return Unavailable.INVALID
-            val preferred = focus?.let { single(it) }
-            if (preferred == null && cage != null && cage.placement.cell == focus) return cage
-            val step = preferred ?: single(null) ?: run {
-                if (cage != null) return cage
-                rater.afterSingles(state, tier)
-            } ?: run {
+            val single = focus?.let { single(it) } ?: single(null)
+            val cage = when {
+                groups.isEmpty() -> null
+                single == null -> cageMove(state, groups, focus)
+                focus != null && single.position != focus -> cageMove(state, groups, focus, focusedOnly = true)
+                else -> null
+            }
+            val step = cage ?: single ?: rater.afterSingles(state, tier) ?: run {
                 if (!settings.allowForcingChains) return Unavailable.FILTERED
                 ForcingChains.find(state) ?: return Unavailable.STALLED
             }
@@ -144,44 +157,33 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
             marks[cell] and state.masks[cell] != 0 && marks[cell] and bit(value) == 0
         }
 
-    private fun cageRemainder(
+    private fun cageMove(
         state: LogicalState,
-        cages: List<Cage>,
-        settings: HintSettings,
+        groups: List<CageRegion>,
         focus: Int?,
-        answer: IntArray
-    ): SmartHint.CageRemainder? {
-        var fallback: SmartHint.CageRemainder? = null
-        val n = state.n
-        for (cage in cages) {
-            state.control.check()
-            val cells = cage.indices(n) ?: continue
-            val empty = cells.filter { state.board[it] == 0 }
-            if (empty.size !in 1..2) continue
-            val target = focus?.takeIf { it in empty } ?: empty.first()
-            val used = cells.map { state.board[it] }.filter { it != 0 }
-            val remaining = cage.sum - used.sum()
-            val hint = when {
-                empty.size == 1 && settings.fullHouse ->
-                    SmartHint.CageRemainder(cells, cage.sum, Candidate(target, remaining))
-                empty.size == 2 && settings.level != HintLevel.SINGLES -> {
-                    val partner = empty.single { it != target }
-                    fun options(cell: Int) = values(state.masks[cell]).filterNot { it in used }
-                    val first = options(target)
-                    val second = options(partner)
-                    val digit = first.singleOrNull { it != remaining - it && remaining - it in second } ?: continue
-                    val candidates = first.map { Candidate(target, it) } + second.map { Candidate(partner, it) }
-                    SmartHint.CageRemainder(cells, cage.sum, Candidate(target, digit), candidates)
-                }
-                else -> continue
+        focusedOnly: Boolean = false
+    ): CageStep? {
+        var placement: CageStep? = null
+        var elimination: CageStep? = null
+        for (group in groups) {
+            val selected = focus != null && focus in group.cells && state.board[focus] == 0
+            if (!selected && (focusedOnly || placement != null)) continue
+            val result = group.analyze(state.n, state.control, state.board::get, state.masks::get)
+            if (result.combinations.isEmpty()) continue
+            val forced = result.examples.mapNotNull { (cell, options) ->
+                options.keys.singleOrNull()?.let { Candidate(cell, it) }
             }
-            // Validate the deduction only after solving from the visible sum and grid
-            if (hint.placement.value != answer[target] || cells.sumOf { answer[it] } != cage.sum ||
-                cells.distinctBy { answer[it] }.size != cells.size
-            ) continue
-            if (target == focus) return hint
-            if (fallback == null || (fallback.pairCandidates.isNotEmpty() && empty.size == 1)) fallback = hint
+            val preferred = forced.firstOrNull { it.cell == focus }
+            if (preferred != null) return result.step(state, preferred)
+            if (focusedOnly) continue
+            if (forced.isNotEmpty()) {
+                if (placement == null) placement = result.step(state, forced.first())
+                if (focus == null) return placement
+            } else if (elimination == null || selected) {
+                val removal = result.step(state, null) ?: continue
+                if (elimination == null || removal.eliminations.any { it.cell == focus }) elimination = removal
+            }
         }
-        return fallback
+        return placement ?: elimination
     }
 }

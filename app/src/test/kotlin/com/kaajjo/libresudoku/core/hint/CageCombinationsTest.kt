@@ -1,6 +1,13 @@
 package com.kaajjo.libresudoku.core.hint
 
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.Note
+import com.kaajjo.libresudoku.core.generator.rating.CageStep
+import com.kaajjo.libresudoku.core.generator.rating.Candidate
+import com.kaajjo.libresudoku.core.generator.rating.EvaluationControl
+import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
+import com.kaajjo.libresudoku.core.generator.rating.bit
+import com.kaajjo.libresudoku.core.generator.rating.values
 import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.SudokuParser
@@ -22,6 +29,55 @@ class CageCombinationsTest {
     )
     private val cage = Cage(sum = 17, cells = listOf(Cell(0, 2), Cell(0, 3, 6), Cell(0, 4, 7)))
     private val filtered = SmartHint.Unavailable.FILTERED
+
+    @Test
+    fun threeEmptyCellsWithSumSixForceOneEvenWithoutASelection() {
+        val variant = GameType.Killer6x6
+        val grid = List(6) { r -> List(6) { c -> Cell(r, c) } }
+        val solved = SudokuParser().parseBoard("123456456123234561561234345612612345", variant)
+        grid[2][0].value = 2
+        grid[4][0].value = 3
+        val cages = listOf(Cage(sum = 6, cells = grid.first().take(3)))
+        val engine = SmartHintEngine()
+        val hint = engine.find(variant, grid, solved, cages = cages)
+        val inspected = checkNotNull(inspectCage(variant, grid, solved, cages, grid[0][0], hint))
+        assertEquals(mapOf(1 to listOf(2, 3)), inspected.examples)
+        assertEquals(Candidate(0, 1), (hint as SmartHint.Deduction).placement)
+        assertEquals(listOf(listOf(1, 2, 3)), (hint.step as CageStep).combinations)
+        assertEquals(filtered, engine.find(variant, grid, solved, cages = cages, settings = HintSettings(level = HintLevel.SINGLES)))
+        assertEquals(SmartHint.Unavailable.STALLED, engine.find(GameType.Default6x6, grid, solved, cages = cages))
+        val selected = engine.find(variant, grid, solved, selected = grid[0][0], cages = cages,
+            settings = HintSettings(level = HintLevel.BASIC)) as SmartHint.Deduction
+        assertEquals(hint.placement, selected.placement)
+        assertEquals(0, grid[0][0].value)
+    }
+
+    @Test
+    fun cageEliminationsRespectPartialNotesAndCanBeReplayed() {
+        val variant = GameType.Killer6x6
+        val grid = List(6) { r -> List(6) { c -> Cell(r, c) } }
+        val solved = SudokuParser().parseBoard("123456456123234561561234345612612345", variant)
+        val cages = listOf(Cage(sum = 6, cells = grid.first().take(3)))
+        val engine = SmartHintEngine()
+        val mark = Note(0, 1, 2)
+        val other = Note(2, 2, 4)
+        val notes = listOf(mark, other, Note(0, 0, 6))
+        val hint = engine.find(variant, grid, solved, notes, cages = cages) as SmartHint.Deduction
+        val expected = (0..2).flatMap { c -> (4..6).map { v -> Candidate(c, v) } }
+        assertEquals(expected, hint.removals)
+        assertNull(hint.placement)
+        val after = hint.updateNotes(notes)
+        assertEquals(listOf(mark), after.filter { it.col == 1 })
+        assertTrue(other in after)
+        assertEquals(listOf(1, 2, 3), after.filter { it.row == 0 && it.col == 0 }.map { it.value })
+        val next = engine.find(variant, grid, solved, after, cages = cages) as SmartHint.Deduction
+        assertTrue(next.priorSteps.first() is CageStep)
+        assertEquals(hint.candidates, next.earlier(0).candidates)
+        assertEquals(expected, next.earlier(0).removals)
+        assertTrue(next.removals.none { it in expected })
+        assertEquals(SmartHint.Unavailable.LIMIT, SmartHintEngine(EvaluationLimits(maxOperations = 60))
+            .find(variant, grid, solved, cages = cages))
+    }
 
     @Test
     fun cageCheckRespectsTheOtherCellAndIgnoresTheStoredCageValues() {
@@ -69,11 +125,13 @@ class CageCombinationsTest {
                     }
                     (1..n).toList() - blocked.map { it.value }.toSet() - fixed.toSet()
                 }
-                val viable = mutableMapOf<Int, MutableSet<List<Int>>>()
+                val viable = List(options.size) { mutableMapOf<Int, MutableSet<List<Int>>>() }
                 fun enumerate(chosen: List<Int>) {
                     if (chosen.size == options.size) {
                         if (chosen.sum() == remaining) {
-                            viable.getOrPut(chosen.first()) { mutableSetOf() } += chosen.drop(1).sorted()
+                            for ((i, digit) in chosen.withIndex()) {
+                                viable[i].getOrPut(digit) { mutableSetOf() } += (chosen - digit).sorted()
+                            }
                         }
                         return
                     }
@@ -81,8 +139,20 @@ class CageCombinationsTest {
                 }
                 enumerate(emptyList())
                 val result = checkNotNull(inspectCage(variant, grid, solved, listOf(group), target, filtered))
-                assertEquals(viable.keys, result.examples.keys)
-                for ((v, example) in result.examples) assertTrue(example in viable.getValue(v))
+                assertEquals(viable.first().keys, result.examples.keys)
+                for ((v, example) in result.examples) assertTrue(example in viable.first().getValue(v))
+                val region = CageRegion(cells.map { it.row * n + it.col }, group.sum)
+                val masks = cells.filterNot { it in filled }.map { it.row * n + it.col }.zip(options).toMap()
+                val analysis = region.analyze(
+                    n, EvaluationControl(EvaluationLimits()) {},
+                    { grid[it / n][it % n].value },
+                    { masks.getValue(it).fold(0) { m, v -> m or bit(v) } }
+                )
+                assertEquals(viable.size, analysis.examples.size)
+                for ((i, examples) in analysis.examples.values.withIndex()) {
+                    assertEquals(viable[i].keys, examples.keys)
+                    for ((v, mask) in examples) assertTrue((values(mask) - v) in viable[i].getValue(v))
+                }
             }
         }
     }

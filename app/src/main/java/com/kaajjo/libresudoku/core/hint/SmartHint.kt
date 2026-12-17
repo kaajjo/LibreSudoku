@@ -11,17 +11,11 @@ sealed interface SmartHint {
         val wrong: Candidate,
         val conflicts: List<Int>,
         val blockage: Blockage? = null,
-        val refutation: Refutation? = null
+        val refutation: Refutation? = null,
+        val cage: CageConflict? = null
     ) : SmartHint
 
     class Refutation(val chain: ForcingChain, val candidates: List<List<Int>>)
-
-    data class CageRemainder(
-        val cells: List<Int>,
-        val sum: Int,
-        val placement: Candidate,
-        val pairCandidates: List<Candidate> = emptyList()
-    ) : SmartHint
 
     class Deduction(
         val step: LogicalMove,

@@ -4,6 +4,7 @@ import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
 import com.kaajjo.libresudoku.core.generator.rating.Blockage
+import com.kaajjo.libresudoku.core.generator.rating.CageStep
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationBudgetExceeded
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationControl
@@ -114,7 +115,10 @@ class SmartHintEngineTest {
     fun killerUsesVisibleSumAndGridInsteadOfEmbeddedCageValues() {
         val cage = Cage(sum = 10, cells = listOf(Cell(0, 0, 2), Cell(0, 1, 8)))
         val hint = engine.find(GameType.Killer9x9, board, solution, cages = listOf(cage))
-        assertEquals(SmartHint.CageRemainder(listOf(0, 1), 10, Candidate(1, 3)), hint)
+        val step = (hint as SmartHint.Deduction).step as CageStep
+        assertEquals(listOf(0, 1), step.cells)
+        assertEquals(10, step.total)
+        assertEquals(Candidate(1, 3), hint.placement)
     }
 
     @Test
@@ -122,13 +126,14 @@ class SmartHintEngineTest {
         val puzzle = SudokuParser().parseBoard("984001000100584709007900418049010070016427890070690104708000941600149087491000030", type)
         val solved = SudokuParser().parseBoard("984761352132584769567932418249815673316427895875693124728356941653149287491278536", type)
         val cages = listOf(Cage(sum = 17, cells = listOf(Cell(0, 2), Cell(0, 3, 6), Cell(0, 4, 7))))
-        val hint = engine.find(GameType.Killer9x9, puzzle, solved, cages = cages) as SmartHint.CageRemainder
+        val hint = engine.find(GameType.Killer9x9, puzzle, solved, cages = cages) as SmartHint.Deduction
         assertEquals(Candidate(3, 7), hint.placement)
-        assertEquals(listOf(2, 3, 7), hint.pairCandidates.filter { it.cell == 3 }.map { it.value })
-        assertEquals(listOf(3, 6, 7), hint.pairCandidates.filter { it.cell == 4 }.map { it.value })
+        val step = hint.step as CageStep
+        assertEquals(listOf(2, 3, 7), step.candidates.filter { it.cell == 3 }.map { it.value })
+        assertEquals(listOf(3, 6, 7), step.candidates.filter { it.cell == 4 }.map { it.value })
         val focused = engine.find(
             GameType.Killer9x9, puzzle, solved, selected = puzzle[0][4], cages = cages
-        ) as SmartHint.CageRemainder
+        ) as SmartHint.Deduction
         assertEquals(Candidate(4, 6), focused.placement)
         assertEquals(Unavailable.FILTERED, engine.find(
             GameType.Killer9x9, puzzle, solved, cages = cages, settings = HintSettings(level = HintLevel.SINGLES)
@@ -179,27 +184,36 @@ class SmartHintEngineTest {
     }
 
     @Test
-    fun playThroughCorpusWithFreshRequestsAndNoInitialPencilMarks() {
+    fun playThroughCorpusWithFreshRequestsAndNoInitialPencilMarks() = playThroughCorpus(killer = false)
+
+    @Test
+    fun playThroughKillerCorpusWithFreshRequestsAndNoInitialPencilMarks() = playThroughCorpus(killer = true)
+
+    private fun playThroughCorpus(killer: Boolean) {
         var completed = 0
         var contradictions = 0
+        var cageSteps = 0
+        var largeCages = 0
         var placements = 0
         var eliminations = 0
         for (case in corpusCases()) {
             val (n, h, w) = case.geometry
-            val variant = when (n) {
-                6 -> GameType.Default6x6
-                9 -> GameType.Default9x9
-                else -> GameType.Default12x12
-            }
+            val variant = GameType.entries.single { it.size == n && it.isKiller == killer }
             val solver = DlxEngine.forSolving(n, h, w)
             check(solver.solve(case.puzzle, 1) == 1)
             fun grid(input: IntArray) = List(n) { r -> List(n) { c -> Cell(r, c, input[r * n + c]) } }
             val puzzle = grid(case.puzzle)
             val solved = grid(solver.solvedBoard)
+            // Vary the cage sizes and keep the same partition on every run
+            val cages = if (killer) {
+                solved.flatMapIndexed { index, row -> row.chunked(3 + (case.seed + index).mod(3)) }
+                    .mapIndexed { id, cells -> Cage(id, cells.sumOf { it.value }, cells) }
+            } else emptyList()
             var notes = emptyList<Note>()
             var moves = 0
             while (true) {
-                val hint = engine.find(variant, puzzle, solved, notes)
+                val focus = if (killer) puzzle.firstNotNullOfOrNull { row -> row.find { it.value == 0 } } else null
+                val hint = engine.find(variant, puzzle, solved, notes, selected = focus, cages = cages)
                 if (hint == Unavailable.COMPLETE) {
                     assertEquals(solved, puzzle)
                     completed++
@@ -209,6 +223,13 @@ class SmartHintEngineTest {
                     "Unexpected hint $hint for $n/${case.seed} after $moves steps"
                 }
                 val proof = hint.step
+                if (proof is CageStep) {
+                    val empty = proof.cells.filter { puzzle[it / n][it % n].value == 0 }
+                    for (cell in empty) assertTrue(Candidate(cell, solver.solvedBoard[cell]) in proof.viable)
+                    assertTrue(empty.map { solver.solvedBoard[it] }.sorted() in proof.combinations)
+                    cageSteps++
+                    if (empty.size > 2) largeCages++
+                }
                 if (proof is ForcingChain) {
                     verifyContradiction(Topology.of(case.geometry), puzzle, hint, proof)
                     contradictions++
@@ -233,8 +254,13 @@ class SmartHintEngineTest {
                 }
             }
         }
-        assertTrue(contradictions > 0)
-        println("Smart hints solved $completed boards with $placements placements and $eliminations eliminations, including $contradictions forcing chains")
+        if (killer) {
+            assertTrue(largeCages > 0)
+            println("Killer hints solved $completed boards with $cageSteps cage steps, $largeCages with at least three empty cells")
+        } else {
+            assertTrue(contradictions > 0)
+            println("Smart hints solved $completed boards with $placements placements and $eliminations eliminations, including $contradictions forcing chains")
+        }
     }
 
     // Replay the proof with plain sets, independently of the rater's indexes and single detectors

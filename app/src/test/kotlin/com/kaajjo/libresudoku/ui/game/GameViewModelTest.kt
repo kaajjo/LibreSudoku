@@ -2,11 +2,14 @@ package com.kaajjo.libresudoku.ui.game
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.hint.HintSettings
 import com.kaajjo.libresudoku.core.hint.SmartHint
+import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.database.model.Record
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
@@ -506,6 +509,29 @@ class GameViewModelTest {
         assertEquals(after.notes, viewModel.uiState.value.notes)
         val next = requestHint(viewModel) as SmartHint.Deduction
         assertTrue(next.priorEliminations.containsAll(hint.removals))
+    }
+
+    @Test
+    fun `killer eliminations are saved and undo restores the entire group`() = runGameTest {
+        val cage = Cage(sum = 6, cells = List(3) { Cell(0, it) })
+        coEvery { boardRepository.get(BOARD_ID) } returns board().copy(
+            type = GameType.Killer6x6, initialBoard = "0".repeat(36),
+            solvedBoard = "123456456123234561561234345612612345",
+            killerCages = SudokuParser().killerSudokuCagesToString(listOf(cage))
+        )
+        val viewModel = loadedGame(timeSource = TestTimeSource())
+        val before = viewModel.uiState.value
+        val hint = requestHint(viewModel) as SmartHint.Deduction
+        assertEquals(9, hint.removals.size)
+        viewModel.sendEvent(GameUiEvent.ApplyAdvancedHint)
+        runCurrent()
+        val expected = (0..2).flatMap { c -> (1..3).map { v -> Note(0, c, v) } }
+        assertEquals(expected, viewModel.uiState.value.notes)
+        assertEquals(expected, SudokuParser().parseNotes(persistedGame!!.notes))
+        assertEquals(before.gameBoard, viewModel.uiState.value.gameBoard)
+        viewModel.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Undo))
+        assertEquals(before.notes, viewModel.uiState.value.notes)
+        assertEquals(hint.removals, (requestHint(viewModel) as SmartHint.Deduction).removals)
     }
 
     @Test
