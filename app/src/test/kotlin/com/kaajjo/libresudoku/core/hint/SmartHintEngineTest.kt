@@ -9,8 +9,6 @@ import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.hint.SmartHint.Unavailable
 import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.advanced_hint.AdvancedHintSettings
-import com.kaajjo.libresudoku.core.qqwing.advanced_hint.HintLevel
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.generation.validation.corpusCases
 import org.junit.Assert.assertEquals
@@ -65,7 +63,7 @@ class SmartHintEngineTest {
         assertEquals(Candidate(79, solution[8][7].value), focused.placement)
         assertEquals(Technique.FULL_HOUSE, focused.step.technique)
         assertEquals(listOf(8), focused.step.units)
-        val settings = AdvancedHintSettings(fullHouse = false, nakedSingle = false)
+        val settings = HintSettings(fullHouse = false, nakedSingle = false)
         val hidden = engine.find(type, grid, solution, settings = settings) as SmartHint.Deduction
         assertEquals(Technique.HIDDEN_SINGLE_SECTION, hidden.step.technique)
         assertEquals(Unavailable.FILTERED, engine.find(type, board, solution,
@@ -79,7 +77,7 @@ class SmartHintEngineTest {
         assertEquals(Candidate(1, 7), correction.wrong)
         assertTrue(0 in correction.conflicts)
         assertEquals(Unavailable.CHECK_ENTRIES, engine.find(type, board, solution,
-            settings = AdvancedHintSettings(checkWrongValue = false)))
+            settings = HintSettings(checkWrongValue = false)))
         board[0][1].locked = true
         assertEquals(Unavailable.INVALID, engine.find(type, board, solution))
     }

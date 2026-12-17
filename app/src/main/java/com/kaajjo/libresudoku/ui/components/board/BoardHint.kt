@@ -25,6 +25,7 @@ data class BoardHint(
     val focus: Set<Int> = emptySet(),
     val blocked: Set<Int> = emptySet(),
     val candidates: Set<Candidate> = emptySet(),
+    val isolatedDigit: Int? = null,
     val primary: Set<Candidate> = emptySet(),
     val secondary: Set<Candidate> = emptySet(),
     val links: List<InferenceLink> = emptyList(),
@@ -41,7 +42,7 @@ internal fun DrawScope.drawHintCells(hint: BoardHint, n: Int, side: Float, color
 
     fun corner(cell: Int) = Offset(cell % n * side + inset, cell / n * side + inset)
     for (cell in hint.region) {
-        drawRoundRect(colors.primary.copy(alpha = .09f), corner(cell), inner, radius)
+        drawRect(colors.primary.copy(alpha = .085f), Offset(cell % n * side, cell / n * side), Size(side, side))
     }
     for (cell in hint.support) {
         drawRoundRect(colors.primary.copy(alpha = .19f), corner(cell), inner, radius)
@@ -75,13 +76,16 @@ internal fun DrawScope.drawHintCandidates(
     val columns = getSectionWidthForSize(n)
     val rows = getSectionHeightForSize(n)
     val top = if (killer) side * .25f else 0f
-    val width = side * .94f / columns
-    val height = (side * .94f - top) / rows
-    val radius = minOf(width, height) * .49f
+    val width = side * .86f / columns
+    val height = (side * .86f - top) / rows
+    val radius = if (hint.isolatedDigit != null) side * .26f else minOf(width, height) * .49f
 
     fun center(c: Candidate): Offset {
-        val x = c.cell % n * side + side * .03f + ((c.value - 1) % columns + .5f) * width
-        val y = c.cell / n * side + side * .03f + top + ((c.value - 1) / columns + .5f) * height
+        if (hint.isolatedDigit != null) {
+            return Offset((c.cell % n + .5f) * side, (c.cell / n + .5f) * side + top * .3f)
+        }
+        val x = c.cell % n * side + side * .07f + ((c.value - 1) % columns + .5f) * width
+        val y = c.cell / n * side + side * .07f + top + ((c.value - 1) / columns + .5f) * height
         return Offset(x, y)
     }
 
@@ -98,10 +102,19 @@ internal fun DrawScope.drawHintCandidates(
         val dashed = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
         for (link in hint.links) {
             val strong = link.kind == LinkKind.STRONG
+            val start = center(link.from)
+            val end = center(link.to)
+            drawLine(
+                color = colors.surface,
+                start = start,
+                end = end,
+                strokeWidth = 3.2.dp.toPx(),
+                pathEffect = if (strong) null else dashed
+            )
             drawLine(
                 color = colors.primary.copy(alpha = if (strong) .72f else .55f),
-                start = center(link.from),
-                end = center(link.to),
+                start = start,
+                end = end,
                 strokeWidth = if (strong) 1.8.dp.toPx() else 1.4.dp.toPx(),
                 pathEffect = if (strong) null else dashed
             )
@@ -109,6 +122,7 @@ internal fun DrawScope.drawHintCandidates(
     }
 
     for (candidate in hint.candidates) {
+        if (hint.isolatedDigit != null && candidate.value != hint.isolatedDigit) continue
         if (hint.placement?.cell == candidate.cell) continue
         val point = center(candidate)
         val removed = candidate in hint.removals
@@ -128,12 +142,17 @@ internal fun DrawScope.drawHintCandidates(
                 drawCircle(colors.primary, radius, point)
                 colors.onPrimary
             }
+            hint.isolatedDigit != null -> {
+                drawCircle(colors.outline, radius, point, style = Stroke(width = 1.dp.toPx()))
+                colors.onSurfaceVariant
+            }
             else -> colors.onSurfaceVariant
         }
-        digit(candidate.value, point, radius * 1.63f, ink, primary || secondary || removed)
+        val scale = if (hint.isolatedDigit != null) 1.35f else 1.7f
+        digit(candidate.value, point, radius * scale, ink, primary || secondary || removed)
         if (removed) {
-            val diagonal = Offset(radius * .85f, -radius * .85f)
-            drawLine(colors.error, point - diagonal, point + diagonal, 1.7.dp.toPx(), cap = StrokeCap.Round)
+            val diagonal = Offset(radius * .8f, -radius * .8f)
+            drawLine(colors.error, point - diagonal, point + diagonal, 1.5.dp.toPx(), cap = StrokeCap.Round)
         }
     }
     hint.placement?.let { (cell, value) ->

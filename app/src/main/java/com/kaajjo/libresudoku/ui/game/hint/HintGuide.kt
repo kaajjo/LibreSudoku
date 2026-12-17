@@ -155,7 +155,11 @@ internal class HintGuideBuilder(
         if (hint.placement != null && step.technique != Technique.AIC) return single(hint)
         val pattern = pattern(step)
         val evidence = evidence(hint)
-        val look = HintFrame(pattern.look, BoardHint(region = pattern.region))
+        val marks = pattern.region.flatMap { c -> hint.candidates[c].map { Candidate(c, it) } }.toSet()
+        val look = HintFrame(
+            pattern.look,
+            BoardHint(region = pattern.region, candidates = marks, isolatedDigit = evidence.isolatedDigit)
+        )
         val reason = HintFrame(pattern.reason, evidence.copy(region = pattern.region))
         val move = hint.placement?.let { place(it, reason.board) } ?: elimination(hint, reason.board)
         return HintGuide(
@@ -214,13 +218,19 @@ internal class HintGuideBuilder(
                 secondary += support.takeLast(2).map { Candidate(it, step.value) }
             }
             step.links.isNotEmpty() -> {
-                step.links.forEach { primary += it.from; primary += it.to }
+                for (link in step.links) {
+                    primary += link.from
+                    primary += link.to
+                }
+                secondary += step.links.first().from
+                secondary += step.links.last().to
+                primary.removeAll(secondary)
             }
             else -> primary += candidates.filter { it.value in step.symbols }
         }
         return BoardHint(
             support = support.toSet(), candidates = candidates, primary = primary, secondary = secondary,
-            links = step.links
+            links = step.links, isolatedDigit = step.symbols.singleOrNull()
         )
     }
 
@@ -241,6 +251,7 @@ internal class HintGuideBuilder(
             HintFrame(line, BoardHint(
                 region = if (link.unit == -1) setOf(from.cell) else topology.units[link.unit].toSet(),
                 candidates = marked,
+                isolatedDigit = from.value.takeIf { it == to.value },
                 primary = setOf(if (strong) to else from),
                 removals = setOf(if (strong) from else to),
                 links = listOf(link)

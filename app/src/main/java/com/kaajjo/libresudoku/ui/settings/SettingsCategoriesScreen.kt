@@ -105,8 +105,8 @@ fun SettingsCategoriesScreen(
 
             item {
                 PreferenceRow(
-                    title = stringResource(R.string.advanced_hint_title),
-                    subtitle = stringResource(R.string.advanced_hint_summary),
+                    title = stringResource(R.string.hint_title),
+                    subtitle = stringResource(R.string.hint_summary),
                     onClick = { navigator.navigate(SettingsAdvancedHintScreenDestination()) },
                     painter = rememberVectorPainter(Icons.Rounded.AutoAwesome)
                 )

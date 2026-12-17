@@ -346,16 +346,10 @@
     <string name="pref_board_theme_summary">Vurgu renklerini uygula, konum çizgileri, yazı tipi boyutu…</string>
     <string name="action_generate">Oluştur</string>
     <string name="generating_number_of">%1$s/%2$s oluşturuluyor</string>
-    <string name="hint_wron_value_detail">%2$s Hücresindeki %1$s değeri yanlış</string>
     <string name="nav_back">Geri</string>
     <string name="action_apply">Uygula</string>
     <string name="action_retry">Tekrar dene</string>
-    <string name="advanced_hint_no_hint_title">İpucu yok</string>
     <string name="export_empty_cell">Boş hücre</string>
-    <string name="advanced_hint_title">Gelişmiş ipucu</string>
     <string name="hint_wrong_value_title">Yanlış değer</string>
-    <string name="advanced_hint_summary">Deneysel bir ipucu sistemi</string>
     <string name="label_beta">Beta</string>
-    <string name="settings_advanced_hint_category_techniques">Teknikler</string>
-    <string name="hint_full_house_group_detail">%1$s Hücresi bu kutudaki son boş hücre olduğundan, onu %2$s ile doldurabilrsin</string>
 </resources>

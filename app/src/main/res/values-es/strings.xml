@@ -351,24 +351,14 @@
     <string name="pref_board_theme_summary">Aplicar colores de acento, posición de resaltado, tamaño de fuente…</string>
     <string name="action_generate">Generar</string>
     <string name="generating_number_of">Generando %1$s/%2$s</string>
-    <string name="hint_naked_single_detail">La celda %1$s sólo tiene un valor posible, por lo que puede colocar el %2$s en esta celda</string>
     <string name="hint_wrong_value_title">Valor erróneo</string>
     <string name="nav_back">Atrás</string>
     <string name="action_apply">Aplicar</string>
     <string name="label_beta">Beta</string>
-    <string name="settings_advanced_hint_category_techniques">Técnicas</string>
     <string name="action_retry">Reintentar</string>
-    <string name="advanced_hint_no_hint_title">Sin pistas</string>
     <string name="export_empty_cell">Celda vacía</string>
-    <string name="hint_full_house_group_detail">La celda %1$s es la última celda vacía de este cuadro, por lo que puede rellenarla con la %2$s</string>
-    <string name="hint_hidden_single_detail">La celda %1$s es la única celda de este grupo donde se puede insertar %2$s</string>
-    <string name="hint_wron_value_detail">El valor %1$s en la celda %2$s es incorrecto</string>
-    <string name="advanced_hint_in_development">Más técnicas en desarrollo…</string>
-    <string name="advanced_hint_no_hint">No pude conseguir una pista. Tal vez es demasiado difícil para nosotros en este momento</string>
     <string name="hint_naked_single_title">Único solitario (Naked single)</string>
     <string name="hint_hidden_single_title">Único oculto (Hidden single)</string>
     <string name="hint_full_house_group_title">Full House</string>
-    <string name="advanced_hint_title">Pista avanzada</string>
-    <string name="advanced_hint_summary">Un sistema de pistas experimental</string>
     <string name="font_size_automatic">Automático</string>
 </resources>

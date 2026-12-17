@@ -14,21 +14,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -57,9 +56,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -74,9 +77,11 @@ import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.ui.components.board.Board
 import com.kaajjo.libresudoku.ui.components.board.BoardHint
+import com.kaajjo.libresudoku.ui.game.components.GameBoardLayout
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import com.kaajjo.libresudoku.ui.game.models.GameUiState
 import com.kaajjo.libresudoku.ui.game.models.HintSession
+import com.kaajjo.libresudoku.ui.util.drawVerticalScrollbar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,6 +106,7 @@ internal fun SmartHintScreen(
         else -> guide.move
     }
     val close = { onEvent(GameUiEvent.CancelAdvancedHint) }
+    val leaveDetail: () -> Unit = { if (following) link = -1 else close() }
     val previous: () -> Unit = {
         when {
             following -> link--
@@ -114,77 +120,66 @@ internal fun SmartHintScreen(
             CenterAlignedTopAppBar(
                 title = { Text(stringResource(R.string.hint_title), style = MaterialTheme.typography.titleMedium) },
                 navigationIcon = {
-                    IconButton(onClick = close) {
-                        Icon(Icons.Rounded.Close, stringResource(R.string.hint_close))
+                    IconButton(onClick = leaveDetail) {
+                        Icon(
+                            Icons.Rounded.Close,
+                            stringResource(if (following) R.string.hint_end_links else R.string.hint_close)
+                        )
                     }
                 },
                 actions = { HintMenu(state, onEvent) }
             )
         }
     ) { padding ->
-        val board: @Composable (Modifier) -> Unit = { modifier ->
-            Board(
-                modifier = modifier.clip(MaterialTheme.shapes.small),
-                board = state.gameBoard,
-                selectedCell = Cell(-1, -1),
-                onClick = {},
-                identicalNumbersHighlight = false,
-                errorsHighlight = false,
-                cages = state.cages,
-                zoomable = true,
-                hint = frame?.board ?: BoardHint()
-            )
-        }
-        val panel: @Composable (Modifier) -> Unit = { modifier ->
-            Surface(
-                modifier = modifier,
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceContainer
-            ) {
-                when {
-                    session.result == null -> Searching()
-                    session.result is SmartHint.Unavailable -> Unavailable(session.result, onEvent)
-                    guide != null && frame != null -> Walkthrough(
-                        guide = guide,
-                        frame = frame,
-                        page = page,
-                        link = if (following) link else -1,
-                        onPrevious = previous,
-                        onFollow = { link = 0 },
-                        onNext = {
-                            when {
-                                following -> link = if (link == guide.links.lastIndex) -1 else link + 1
-                                page < 2 -> page++
-                                else -> onEvent(GameUiEvent.ApplyAdvancedHint)
-                            }
-                        }
-                    )
+        GameBoardLayout(
+            modifier = Modifier.padding(padding),
+            header = {
+                if (guide != null) {
+                    Box(Modifier.padding(horizontal = 4.dp)) {
+                        if (following) Progress(link, guide.links.size) else Progress(page, 3)
+                    }
                 }
-            }
-        }
-        BoxWithConstraints(
-            Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp).padding(bottom = 12.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            if (maxWidth >= 600.dp && maxWidth >= maxHeight * .85f) {
-                val side = minOf(maxWidth * .54f, maxHeight)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    board(Modifier.size(side))
-                    panel(Modifier.weight(1f).heightIn(max = 440.dp))
-                }
-            } else {
-                val side = minOf(maxWidth, maxOf(maxHeight * .48f, maxHeight - 256.dp))
-                Column(
-                    Modifier.widthIn(max = 580.dp).fillMaxHeight(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
+            },
+            board = {
+                Board(
+                    board = state.gameBoard,
+                    selectedCell = Cell(-1, -1),
+                    onClick = {},
+                    identicalNumbersHighlight = false,
+                    errorsHighlight = false,
+                    cages = state.cages,
+                    zoomable = true,
+                    hint = frame?.board ?: BoardHint()
+                )
+            },
+            panel = {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainer
                 ) {
-                    board(Modifier.size(side))
-                    Spacer(Modifier.height(16.dp))
-                    panel(Modifier.weight(1f, fill = false).fillMaxWidth().heightIn(max = 322.dp))
+                    when {
+                        session.result == null -> Searching()
+                        session.result is SmartHint.Unavailable -> Unavailable(session.result, onEvent)
+                        guide != null && frame != null -> Walkthrough(
+                            guide = guide,
+                            frame = frame,
+                            page = page,
+                            link = if (following) link else -1,
+                            onPrevious = previous,
+                            onFollow = { link = 0 },
+                            onNext = {
+                                when {
+                                    following -> link = if (link == guide.links.lastIndex) -1 else link + 1
+                                    page < 2 -> page++
+                                    else -> onEvent(GameUiEvent.ApplyAdvancedHint)
+                                }
+                            }
+                        )
+                    }
                 }
             }
-        }
+        )
     }
 }
 
@@ -207,13 +202,19 @@ private fun HintMenu(state: GameUiState, onEvent: (GameUiEvent) -> Unit) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.hint_settings)) },
                 leadingIcon = { Icon(Icons.Rounded.Tune, null) },
-                onClick = { open = false; settings() }
+                onClick = {
+                    open = false
+                    settings()
+                }
             )
             val address = "R${selected.row + 1}C${selected.col + 1}"
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.hint_reveal_penalty, address)) },
                 leadingIcon = { Icon(Icons.Rounded.Visibility, null) },
-                onClick = { open = false; onEvent(GameUiEvent.RevealSelectedCell) }
+                onClick = {
+                    open = false
+                    onEvent(GameUiEvent.RevealSelectedCell)
+                }
             )
         }
     }
@@ -234,8 +235,6 @@ private fun Walkthrough(
     onNext: () -> Unit
 ) {
     val following = link >= 0
-    val index = if (following) link else page
-    val total = if (following) guide.links.size else 3
     val title = when {
         following -> R.string.hint_links
         page == 0 -> R.string.hint_look
@@ -249,65 +248,106 @@ private fun Walkthrough(
         page == 1 -> R.string.hint_show_move
         else -> guide.action
     }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
-        Progress(index, total)
-        Spacer(Modifier.height(10.dp))
-        AnimatedContent(
-            targetState = PageText(stringResource(title), frame.text, !following && page == 1 && guide.links.isNotEmpty()),
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-            transitionSpec = {
-                (fadeIn(tween(190, 60)) + slideInHorizontally { it / 18 }) togetherWith
-                    (fadeOut(tween(100)) + slideOutHorizontally { -it / 18 })
-            },
-            label = "Hint explanation"
-        ) { content ->
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                    .semantics { liveRegion = LiveRegionMode.Polite }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val short = maxHeight < 228.dp
+        val compact = short || maxWidth < 320.dp || LocalDensity.current.fontScale > 1.18f
+        val padding = if (compact) PaddingValues(16.dp, 12.dp) else PaddingValues(20.dp, 16.dp)
+        Column(Modifier.fillMaxWidth().padding(padding)) {
+            AnimatedContent(
+                targetState = PageText(stringResource(title), frame.text, !following && page == 1 && guide.links.isNotEmpty()),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                transitionSpec = {
+                    (fadeIn(tween(190, 60)) + slideInHorizontally { it / 18 }) togetherWith
+                        (fadeOut(tween(100)) + slideOutHorizontally { -it / 18 })
+                },
+                label = "Hint explanation"
+            ) { content ->
+                Explanation(content, short, onFollow)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    content.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.semantics { heading() }
-                )
-                Spacer(Modifier.height(8.dp))
-                val accent = MaterialTheme.colorScheme.primary
-                Text(
-                    text = remember(content.body, accent) {
-                        buildAnnotatedString {
-                            append(content.body)
-                            for (match in numbers.findAll(content.body)) {
-                                addStyle(SpanStyle(accent, fontWeight = FontWeight.SemiBold),
-                                    match.range.first, match.range.last + 1)
-                            }
-                        }
-                    },
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (content.showLinks) {
-                    TextButton(onClick = onFollow) { Text(stringResource(R.string.hint_follow)) }
+                val backLabel = stringResource(if (page == 0) R.string.hint_close else R.string.nav_back)
+                if (compact) {
+                    IconButton(onClick = onPrevious) {
+                        Icon(
+                            if (page == 0) Icons.Rounded.Close else Icons.AutoMirrored.Rounded.ArrowBack,
+                            backLabel
+                        )
+                    }
+                } else {
+                    TextButton(onClick = onPrevious) { Text(backLabel) }
+                }
+                Button(
+                    onClick = onNext,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = if (compact) 16.dp else 24.dp, vertical = 10.dp)
+                ) {
+                    Text(stringResource(action), modifier = Modifier.weight(1f, fill = false))
+                    if (!compact) {
+                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            if (page == 2) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.ArrowForward,
+                            null, Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            TextButton(onClick = onPrevious) {
-                Text(stringResource(if (page == 0) R.string.hint_close else R.string.nav_back))
+    }
+}
+
+@Composable
+private fun Explanation(content: PageText, short: Boolean, onFollow: () -> Unit) {
+    val scroll = rememberScrollState()
+    val surface = MaterialTheme.colorScheme.surfaceContainer
+    val accent = MaterialTheme.colorScheme.primary
+    val typography = MaterialTheme.typography
+    Column(
+        Modifier.fillMaxWidth()
+            .drawVerticalScrollbar(scroll)
+            .drawWithContent {
+                drawContent()
+                if (scroll.canScrollForward) {
+                    val start = size.height - 16.dp.toPx()
+                    drawRect(
+                        brush = Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface), start, size.height),
+                        topLeft = Offset(0f, start),
+                        size = Size(size.width, size.height - start)
+                    )
+                }
             }
-            Button(onClick = onNext, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(action), modifier = Modifier.weight(1f, fill = false))
-                Spacer(Modifier.width(8.dp))
-                Icon(
-                    if (page == 2) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.ArrowForward,
-                    null, Modifier.size(18.dp)
-                )
-            }
+            .verticalScroll(scroll)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+    ) {
+        Text(
+            content.title,
+            style = if (short) typography.titleMedium else typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() }
+        )
+        Spacer(Modifier.height(if (short) 4.dp else 8.dp))
+        Text(
+            text = remember(content.body, accent) {
+                buildAnnotatedString {
+                    append(content.body)
+                    for (match in numbers.findAll(content.body)) {
+                        addStyle(
+                            SpanStyle(accent, fontWeight = FontWeight.SemiBold),
+                            match.range.first,
+                            match.range.last + 1
+                        )
+                    }
+                }
+            },
+            style = if (short) typography.bodyMedium else typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (content.showLinks) {
+            TextButton(onClick = onFollow) { Text(stringResource(R.string.hint_follow)) }
         }
     }
 }

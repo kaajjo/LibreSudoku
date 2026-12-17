@@ -12,7 +12,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.advanced_hint.AdvancedHintSettings
+import com.kaajjo.libresudoku.core.hint.HintLevel
+import com.kaajjo.libresudoku.core.hint.HintSettings
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.ZoneId
@@ -98,7 +99,7 @@ class AppSettingsManager(context: Context) {
 
     private val advancedHintKey = booleanPreferencesKey("advanced_hint")
 
-    private val advancedHintTechniqueKey = booleanPreferencesKey("hint_technique_")
+    private val hintLevelKey = stringPreferencesKey("hint_level")
     private val ahFullHouseKey = booleanPreferencesKey("ah_full_house")
     private val ahNakedSingle = booleanPreferencesKey("ah_naked_single")
     private val ahHiddenSingle = booleanPreferencesKey("ah_hidden_single")
@@ -404,16 +405,18 @@ class AppSettingsManager(context: Context) {
         val hiddenSingle = settings[ahHiddenSingle] ?: true
         val checkWrongValue = settings[ahCheckWrongValue] ?: true
 
-        AdvancedHintSettings(
+        HintSettings(
             fullHouse = fullHouse,
             nakedSingle = nakedSingle,
             hiddenSingle = hiddenSingle,
-            checkWrongValue = checkWrongValue
+            checkWrongValue = checkWrongValue,
+            level = HintLevel.entries.firstOrNull { it.name == settings[hintLevelKey] } ?: HintLevel.CHAINS
         )
     }
 
-    suspend fun updateAdvancedHintSettings(ahSettings: AdvancedHintSettings) {
+    suspend fun updateAdvancedHintSettings(ahSettings: HintSettings) {
         dataStore.edit { settings ->
+            settings[hintLevelKey] = ahSettings.level.name
             settings[ahFullHouseKey] = ahSettings.fullHouse
             settings[ahNakedSingle] = ahSettings.nakedSingle
             settings[ahHiddenSingle] = ahSettings.hiddenSingle

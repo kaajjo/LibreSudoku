@@ -6,7 +6,7 @@ import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.advanced_hint.AdvancedHintSettings
+import com.kaajjo.libresudoku.core.hint.HintSettings
 import com.kaajjo.libresudoku.data.database.model.Record
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
@@ -752,7 +752,7 @@ class GameViewModelTest {
         every { appSettings.hintsDisabled } returns flowOf(settings.disableHints)
         every { appSettings.inputMethod } returns flowOf(settings.inputMethod)
         every { appSettings.advancedHintEnabled } returns flowOf(settings.advancedHintEnabled)
-        every { appSettings.advancedHintSettings } returns flowOf(AdvancedHintSettings())
+        every { appSettings.advancedHintSettings } returns flowOf(HintSettings())
     }
 
     private fun board(emptyCells: Int = 2) = SudokuBoard(

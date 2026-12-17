@@ -43,8 +43,8 @@
     <string name="hint_finned_x_wing">X-Wing с плавником</string>
     <string name="hint_fish_rows">Сравните возможные позиции числа %1$s в строках %2$s.</string>
     <string name="hint_fish_columns">Сравните возможные позиции числа %1$s в столбцах %2$s.</string>
-    <string name="hint_fish_vertical">В каждой выделенной строке должно быть число %1$s. Вместе они займут все подходящие столбцы (%2$s). В других строках этих столбцов %1$s быть не может.</string>
-    <string name="hint_fish_horizontal">В каждом выделенном столбце должно быть число %1$s. Вместе они займут все подходящие строки (%2$s). В других столбцах этих строк %1$s быть не может.</string>
+    <string name="hint_fish_vertical">В каждой выделенной строке нужно поставить %1$s. Подходят только столбцы %2$s. В каждом из них %1$s займёт одно из отмеченных мест.</string>
+    <string name="hint_fish_horizontal">В каждом выделенном столбце нужно поставить %1$s. Подходят только строки %2$s. В каждой из них %1$s займёт одно из отмеченных мест.</string>
     <string name="hint_fin">Без квадратных меток четыре кружка образуют X-Wing. Если %1$s займёт один из квадратов, он перекроет те же клетки %2$s.</string>
     <string name="hint_xy_wing">XY-Wing</string>
     <string name="hint_xyz_wing">XYZ-Wing</string>
@@ -101,4 +101,22 @@
     <string name="hint_settings">Настройки подсказок</string>
     <string name="hint_title">Умная подсказка</string>
     <string name="hint_summary">Поиск хода с пошаговым объяснением</string>
+    <string name="hint_intro">Объясняет ход по шагам. Для выбранной клетки в меню подсказки можно открыть число (+30 с).</string>
+    <string name="hint_mode">Пошаговые подсказки</string>
+    <string name="hint_on">Сначала покажем, куда смотреть. Дальше вы решаете, когда открыть объяснение и сам ход.</string>
+    <string name="hint_off">Лампочка сразу открывает число в выбранной клетке и добавляет 30 секунд.</string>
+    <string name="hint_enable">Показывать кнопку подсказки</string>
+    <string name="hint_level">Какие приёмы использовать</string>
+    <string name="hint_level_singles">Одиночки</string>
+    <string name="hint_level_singles_detail">Последняя свободная клетка, один кандидат или одно место для числа</string>
+    <string name="hint_level_basic">Базовые приёмы</string>
+    <string name="hint_level_basic_detail">Добавить пересечения, пары и тройки</string>
+    <string name="hint_level_advanced">Сложные приёмы</string>
+    <string name="hint_level_advanced_detail">Добавить четвёрки, X-Wing, «крылья» и раскраску</string>
+    <string name="hint_level_chains">Все приёмы</string>
+    <string name="hint_level_chains_detail">Включая цепочки и почти замкнутые наборы</string>
+    <string name="hint_checks">Что искать в первую очередь</string>
+    <string name="hint_mistakes">Ошибки в заполненных клетках</string>
+    <string name="hint_last">Последняя клетка в группе</string>
+    <string name="hint_none">Включите хотя бы один приём или выберите уровень выше.</string>
 </resources>

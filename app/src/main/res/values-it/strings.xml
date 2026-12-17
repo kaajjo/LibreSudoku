@@ -319,18 +319,11 @@
     </plurals>
     <string name="date_started">Data di inizio</string>
     <string name="action_generate">Genera</string>
-    <string name="hint_full_house_group_detail">La cella %1$s è l\'ultima cella vuota in questa casella, quindi puoi riempirla con %2$s</string>
-    <string name="hint_naked_single_detail">La cella %1$s ha un solo possibile valore rimanente, quindi puoi inserire %2$s in questa cella</string>
-    <string name="hint_hidden_single_detail">La cella %1$s è l\'unica cella in questo gruppo dove %2$s può stare</string>
-    <string name="advanced_hint_title">Suggerimento avanzato</string>
     <string name="hint_wrong_value_title">Valore sbagliato</string>
-    <string name="hint_wron_value_detail">Il valore %1$s nella cella %2$s è sbagliato</string>
     <string name="nav_back">Indietro</string>
     <string name="action_apply">Applica</string>
     <string name="label_beta">Beta</string>
-    <string name="settings_advanced_hint_category_techniques">Tecniche</string>
     <string name="action_retry">Riprova</string>
-    <string name="advanced_hint_no_hint_title">Nessun suggerimento</string>
     <string name="export_empty_cell">Cella vuota</string>
     <string name="backup_option_games">Giochi e cartelle</string>
     <string name="backup_option_settings">Impostazioni</string>
@@ -348,5 +341,4 @@
     <string name="type_killer_9x9">Killer 9x9</string>
     <string name="type_killer_6x6">Killer 6x6</string>
     <string name="perf_assistance_summary">Controllo errori, evidenzia valori uguali, usi rimanenti…</string>
-    <string name="advanced_hint_summary">Un sistema di suggerimenti sperimentale</string>
 </resources>

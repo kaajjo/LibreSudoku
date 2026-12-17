@@ -341,23 +341,13 @@
     <string name="donation_description">永无广告的免费应用。您可以通过下面支持</string>
     <string name="perf_other_summary">记住上次类型和难度，保持屏幕常亮，重置状态…</string>
     <string name="hint_wrong_value_title">错误的数值</string>
-    <string name="hint_wron_value_detail">%2$s 格内的 %1$s 错误</string>
     <string name="nav_back">返回</string>
     <string name="action_apply">应用</string>
     <string name="label_beta">Beta</string>
-    <string name="hint_full_house_group_detail">单元格 %1$s 是这个盒子里唯一空缺的格子，所以你可以用 %2$s 来填充</string>
     <string name="hint_full_house_group_title">唯一候选数</string>
     <string name="font_size_automatic">自动</string>
-    <string name="advanced_hint_title">进阶提示</string>
-    <string name="advanced_hint_in_development">更多技术正在开发中…</string>
-    <string name="hint_naked_single_detail">单元格%1$s只有唯一的候选数%2$s可供填入</string>
-    <string name="hint_hidden_single_detail">单元格%1$s是所在行/列/宫中，唯一含有候选项%2$s的格</string>
-    <string name="settings_advanced_hint_category_techniques">技术</string>
     <string name="action_retry">重试</string>
-    <string name="advanced_hint_no_hint_title">没有提示</string>
     <string name="export_empty_cell">空的格子</string>
-    <string name="advanced_hint_no_hint">无法得到提示。也许现在对我们来说太难了</string>
-    <string name="advanced_hint_summary">实验性提示系统</string>
     <string name="hint_naked_single_title">唯一余数</string>
     <string name="hint_hidden_single_title">隐性唯一数</string>
 </resources>

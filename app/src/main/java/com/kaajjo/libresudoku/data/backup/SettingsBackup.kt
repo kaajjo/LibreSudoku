@@ -3,6 +3,7 @@ package com.kaajjo.libresudoku.data.backup
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.kaajjo.libresudoku.core.PreferencesConstants
+import com.kaajjo.libresudoku.core.hint.HintSettings
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import kotlinx.coroutines.flow.first
@@ -34,7 +35,8 @@ data class SettingsBackup(
     val currentThemeSeedColor: Int = PreferencesConstants.DEFAULT_THEME_SEED_COLOR,
     val paletteStyle: Int = PreferencesConstants.DEFAULT_PALETTE_STYLE,
     val isUserDefinedSeedColor: Boolean = false,
-    val advancedHint: Boolean = PreferencesConstants.DEFAULT_ADVANCED_HINT
+    val advancedHint: Boolean = PreferencesConstants.DEFAULT_ADVANCED_HINT,
+    val hintSettings: HintSettings? = null
 ) {
     suspend fun setSettings(settings: AppSettingsManager, themeSettings: ThemeSettingsManager) {
         settings.setInputMethod(inputMethod)
@@ -55,6 +57,7 @@ data class SettingsBackup(
         settings.setAutoBackupInterval(autoBackupInterval)
         settings.setAutoBackupsNumber(maxAutoBackups)
         settings.setAdvancedHint(advancedHint)
+        hintSettings?.let { settings.updateAdvancedHintSettings(it) }
 
         themeSettings.setDynamicColors(dynamicColors)
         themeSettings.setDarkTheme(darkTheme)
@@ -95,7 +98,8 @@ data class SettingsBackup(
                 currentThemeSeedColor = themeSettings.themeColorSeed.first().toArgb(),
                 paletteStyle = ThemeSettingsManager.getPaletteIndex(themeSettings.themePaletteStyle.first()),
                 isUserDefinedSeedColor = themeSettings.isUserDefinedSeedColor.first(),
-                advancedHint = settings.advancedHintEnabled.first()
+                advancedHint = settings.advancedHintEnabled.first(),
+                hintSettings = settings.advancedHintSettings.first()
             )
         }
     }

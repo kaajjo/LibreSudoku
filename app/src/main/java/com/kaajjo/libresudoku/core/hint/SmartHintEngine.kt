@@ -18,8 +18,6 @@ import com.kaajjo.libresudoku.core.generator.rating.values
 import com.kaajjo.libresudoku.core.hint.SmartHint.Unavailable
 import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.advanced_hint.AdvancedHintSettings
-import com.kaajjo.libresudoku.core.qqwing.advanced_hint.HintLevel
 
 class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits()) {
     private val rater = QqWingLogicalRater(limits)
@@ -29,7 +27,7 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
         board: List<List<Cell>>,
         solution: List<List<Cell>>,
         notes: List<Note> = emptyList(),
-        settings: AdvancedHintSettings = AdvancedHintSettings(),
+        settings: HintSettings = HintSettings(),
         selected: Cell? = null,
         cages: List<Cage> = emptyList(),
         checkpoint: () -> Unit = {}
@@ -71,7 +69,7 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
 
     private fun findDeduction(
         state: LogicalState,
-        settings: AdvancedHintSettings,
+        settings: HintSettings,
         focus: Int?,
         cages: List<Cage>,
         notes: List<Note>,

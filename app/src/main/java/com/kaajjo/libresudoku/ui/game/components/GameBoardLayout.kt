@@ -1,0 +1,76 @@
+package com.kaajjo.libresudoku.ui.game.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** The grid keeps its position when the walkthrough replaces the keyboard */
+@Composable
+internal fun GameBoardLayout(
+    modifier: Modifier = Modifier,
+    header: @Composable () -> Unit,
+    board: @Composable BoxScope.() -> Unit,
+    panel: @Composable () -> Unit
+) {
+    BoxWithConstraints(
+        modifier.fillMaxSize().padding(horizontal = 12.dp).padding(bottom = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        val wide = maxWidth >= 560.dp && maxWidth >= maxHeight * .85f
+        if (wide) {
+            val side = minOf(maxWidth * .54f, maxWidth - 288.dp, maxHeight, 620.dp)
+            Row(
+                Modifier.widthIn(max = side + 456.dp).fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Box(Modifier.size(side).clipToBounds(), content = board)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    header()
+                    Box(Modifier.weight(1f, fill = false)) { panel() }
+                }
+            }
+        } else {
+            val width = minOf(maxWidth, 580.dp)
+            val compact = maxHeight < width + 288.dp
+            Column(
+                Modifier.widthIn(max = width).fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    Modifier.fillMaxWidth()
+                        .padding(top = if (compact) 2.dp else 24.dp, bottom = if (compact) 6.dp else 12.dp)
+                        .heightIn(min = with(LocalDensity.current) { 24.sp.toDp() }),
+                    contentAlignment = Alignment.Center
+                ) { header() }
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    // Reserve space for two rows of keys or a scrollable explanation and its buttons
+                    val side = minOf(width, maxOf(maxHeight * .46f, maxHeight - 216.dp))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(side).clipToBounds(), content = board)
+                        Spacer(Modifier.height(12.dp))
+                        Box(Modifier.weight(1f, fill = false).fillMaxWidth()) { panel() }
+                    }
+                }
+            }
+        }
+    }
+}

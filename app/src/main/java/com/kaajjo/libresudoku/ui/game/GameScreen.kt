@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.rounded.PlayCircle
@@ -73,6 +75,7 @@ import com.kaajjo.libresudoku.destinations.SettingsCategoriesScreenDestination
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.board.Board
 import com.kaajjo.libresudoku.ui.game.components.DefaultGameKeyboard
+import com.kaajjo.libresudoku.ui.game.components.GameBoardLayout
 import com.kaajjo.libresudoku.ui.game.components.GameMenu
 import com.kaajjo.libresudoku.ui.game.components.NotesMenu
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
@@ -292,33 +295,32 @@ private fun GameScreenContent(
             return@Scaffold
         }
 
-        Column(
-            modifier = Modifier.padding(scaffoldPaddings).padding(horizontal = 12.dp),
-            verticalArrangement = Arrangement.SpaceEvenly
-        ) {
-            AnimatedVisibility(visible = !uiState.endGame) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    TopBoardSection(stringResource(uiState.gameDifficulty.resName))
-                    if (settings.mistakesLimit && settings.mistakesMethod != 0) {
-                        TopBoardSection(
-                            stringResource(
-                                R.string.mistakes_number_out_of,
-                                uiState.mistakesCount,
-                                PreferencesConstants.MISTAKES_LIMIT
+        GameBoardLayout(
+            modifier = Modifier.padding(scaffoldPaddings),
+            header = {
+                AnimatedVisibility(visible = !uiState.endGame) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        TopBoardSection(stringResource(uiState.gameDifficulty.resName))
+                        if (settings.mistakesLimit && settings.mistakesMethod != 0) {
+                            TopBoardSection(
+                                stringResource(
+                                    R.string.mistakes_number_out_of,
+                                    uiState.mistakesCount,
+                                    PreferencesConstants.MISTAKES_LIMIT
+                                )
                             )
-                        )
-                    }
-                    AnimatedVisibility(visible = settings.timerEnabled || uiState.endGame) {
-                        TopBoardSection(uiState.timeText)
+                        }
+                        AnimatedVisibility(visible = settings.timerEnabled || uiState.endGame) {
+                            TopBoardSection(uiState.timeText)
+                        }
                     }
                 }
-            }
-
-            Box(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+            },
+            board = {
                 Column(modifier = Modifier.align(Alignment.Center)) {
                     AnimatedVisibility(
                         visible = showPauseOverlay,
@@ -357,32 +359,41 @@ private fun GameScreenContent(
                     zoomable = uiState.gameType == GameType.Default12x12 || uiState.gameType == GameType.Killer12x12,
                     cages = uiState.cages
                 )
-            }
-
-            AnimatedContent(!uiState.endGame, label = "Game controls") { playing ->
-                if (playing) {
-                    GameControls(uiState, onEvent)
-                } else {
-                    AfterGameStats(
-                        modifier = Modifier.fillMaxWidth(),
-                        difficulty = uiState.gameDifficulty,
-                        type = uiState.gameType,
-                        hintsUsed = uiState.hintsUsed,
-                        mistakesMade = uiState.mistakesMade,
-                        mistakesLimit = settings.mistakesLimit,
-                        mistakesLimitCount = uiState.mistakesCount,
-                        giveUp = uiState.giveUp,
-                        notesTaken = uiState.notesTaken,
-                        records = uiState.allRecords,
-                        timeText = uiState.timeText
-                    )
+            },
+            panel = {
+                AnimatedContent(
+                    targetState = !uiState.endGame,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    label = "Game controls"
+                ) { playing ->
+                    if (playing) {
+                        GameControls(uiState, onEvent)
+                    } else {
+                        AfterGameStats(
+                            modifier = Modifier.fillMaxWidth(),
+                            difficulty = uiState.gameDifficulty,
+                            type = uiState.gameType,
+                            hintsUsed = uiState.hintsUsed,
+                            mistakesMade = uiState.mistakesMade,
+                            mistakesLimit = settings.mistakesLimit,
+                            mistakesLimitCount = uiState.mistakesCount,
+                            giveUp = uiState.giveUp,
+                            notesTaken = uiState.notesTaken,
+                            records = uiState.allRecords,
+                            timeText = uiState.timeText
+                        )
+                    }
                 }
             }
-        }
+        )
     }
 
     if (!uiState.isLoading && !uiState.loadError && settings.firstGame) {
-        FirstGameDialog(onFinished = { onEvent(GameUiEvent.FirstGameFinished) })
+        FirstGameDialog(
+            onFinished = { onEvent(GameUiEvent.FirstGameFinished) },
+            showHints = !settings.disableHints,
+            smartHints = settings.advancedHintEnabled
+        )
     }
     if (uiState.restartDialog) {
         AlertDialog(
