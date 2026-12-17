@@ -21,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,6 +41,7 @@ import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.PreferenceRow
 import com.kaajjo.libresudoku.ui.components.PreferenceRowSwitch
 import com.kaajjo.libresudoku.ui.components.board.Board
+import com.kaajjo.libresudoku.ui.components.board.rememberSelectedCell
 import com.kaajjo.libresudoku.ui.components.board.LocalBoardSettings
 import com.kaajjo.libresudoku.ui.components.collapsing_topappbar.CollapsingTitle
 import com.kaajjo.libresudoku.ui.components.collapsing_topappbar.CollapsingTopAppBar
@@ -70,7 +70,7 @@ fun SettingsBoardTheme(
         GameType.Default9x9,
         GameType.Default12x12,
     )
-    var selectedBoardType by remember {
+    var selectedBoardType by rememberSaveable {
         mutableStateOf(GameType.Default9x9)
     }
 
@@ -204,7 +204,7 @@ private fun BoardPreviewTheme(
         },
         gameType = gameType
     )
-    var selectedCell by remember(gameType) { mutableStateOf(Cell(-1, -1, 0)) }
+    var selectedCell by rememberSelectedCell(gameType)
     Board(
         modifier = modifier,
         board = previewBoard,
