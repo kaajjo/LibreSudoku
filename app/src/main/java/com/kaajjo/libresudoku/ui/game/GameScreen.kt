@@ -296,6 +296,7 @@ private fun GameScreenContent(
         }
 
         GameBoardLayout(
+            boardSize = uiState.size,
             modifier = Modifier.padding(scaffoldPaddings),
             header = {
                 AnimatedVisibility(visible = !uiState.endGame) {

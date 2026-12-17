@@ -386,6 +386,7 @@
     <string name="hint_erase">Erase</string>
     <string name="hint_update_notes">Update notes</string>
     <string name="hint_review">Check your entries %1$s. One of them blocks the solution.</string>
+    <string name="hint_missing_place">Check whether %1$s still has a place %2$s.</string>
     <string name="hint_mismatch">The %1$s in %2$s disagrees with the saved solution. It passes the local checks, so the mistake is hard to spot.</string>
     <string name="hint_duplicate">The %1$s in %2$s conflicts with the same number in %3$s.</string>
     <string name="hint_blocked_cell">Keeping %1$s in %2$s leaves no candidates for %3$s. The highlighted cells rule out every number.</string>
@@ -405,6 +406,11 @@
     <string name="hint_single_reason">The highlighted cells rule out %1$s. Only one number is left.</string>
     <string name="hint_blocked_title">Why it cannot go here</string>
     <string name="hint_check_groups">Check the groups</string>
+    <string name="hint_check_cell">Check candidates in %1$s</string>
+    <string name="hint_cell_title">Remaining candidates</string>
+    <string name="hint_cell_candidates">The row, column and box allow %2$s in %1$s.</string>
+    <string name="hint_cell_reduced">Earlier steps ruled out %2$s in %1$s. That leaves %3$s.</string>
+    <string name="hint_back_to_hint">Back to hint</string>
     <string name="hint_single_group">Rule out %2$s in %1$s to avoid a repeat %3$s.</string>
     <string name="hint_hidden_group">You cannot place %1$s in %2$s. That would repeat the %1$s already %3$s at %4$s.</string>
     <string name="hint_single_reduced">In %1$s, the earlier steps also ruled out %2$s. Only one candidate remains.</string>
@@ -443,6 +449,10 @@
     <string name="hint_fish_vertical">Each of these rows needs a %1$s. Together they use up columns %2$s, so those columns cannot have another %1$s.</string>
     <string name="hint_fish_horizontal">Each of these columns needs a %1$s. Together they use up rows %2$s, so those rows cannot have another %1$s.</string>
     <string name="hint_fin">Without the square marks, the four circles form an X-Wing. If a square is %1$s, it blocks the same targets %2$s.</string>
+    <string name="hint_diagonal">Suppose %2$s is %1$s. This rules out %3$s, leaving only %5$s for %1$s %4$s.</string>
+    <string name="hint_without_fin">Assume %1$s is absent from the marked squares (%2$s). %3$s</string>
+    <string name="hint_with_fin">Now suppose one of the squares is %1$s. This rules out every other position %2$s, including the ones the X-Wing ruled out there.</string>
+    <string name="hint_fish_line">The only places for %1$s %2$s are %3$s. Exactly one of them must be %1$s.</string>
     <string name="hint_xy_wing">XY-Wing</string>
     <string name="hint_xyz_wing">XYZ-Wing</string>
     <string name="hint_w_wing">W-Wing</string>
@@ -460,8 +470,13 @@
     <string name="hint_short_look">There are two places for %1$s %2$s and two %3$s. Which two positions conflict?</string>
     <string name="hint_short_reason">%1$s and %2$s cannot both be %3$s. At least one of the two ends (%4$s or %5$s) must be %3$s.</string>
     <string name="hint_rectangle">Empty rectangle</string>
+    <string name="hint_rectangle_box">If %2$s is %1$s, it rules out the crossed positions %3$s. Every remaining place for %1$s in that box is %4$s.</string>
+    <string name="hint_rectangle_line">If %2$s is %1$s, no other cell %3$s can be %1$s. Which cell is ruled out in both cases?</string>
     <string name="hint_rectangle_reason">The %1$s in the pair must go in %2$s or %3$s. The first choice blocks one arm in the box. The remaining arm and the second choice both rule out the same target.</string>
     <string name="hint_color_wrap">Color contradiction</string>
+    <string name="hint_check_pairs">Check the pairs</string>
+    <string name="hint_color_pair_title">Why the shapes alternate</string>
+    <string name="hint_color_pair">The only places for %1$s %2$s are %3$s and %4$s. Exactly one is right, so we mark them with different shapes.</string>
     <string name="hint_color_trap">Color trap</string>
     <string name="hint_color_look">Trace the pairs of cells where %1$s has exactly two possible positions.</string>
     <string name="hint_wrap_reason">Each line joins opposite choices. Two identical shapes %1$s cannot both be %2$s, so every mark of that shape is false.</string>
@@ -478,6 +493,8 @@
     <string name="hint_unit_strong">Only two cells %1$s can hold %2$s. If it is not in %3$s, it must be in %4$s.</string>
     <string name="hint_unit_weak">A %2$s in %3$s rules out the same number in %4$s. Both cells are %1$s.</string>
     <string name="hint_als">Almost locked sets</string>
+    <string name="hint_als_without">Suppose %1$s had no %2$s. The group would need every remaining number (%3$s) to fill its cells.</string>
+    <string name="hint_als_link">Each circle sees every square, so the two groups cannot both use %1$s. At least one of them must use %2$s.</string>
     <string name="hint_als_look">Compare the groups %1$s and %2$s. Each has one more candidate than cells.</string>
     <string name="hint_als_reason">Both groups cannot use %1$s at once. If neither used %2$s, both would need %1$s. So at least one group contains %2$s.</string>
     <string name="hint_reveal">Reveal selected cell</string>

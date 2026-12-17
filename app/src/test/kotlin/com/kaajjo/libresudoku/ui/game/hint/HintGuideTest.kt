@@ -58,14 +58,42 @@ class HintGuideTest {
                         assertTrue(state.topology.sees(line.from.cell, line.to.cell))
                     }
                 }
+                val details = guide.details?.pages.orEmpty()
+                for (detail in details) {
+                    val overlay = detail.board
+                    assertTrue(detail.text.isNotBlank())
+                    assertEquals(null, overlay.placement)
+                    assertTrue(overlay.candidates.containsAll(overlay.primary + overlay.secondary + overlay.removals))
+                    assertTrue(overlay.candidates.all { it in evidence.candidates })
+                }
                 if (step.links.size > 1 && step.colors.isEmpty()) {
-                    assertEquals(step.links, guide.details.map { it.board.links.single() })
+                    assertEquals(step.links, details.map { it.board.links.single() })
+                }
+                if (step.colors.isNotEmpty()) {
+                    assertEquals(step.links, details.map { it.board.links.single() })
+                    for ((link, detail) in step.links.zip(details)) {
+                        assertEquals(setOf(link.from, link.to), detail.board.candidates)
+                        assertTrue(detail.board.primary.single() in evidence.primary)
+                        assertTrue(detail.board.secondary.single() in evidence.secondary)
+                        assertEquals(state.topology.units[link.unit].toSet(), detail.board.region)
+                    }
+                    if (step.technique == Technique.COLOR_WRAP) {
+                        val (a, b) = evidence.focus.toList()
+                        assertTrue(state.topology.sees(a, b))
+                        assertTrue(hint.removals.map { it.cell }.containsAll(listOf(a, b)))
+                    } else if (hint.removals.size <= 3) {
+                        for (target in hint.removals) {
+                            val witnesses = guide.move.board.links.filter { it.to == target }.map { it.from }
+                            assertEquals(1, witnesses.count { it in evidence.primary })
+                            assertEquals(1, witnesses.count { it in evidence.secondary })
+                        }
+                    }
                 }
                 if (step.technique in setOf(Technique.XY_WING, Technique.XYZ_WING, Technique.W_WING)) {
                     val common = step.eliminations.first().value
                     val count = if (step.technique == Technique.XYZ_WING) 3 else 2
-                    assertEquals(count, guide.details.size)
-                    for (detail in guide.details) {
+                    assertEquals(count, details.size)
+                    for (detail in details) {
                         assertEquals(R.string.hint_case_title, detail.title)
                         val overlay = detail.board
                         val premise = overlay.secondary.single()
@@ -115,6 +143,86 @@ class HintGuideTest {
     }
 
     @Test
+    fun removingTheSharedDigitForcesBothAlmostLockedSetsToUseTheRestrictedDigit() {
+        val state = fixtures().single { it.technique == Technique.ALS_XZ }.state
+        val step = checkNotNull(findTechnique(state, Technique.ALS_XZ))
+        val hint = SmartHint.Deduction(step, state.masks.map(::values), emptyList())
+        val builder = HintGuideBuilder(GameType.Default9x9, grid, strings("values"))
+        val guide = checkNotNull(builder.build(hint))
+        val (x, z) = step.symbols
+        val cases = checkNotNull(guide.details).pages.map { it.board }
+        for (case in cases.take(2)) {
+            assertTrue(case.removals.isNotEmpty())
+            assertTrue(case.removals.all { it.value == z })
+            val remaining = (case.candidates - case.removals).map { it.value }.toSet()
+            assertTrue(x in remaining)
+            assertEquals(case.support.size, remaining.size)
+        }
+        val restricted = cases.last()
+        assertEquals(x, restricted.isolatedDigit)
+        for (a in restricted.primary) for (b in restricted.secondary) {
+            assertTrue(state.topology.sees(a.cell, b.cell))
+            assertTrue(restricted.links.any { it.from == a && it.to == b })
+        }
+        val result = guide.move.board
+        assertEquals(z, result.isolatedDigit)
+        assertEquals(guide.reason.board.candidates.filter { it.value == z }.toSet(), result.primary + result.secondary)
+        assertTrue(hint.removals.all { target ->
+            (result.primary + result.secondary).all { state.topology.sees(it.cell, target.cell) }
+        })
+    }
+
+    @Test
+    fun bothOrientationsOfFishAndRectanglesExplainEveryElimination() {
+        val builder = HintGuideBuilder(GameType.Default9x9, grid, strings("values"))
+        val patterns = setOf(
+            Technique.X_WING, Technique.FINNED_X_WING, Technique.SWORDFISH,
+            Technique.JELLYFISH, Technique.EMPTY_RECTANGLE
+        )
+        for ((_, technique, state) in fixtures().filter { it.technique in patterns }) {
+            val transposed = fresh()
+            for (i in state.masks.indices) transposed.masks[i % 9 * 9 + i / 9] = state.masks[i]
+            for (position in listOf(state, transposed)) {
+                val step = checkNotNull(findTechnique(position, technique))
+                val hint = SmartHint.Deduction(step, position.masks.map(::values), emptyList())
+                val guide = checkNotNull(builder.build(hint))
+                val cases = checkNotNull(guide.details).pages.map { it.board }
+                assertTrue(cases.all { frame -> frame.removals.none { it in hint.removals } })
+                val t = position.topology
+                val targets = hint.removals.map { it.cell }
+                when (technique) {
+                    Technique.X_WING, Technique.FINNED_X_WING -> {
+                        assertEquals(if (technique == Technique.X_WING) 2 else 3, cases.size)
+                        val corners = cases.take(2).flatMap { it.primary }
+                        assertEquals(4, corners.distinct().size)
+                        assertEquals(guide.reason.board.primary, corners.toSet())
+                        for (case in cases) {
+                            assertEquals(guide.reason.board.secondary, case.secondary)
+                            val occupied = (case.primary + case.secondary) - case.removals
+                            assertTrue(targets.all { c -> occupied.any { t.sees(it.cell, c) } })
+                        }
+                        assertTrue(targets.all { it in guide.move.board.region })
+                    }
+                    Technique.EMPTY_RECTANGLE -> {
+                        val (box, line) = cases
+                        assertTrue(box.primary.isNotEmpty())
+                        assertTrue(box.primary.all { t.sees(it.cell, targets.single()) })
+                        assertTrue(t.sees(line.secondary.single().cell, targets.single()))
+                        assertEquals(box.secondary, line.removals)
+                        assertTrue(box.removals.containsAll(line.secondary))
+                    }
+                    else -> {
+                        assertEquals(step.units.size / 2, cases.size)
+                        assertEquals(guide.reason.board.primary, cases.flatMap { it.primary }.toSet())
+                        assertTrue(targets.all { it in guide.move.board.region })
+                    }
+                }
+                assertEquals(guide, builder.build(hint))
+            }
+        }
+    }
+
+    @Test
     fun twelveByTwelveUsesBoardSymbolsAndOneBasedCoordinates() {
         val board = List(12) { row -> List(12) { col -> Cell(row, col) } }
         val builder = HintGuideBuilder(GameType.Default12x12, board, strings("values-ru-rRU"))
@@ -122,6 +230,34 @@ class HintGuideTest {
         val guide = checkNotNull(builder.build(hint))
         assertEquals("Поставьте C в R12C12.", guide.move.text)
         assertFalse(guide.look.text.contains("R12C12"))
+    }
+
+    @Test
+    fun selectedCellExplainsVisibleConstraintsEvenWhenNoTechniqueIsAvailable() {
+        val type = GameType.Default9x9
+        val parser = SudokuParser()
+        val board = parser.parseBoard("700500090900300008100709050800023000600078300371050800060000100200095400008030000", type)
+        val builder = HintGuideBuilder(type, board, strings("values"), notes = listOf(Note(0, 1, 7)))
+        val target = 1
+        val pages = builder.inspectCell(target, SmartHint.Unavailable.FILTERED)
+        assertTrue(pages.size > 1)
+        val excluded = mutableSetOf<Int>()
+        for (page in pages.dropLast(1)) {
+            assertEquals(setOf(target), page.board.focus)
+            for (witness in page.board.support) {
+                assertTrue(builder.topology.sees(target, witness))
+                assertTrue(witness in page.board.region)
+                assertTrue(excluded.add(board[witness / 9][witness % 9].value))
+            }
+        }
+        val last = pages.last().board
+        assertEquals((1..9).toSet() - excluded, last.primary.map { it.value }.toSet())
+        assertTrue(last.primary.all { it.cell == target })
+        assertTrue(pages.all { it.board.placement == null })
+        assertTrue(builder.inspectCell(0, SmartHint.Unavailable.FILTERED).isEmpty())
+        assertTrue(builder.inspectCell(-1, SmartHint.Unavailable.FILTERED).isEmpty())
+        assertTrue(builder.inspectCell(target, SmartHint.Unavailable.CHECK_ENTRIES).isEmpty())
+        assertTrue(builder.inspectCell(target, SmartHint.Correction(Candidate(5, 1), emptyList())).isEmpty())
     }
 
     @Test
@@ -144,6 +280,11 @@ class HintGuideTest {
         val original = checkNotNull(builder.build(hint))
         assertTrue(prior.size > 1)
         assertEquals(prior.size, hint.priorSteps.size)
+        for (target in hint.priorEliminations.map { it.cell }.distinct()) {
+            val inspected = builder.inspectCell(target, hint).last().board
+            assertEquals(hint.priorEliminations.filter { it.cell == target }.toSet(), inspected.removals)
+            assertEquals(hint.candidates[target], inspected.primary.map { it.value })
+        }
         for ((index, previous) in prior.withIndex()) {
             val restored = hint.earlier(index)
             assertEquals(previous.step.signature(), restored.step.signature())
@@ -157,7 +298,7 @@ class HintGuideTest {
             assertTrue(review.board.candidates.containsAll(previous.removals))
         }
         assertEquals(original, builder.build(hint))
-        assertEquals(11, original.details.size)
+        assertEquals(11, checkNotNull(original.details).pages.size)
         assertEquals(setOf(Candidate(35, 9)), original.move.board.removals)
         val manual = notes.filterNot { it.row == 3 && it.col == 8 } + Note(3, 8, 9)
         val hidden = HintGuideBuilder(type, board, strings("values"), manual, notesVisible = false)
@@ -179,9 +320,10 @@ class HintGuideTest {
         val hint = SmartHintEngine().find(type, puzzle, solved) as SmartHint.Deduction
         val guide = checkNotNull(HintGuideBuilder(type, puzzle, strings("values-ru-rRU")).build(hint))
         assertEquals(Technique.HIDDEN_SINGLE_SECTION, hint.step.technique)
-        assertEquals(guide.reason.board.blocked, guide.details.flatMap { it.board.blocked }.toSet())
-        assertTrue(guide.details.isNotEmpty())
-        for (frame in guide.details) {
+        val details = checkNotNull(guide.details).pages
+        assertEquals(guide.reason.board.blocked, details.flatMap { it.board.blocked }.toSet())
+        assertTrue(details.isNotEmpty())
+        for (frame in details) {
             val witness = frame.board.support.single()
             assertEquals(hint.placement?.value, puzzle[witness / 9][witness % 9].value)
             assertTrue(frame.board.region.containsAll(frame.board.blocked + witness))
@@ -201,6 +343,29 @@ class HintGuideTest {
             blocked.reason.board.blocked
         )
         assertTrue(blocked.move.board.placement == null)
+    }
+
+    @Test
+    fun incorrectEntryCanTakeTheLastPositionInADifferentColumn() {
+        val type = GameType.Default9x9
+        val parser = SudokuParser()
+        val puzzle = parser.parseBoard("017000092032001054004392000103480000200900531500120460000049213490236000320000906", type)
+        val solved = parser.parseBoard("817654392932871654654392187163485729248967531579123468786549213491236875325718946", type)
+        puzzle[0][4].value = 6
+        val error = SmartHintEngine().find(type, puzzle, solved) as SmartHint.Correction
+        assertTrue(error.conflicts.isEmpty())
+        assertEquals(SmartHint.Blockage.NoPosition(12, 6), error.blockage)
+        val builder = HintGuideBuilder(type, puzzle, strings("values-ru-rRU"))
+        val guide = checkNotNull(builder.build(error))
+        assertEquals("Проверьте, осталось ли место для 6 в столбце 4.", guide.look.text)
+        assertFalse(4 in guide.look.board.region)
+        val board = guide.reason.board
+        assertEquals(4, board.mistake)
+        assertFalse(4 in board.support)
+        assertTrue(board.blocked.isNotEmpty())
+        for (target in board.blocked) {
+            assertTrue((board.support + 4).any { builder.topology.sees(target, it) })
+        }
     }
 
     @Test

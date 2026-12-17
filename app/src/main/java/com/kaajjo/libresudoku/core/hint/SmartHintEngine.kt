@@ -80,12 +80,18 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
         for (peer in topology.peers[cell]) {
             if (state.board[peer] == 0 && state.masks[peer] == 0) return SmartHint.Blockage.NoCandidates(peer)
         }
+        fun hasPlace(unit: Int, value: Int) =
+            topology.units[unit].any { state.board[it] == value || state.has(it, value) }
+
         for (unit in topology.cellUnits[cell]) {
             for (value in 1..state.n) {
-                if (topology.units[unit].none { state.board[it] == value || state.has(it, value) }) {
-                    return SmartHint.Blockage.NoPosition(unit, value)
-                }
+                if (!hasPlace(unit, value)) return SmartHint.Blockage.NoPosition(unit, value)
             }
+        }
+        // Outside these three groups only the entered digit could have lost a position
+        val wrong = state.board[cell]
+        for (unit in topology.units.indices) {
+            if (!hasPlace(unit, wrong)) return SmartHint.Blockage.NoPosition(unit, wrong)
         }
         return null
     }

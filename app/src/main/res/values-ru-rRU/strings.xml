@@ -387,6 +387,7 @@
     <string name="hint_erase">Стереть</string>
     <string name="hint_update_notes">Обновить заметки</string>
     <string name="hint_review">Проверьте числа %1$s. Одно из них мешает решить судоку.</string>
+    <string name="hint_missing_place">Проверьте, осталось ли место для %1$s %2$s.</string>
     <string name="hint_mismatch">Число %1$s в %2$s расходится с решением. Повтора в строке, столбце или блоке нет, поэтому ошибку легко пропустить.</string>
     <string name="hint_duplicate">Число %1$s в %2$s повторяет число в %3$s.</string>
     <string name="hint_blocked_cell">Если оставить %1$s в %2$s, для %3$s не останется ни одного кандидата. Выделенные клетки исключают все числа.</string>
@@ -406,6 +407,11 @@
     <string name="hint_single_reason">Выделенные клетки исключают %1$s. Остаётся одно число.</string>
     <string name="hint_blocked_title">Почему здесь нельзя</string>
     <string name="hint_check_groups">Разобрать по группам</string>
+    <string name="hint_check_cell">Кандидаты в %1$s</string>
+    <string name="hint_cell_title">Что остаётся</string>
+    <string name="hint_cell_candidates">По правилам строки, столбца и блока в %1$s можно поставить %2$s.</string>
+    <string name="hint_cell_reduced">Ранее из %1$s исключили %2$s. С учётом этих шагов в клетке можно поставить %3$s.</string>
+    <string name="hint_back_to_hint">К подсказке</string>
     <string name="hint_single_group">В %1$s исключаем %2$s, чтобы избежать повтора %3$s.</string>
     <string name="hint_hidden_group">В %2$s нельзя поставить %1$s. Это число уже есть %3$s, в клетке %4$s.</string>
     <string name="hint_single_reduced">В %1$s мы уже исключили %2$s. С учётом чисел на поле остаётся один кандидат.</string>
@@ -444,6 +450,10 @@
     <string name="hint_fish_vertical">В каждой выделенной строке нужно поставить %1$s. Подходят только столбцы %2$s. В каждом из них %1$s займёт одно из отмеченных мест.</string>
     <string name="hint_fish_horizontal">В каждом выделенном столбце нужно поставить %1$s. Подходят только строки %2$s. В каждой из них %1$s займёт одно из отмеченных мест.</string>
     <string name="hint_fin">Без квадратных меток четыре кружка образуют X-Wing. Если %1$s займёт один из квадратов, он перекроет те же клетки %2$s.</string>
+    <string name="hint_diagonal">Если %1$s стоит в %2$s, то в %3$s получится повтор. Для %1$s %4$s остаётся только %5$s.</string>
+    <string name="hint_without_fin">Допустим, в %2$s нет %1$s. %3$s</string>
+    <string name="hint_with_fin">А если %1$s стоит в одном из квадратов? Тогда отпадают все остальные места %2$s, в том числе те, которые там исключает X-Wing.</string>
+    <string name="hint_fish_line">Для %1$s %2$s подходят только %3$s. Нужно выбрать ровно одну из этих клеток.</string>
     <string name="hint_xy_wing">XY-Wing</string>
     <string name="hint_xyz_wing">XYZ-Wing</string>
     <string name="hint_w_wing">W-Wing</string>
@@ -461,8 +471,13 @@
     <string name="hint_short_look">Для числа %1$s есть два места %2$s и ещё два %3$s. Какие две позиции несовместимы?</string>
     <string name="hint_short_reason">В %1$s и %2$s не может одновременно стоять число %3$s. Значит, хотя бы в одной из крайних клеток (%4$s или %5$s) будет %3$s.</string>
     <string name="hint_rectangle">Пустой прямоугольник</string>
+    <string name="hint_rectangle_box">Если %1$s стоит в %2$s, зачёркнутые позиции %3$s отпадают. Все оставшиеся места для %1$s в этом блоке находятся %4$s.</string>
+    <string name="hint_rectangle_line">Если %1$s стоит в %2$s, то больше нигде %3$s его быть не может. Какая клетка отпадает в обоих случаях?</string>
     <string name="hint_rectangle_reason">Число %1$s займёт %2$s или %3$s. В первом случае в блоке останется одна линия для %1$s. Она перекроет ту же клетку, что и второй вариант.</string>
     <string name="hint_color_wrap">Противоречие в раскраске</string>
+    <string name="hint_check_pairs">Проверить пары</string>
+    <string name="hint_color_pair_title">Почему метки разные</string>
+    <string name="hint_color_pair">Число %1$s %2$s займёт либо %3$s, либо %4$s. Верен ровно один вариант, поэтому помечаем эти клетки разными фигурами.</string>
     <string name="hint_color_trap">Ловушка в раскраске</string>
     <string name="hint_color_look">Проследите за парами клеток, в которых у числа %1$s ровно два места в группе.</string>
     <string name="hint_wrap_reason">Линии соединяют противоположные варианты. Две одинаковые метки %1$s не могут обе быть %2$s. Значит, все метки этой формы отпадают.</string>
@@ -479,6 +494,8 @@
     <string name="hint_unit_strong">Для %2$s есть только два места %1$s. Если это не %3$s, остаётся %4$s.</string>
     <string name="hint_unit_weak">Число %2$s в %3$s исключает его из %4$s. Обе клетки находятся %1$s.</string>
     <string name="hint_als">Почти замкнутые наборы</string>
+    <string name="hint_als_without">Допустим, в %1$s нет %2$s. Тогда для заполнения группы понадобятся все оставшиеся числа (%3$s).</string>
+    <string name="hint_als_link">Из каждого кружка видны все квадраты. Число %1$s не может стоять в обеих группах сразу. Значит, хотя бы в одной будет %2$s.</string>
     <string name="hint_als_look">Сравните две группы клеток (%1$s) и (%2$s). В каждой на один кандидат больше, чем клеток.</string>
     <string name="hint_als_reason">Две группы не могут одновременно использовать %1$s. Без %2$s каждой понадобилось бы число %1$s. Значит, в одной из групп обязательно есть %2$s.</string>
     <string name="hint_reveal">Открыть выбранную клетку</string>

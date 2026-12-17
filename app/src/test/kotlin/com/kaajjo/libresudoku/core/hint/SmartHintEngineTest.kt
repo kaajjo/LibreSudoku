@@ -151,6 +151,10 @@ class SmartHintEngineTest {
 
     @Test
     fun playThroughCorpusWithFreshRequestsAndNoInitialPencilMarks() {
+        var completed = 0
+        var stalled = 0
+        var placements = 0
+        var eliminations = 0
         for (case in corpusCases()) {
             val (n, h, w) = case.geometry
             val variant = when (n) {
@@ -169,9 +173,13 @@ class SmartHintEngineTest {
                 val hint = engine.find(variant, puzzle, solved, notes)
                 if (hint == Unavailable.COMPLETE) {
                     assertEquals(solved, puzzle)
+                    completed++
                     break
                 }
-                if (hint == Unavailable.STALLED && case.expectedTier == "BEYOND") break
+                if (hint == Unavailable.STALLED && case.expectedTier == "BEYOND") {
+                    stalled++
+                    break
+                }
                 check(hint is SmartHint.Deduction && ++moves < n * n * n) {
                     "Unexpected hint $hint for $n/${case.seed} after $moves steps"
                 }
@@ -179,15 +187,23 @@ class SmartHintEngineTest {
                 if (move == null) {
                     val updated = hint.updateNotes(notes)
                     assertNotEquals(notes, updated)
+                    for ((cell, digit) in hint.removals) {
+                        assertNotEquals(solver.solvedBoard[cell], digit)
+                        assertFalse(Note(cell / n, cell % n, digit) in updated)
+                        eliminations++
+                    }
                     notes = updated
                 } else {
                     val target = puzzle[move.cell / n][move.cell % n]
                     assertEquals(0, target.value)
+                    assertEquals(solver.solvedBoard[move.cell], move.value)
+                    placements++
                     target.value = move.value
                     notes = notes.filterNot { it.row == target.row && it.col == target.col }
                 }
             }
         }
+        println("Smart hints solved $completed boards and stalled on $stalled after $placements placements and $eliminations eliminations")
     }
 
     private companion object {

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 /** The grid keeps its position when the walkthrough replaces the keyboard */
 @Composable
 internal fun GameBoardLayout(
+    boardSize: Int,
     modifier: Modifier = Modifier,
     header: @Composable () -> Unit,
     board: @Composable BoxScope.() -> Unit,
@@ -51,6 +52,11 @@ internal fun GameBoardLayout(
         } else {
             val width = minOf(maxWidth, 580.dp)
             val compact = maxHeight < width + 288.dp
+            val panelSpace = when {
+                boardSize == 12 -> 216.dp
+                LocalDensity.current.fontScale > 1.15f -> 196.dp
+                else -> 184.dp
+            }
             Column(
                 Modifier.widthIn(max = width).fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -62,8 +68,7 @@ internal fun GameBoardLayout(
                     contentAlignment = Alignment.Center
                 ) { header() }
                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                    // Reserve space for two rows of keys or a scrollable explanation and its buttons
-                    val side = minOf(width, maxOf(maxHeight * .46f, maxHeight - 216.dp))
+                    val side = minOf(width, maxOf(maxHeight * .46f, maxHeight - panelSpace))
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(side).clipToBounds(), content = board)
                         Spacer(Modifier.height(12.dp))

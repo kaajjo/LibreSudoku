@@ -165,13 +165,27 @@ fun Board(
             }
         }
 
-        var zoom by remember(enabled) { mutableFloatStateOf(1f) }
-        var offset by remember(enabled) { mutableStateOf(Offset.Zero) }
+        var zoom by remember(enabled, maxWidth, hint) { mutableFloatStateOf(1f) }
+        var offset by remember(enabled, maxWidth, hint) { mutableStateOf(Offset.Zero) }
 
         val boardModifier = Modifier
             .fillMaxSize()
-            .pointerInput(enabled, board, cellSize, hint != null) {
-                if (hint != null) return@pointerInput
+            .pointerInput(enabled, board, cellSize, hint, zoomable) {
+                if (hint != null) {
+                    if (enabled && zoomable) {
+                        detectTapGestures(onDoubleTap = { point ->
+                            if (zoom > 1f) {
+                                zoom = 1f
+                                offset = Offset.Zero
+                            } else {
+                                zoom = 2f
+                                fun centered(at: Float) = (at - maxWidth / 4).coerceIn(0f, maxWidth / 2)
+                                offset = Offset(centered(point.x), centered(point.y))
+                            }
+                        })
+                    }
+                    return@pointerInput
+                }
                 detectTapGestures(
                     onTap = {
                         val totalOffset = it / zoom + offset
@@ -197,7 +211,7 @@ fun Board(
             }
 
         val zoomModifier = Modifier
-            .pointerInput(enabled, maxWidth) {
+            .pointerInput(enabled, maxWidth, hint) {
                 detectTransformGestures(
                     onGesture = { gestureCentroid, gesturePan, gestureZoom, _ ->
                         if (enabled) {

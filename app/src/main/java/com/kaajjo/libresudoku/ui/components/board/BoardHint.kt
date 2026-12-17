@@ -139,24 +139,25 @@ internal fun DrawScope.drawHintCandidates(
         val removed = candidate in hint.removals
         val primary = candidate in hint.primary
         val secondary = candidate in hint.secondary
-        val ink = when {
-            removed -> {
-                drawCircle(colors.errorContainer, radius, point)
-                colors.onErrorContainer
+        if (removed || primary || secondary) {
+            val fill = when {
+                removed -> colors.errorContainer
+                secondary -> colors.tertiary
+                else -> colors.primary
             }
-            secondary -> {
+            if (secondary) {
                 val offset = Offset(radius, radius)
-                drawRoundRect(colors.tertiary, point - offset, Size(radius * 2, radius * 2), CornerRadius(radius / 3))
-                colors.onTertiary
+                drawRoundRect(fill, point - offset, Size(radius * 2, radius * 2), CornerRadius(radius / 3))
+            } else {
+                drawCircle(fill, radius, point)
             }
-            primary -> {
-                drawCircle(colors.primary, radius, point)
-                colors.onPrimary
-            }
-            hint.isolatedDigit != null -> {
-                drawCircle(colors.outline, radius, point, style = Stroke(width = 1.dp.toPx()))
-                colors.onSurfaceVariant
-            }
+        } else if (hint.isolatedDigit != null) {
+            drawCircle(colors.outline, radius, point, style = Stroke(width = 1.dp.toPx()))
+        }
+        val ink = when {
+            removed -> colors.onErrorContainer
+            secondary -> colors.onTertiary
+            primary -> colors.onPrimary
             else -> colors.onSurfaceVariant
         }
         val scale = if (hint.isolatedDigit != null || pair != null) 1.35f else 1.7f

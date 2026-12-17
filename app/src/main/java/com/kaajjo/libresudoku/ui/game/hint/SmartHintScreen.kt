@@ -86,7 +86,7 @@ import com.kaajjo.libresudoku.ui.game.models.GameUiState
 import com.kaajjo.libresudoku.ui.game.models.HintSession
 import com.kaajjo.libresudoku.ui.util.drawVerticalScrollbar
 
-private enum class Section { HINT, DETAILS, EARLIER }
+private enum class Section { HINT, DETAILS, EARLIER, CELL }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,19 +102,28 @@ internal fun SmartHintScreen(
         )
     }
     val guide = remember(session, builder) { session.result?.let(builder::build) }
+    val selected = state.revealTarget?.let { it.row * state.size + it.col }
+    val cellPages = remember(builder, selected, session) {
+        if (selected == null || session.result == null) emptyList() else builder.inspectCell(selected, session.result)
+    }
+    val cellAction = if (selected != null && cellPages.isNotEmpty()) {
+        stringResource(R.string.hint_check_cell, builder.cell(selected))
+    } else null
     val deduction = session.result as? SmartHint.Deduction
     val priorCount = deduction?.priorSteps?.size ?: 0
     var section by rememberSaveable { mutableStateOf(Section.HINT) }
     var index by rememberSaveable { mutableIntStateOf(0) }
     val total = when (section) {
         Section.HINT -> 3
-        Section.DETAILS -> guide?.details?.size ?: 0
+        Section.DETAILS -> guide?.details?.pages?.size ?: 0
         Section.EARLIER -> priorCount
+        Section.CELL -> cellPages.size
     }
-    val frame = remember(guide, section, index) {
+    val frame = remember(guide, cellPages, section, index) {
         when {
+            section == Section.CELL -> cellPages.getOrNull(index)
             guide == null -> null
-            section == Section.DETAILS -> guide.details.getOrNull(index)
+            section == Section.DETAILS -> guide.details?.pages?.getOrNull(index)
             section == Section.EARLIER -> deduction?.let { builder.review(it, index) }
             index == 0 -> guide.look
             index == 1 -> guide.reason
@@ -123,8 +132,8 @@ internal fun SmartHintScreen(
     }
 
     fun open(target: Section) {
+        index = if (target == Section.HINT && section != Section.CELL) 1 else 0
         section = target
-        index = if (target == Section.HINT) 1 else 0
     }
     val leaveDetail: () -> Unit = {
         if (section == Section.HINT) onEvent(GameUiEvent.CancelAdvancedHint) else open(Section.HINT)
@@ -146,7 +155,7 @@ internal fun SmartHintScreen(
                     IconButton(onClick = leaveDetail) {
                         Icon(
                             Icons.Rounded.Close,
-                            stringResource(if (section == Section.HINT) R.string.hint_close else R.string.hint_end_links)
+                            stringResource(if (section == Section.HINT) R.string.hint_close else section.returnLabel())
                         )
                     }
                 },
@@ -155,9 +164,10 @@ internal fun SmartHintScreen(
         }
     ) { padding ->
         GameBoardLayout(
+            boardSize = state.size,
             modifier = Modifier.padding(padding),
             header = {
-                if (guide != null) {
+                if (frame != null) {
                     Box(Modifier.padding(horizontal = 4.dp)) {
                         Progress(index, total)
                     }
@@ -183,9 +193,12 @@ internal fun SmartHintScreen(
                 ) {
                     when {
                         session.result == null -> Searching()
-                        session.result is SmartHint.Unavailable -> Unavailable(session.result, onEvent)
-                        guide != null && frame != null -> Walkthrough(
+                        session.result is SmartHint.Unavailable && frame == null -> Unavailable(
+                            session.result, onEvent, cellAction, onInspect = { open(Section.CELL) }
+                        )
+                        frame != null -> Walkthrough(
                             guide = guide,
+                            cellAction = cellAction,
                             frame = frame,
                             section = section,
                             index = index,
@@ -245,10 +258,14 @@ private fun HintMenu(state: GameUiState, onEvent: (GameUiEvent) -> Unit) {
     }
 }
 
+private fun Section.returnLabel() = if (this == Section.CELL) R.string.hint_back_to_hint else R.string.hint_end_links
+
+private data class DetailAction(val label: String, val section: Section)
+
 private data class PageText(
     val title: String,
     val body: String,
-    val detailAction: String?,
+    val detailAction: DetailAction?,
     val showEarlier: Boolean
 )
 
@@ -256,7 +273,8 @@ private val numbers = Regex("""\b(R\d+C\d+|\d+|[ABC])\b""")
 
 @Composable
 private fun Walkthrough(
-    guide: HintGuide,
+    guide: HintGuide?,
+    cellAction: String?,
     frame: HintFrame,
     section: Section,
     index: Int,
@@ -270,13 +288,13 @@ private fun Walkthrough(
     val explanation = main && index == 1
     val title = when {
         frame.title != null -> frame.title
-        section == Section.DETAILS -> R.string.hint_links
+        !main || guide == null -> R.string.hint_links
         index == 0 -> R.string.hint_look
         index == 1 -> guide.title
         else -> R.string.hint_move
     }
     val action = when {
-        !main -> if (last) R.string.hint_end_links else R.string.page_next
+        !main || guide == null -> if (last) section.returnLabel() else R.string.page_next
         index == 0 -> R.string.hint_explain
         index == 1 -> R.string.hint_show_move
         else -> guide.action
@@ -284,12 +302,21 @@ private fun Walkthrough(
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val short = maxHeight < 228.dp
         val compact = short || maxWidth < 320.dp || LocalDensity.current.fontScale > 1.18f
-        val padding = if (compact) PaddingValues(16.dp, 12.dp) else PaddingValues(20.dp, 16.dp)
+        val padding = when {
+            maxHeight < 180.dp -> PaddingValues(16.dp, 8.dp)
+            compact -> PaddingValues(16.dp, 12.dp)
+            else -> PaddingValues(20.dp, 16.dp)
+        }
         Column(Modifier.fillMaxWidth().padding(padding)) {
             AnimatedContent(
                 targetState = PageText(
                     stringResource(title), frame.text,
-                    detailAction = if (explanation && guide.details.isNotEmpty()) stringResource(guide.detailAction) else null,
+                    detailAction = when {
+                        main && index == 0 && cellAction != null -> DetailAction(cellAction, Section.CELL)
+                        explanation && guide?.details != null ->
+                            DetailAction(stringResource(guide.details.action), Section.DETAILS)
+                        else -> null
+                    },
                     showEarlier = explanation && hasPreviousSteps
                 ),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -346,7 +373,7 @@ private fun Explanation(content: PageText, short: Boolean, onOpen: (Section) -> 
     val typography = MaterialTheme.typography
     Column(
         Modifier.fillMaxWidth()
-            .drawVerticalScrollbar(scroll)
+            .drawVerticalScrollbar(scroll, minAlpha = .5f)
             .drawWithContent {
                 drawContent()
                 if (scroll.canScrollForward) {
@@ -358,6 +385,7 @@ private fun Explanation(content: PageText, short: Boolean, onOpen: (Section) -> 
                     )
                 }
             }
+            .padding(end = 8.dp)
             .verticalScroll(scroll)
             .semantics { liveRegion = LiveRegionMode.Polite }
     ) {
@@ -387,8 +415,8 @@ private fun Explanation(content: PageText, short: Boolean, onOpen: (Section) -> 
         if (content.detailAction != null || content.showEarlier) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (content.detailAction != null) {
-                    TextButton(onClick = { onOpen(Section.DETAILS) }) {
-                        Text(content.detailAction)
+                    TextButton(onClick = { onOpen(content.detailAction.section) }) {
+                        Text(content.detailAction.label)
                     }
                 }
                 if (content.showEarlier) {
@@ -439,7 +467,12 @@ private fun Searching() {
 }
 
 @Composable
-private fun Unavailable(result: SmartHint.Unavailable, onEvent: (GameUiEvent) -> Unit) {
+private fun Unavailable(
+    result: SmartHint.Unavailable,
+    onEvent: (GameUiEvent) -> Unit,
+    cellAction: String?,
+    onInspect: () -> Unit
+) {
     val message = when (result) {
         SmartHint.Unavailable.COMPLETE -> R.string.hint_complete
         SmartHint.Unavailable.INVALID -> R.string.hint_invalid
@@ -453,6 +486,9 @@ private fun Unavailable(result: SmartHint.Unavailable, onEvent: (GameUiEvent) ->
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(stringResource(message), style = MaterialTheme.typography.bodyLarge)
+        if (cellAction != null) {
+            TextButton(onClick = onInspect) { Text(cellAction) }
+        }
         if (result == SmartHint.Unavailable.FILTERED || result == SmartHint.Unavailable.CHECK_ENTRIES) {
             Button(onClick = { onEvent(GameUiEvent.OpenHintSettings) }) {
                 Text(stringResource(R.string.hint_settings))
