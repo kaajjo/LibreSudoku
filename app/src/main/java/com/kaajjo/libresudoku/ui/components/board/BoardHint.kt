@@ -75,17 +75,28 @@ internal fun DrawScope.drawHintCandidates(
 ) {
     val columns = getSectionWidthForSize(n)
     val rows = getSectionHeightForSize(n)
-    val top = if (killer) side * .25f else 0f
-    val width = side * .86f / columns
-    val height = (side * .86f - top) / rows
-    val radius = if (hint.isolatedDigit != null) side * .26f else minOf(width, height) * .49f
+    val inset = side * if (killer) .13f else .07f
+    val top = if (killer) side * .18f else 0f
+    val width = (side - 2 * inset) / columns
+    val height = (side - 2 * inset - top) / rows
+    val pair = hint.links.singleOrNull()?.takeIf { it.from.cell == it.to.cell && hint.candidates.size == 2 }
+    val radius = when {
+        hint.isolatedDigit != null -> side * .26f
+        pair != null -> side * if (killer) .16f else .2f
+        else -> minOf(width, height) * .49f
+    }
 
     fun center(c: Candidate): Offset {
-        if (hint.isolatedDigit != null) {
-            return Offset((c.cell % n + .5f) * side, (c.cell / n + .5f) * side + top * .3f)
+        if (hint.isolatedDigit != null || pair != null) {
+            val dx = when {
+                pair == null -> 0f
+                c == pair.from -> -radius * 1.1f
+                else -> radius * 1.1f
+            }
+            return Offset((c.cell % n + .5f) * side + dx, (c.cell / n + .5f) * side + top * .4f)
         }
-        val x = c.cell % n * side + side * .07f + ((c.value - 1) % columns + .5f) * width
-        val y = c.cell / n * side + side * .07f + top + ((c.value - 1) / columns + .5f) * height
+        val x = c.cell % n * side + inset + ((c.value - 1) % columns + .5f) * width
+        val y = c.cell / n * side + inset + top + ((c.value - 1) / columns + .5f) * height
         return Offset(x, y)
     }
 
@@ -148,7 +159,7 @@ internal fun DrawScope.drawHintCandidates(
             }
             else -> colors.onSurfaceVariant
         }
-        val scale = if (hint.isolatedDigit != null) 1.35f else 1.7f
+        val scale = if (hint.isolatedDigit != null || pair != null) 1.35f else 1.7f
         digit(candidate.value, point, radius * scale, ink, primary || secondary || removed)
         if (removed) {
             val diagonal = Offset(radius * .8f, -radius * .8f)

@@ -46,7 +46,7 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
             ?.let { it.row * n + it.col }
 
         // A bad save or conflicting clue must never lead to a suggestion to erase a given
-        if (answer.any { it == 0 } || !state.initialize(answer)) return Unavailable.INVALID
+        if (input.any { it !in 0..n } || answer.any { it == 0 } || !state.initialize(answer)) return Unavailable.INVALID
         val wrong = input.indices.filter { input[it] != 0 && input[it] != answer[it] }
         if (input.indices.any { board[it / n][it % n].locked && input[it] != answer[it] }) {
             return Unavailable.INVALID
@@ -55,16 +55,39 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
             if (!settings.checkWrongValue) return Unavailable.CHECK_ENTRIES
             val cell = focus?.takeIf { it in wrong } ?: wrong.first()
             val conflicts = topology.peers[cell].filter { input[it] == input[cell] }
-            return SmartHint.Correction(Candidate(cell, input[cell]), conflicts)
+            // With several mistakes a blocked cell may have more than one cause
+            val blockage = if (wrong.size == 1 && conflicts.isEmpty() && state.initialize(input)) {
+                findBlockage(state, cell)
+            } else null
+            return SmartHint.Correction(Candidate(cell, input[cell]), conflicts, blockage)
         }
 
         if (!state.initialize(input)) return Unavailable.INVALID
         if (state.remaining == 0) return Unavailable.COMPLETE
         return try {
-            findDeduction(state, settings, focus, cages, notes, answer)
+            val killerCages = when (type) {
+                GameType.Killer6x6, GameType.Killer9x9, GameType.Killer12x12 -> cages
+                else -> emptyList()
+            }
+            findDeduction(state, settings, focus, killerCages, notes, answer)
         } catch (_: EvaluationBudgetExceeded) {
             Unavailable.LIMIT
         }
+    }
+
+    private fun findBlockage(state: LogicalState, cell: Int): SmartHint.Blockage? {
+        val topology = state.topology
+        for (peer in topology.peers[cell]) {
+            if (state.board[peer] == 0 && state.masks[peer] == 0) return SmartHint.Blockage.NoCandidates(peer)
+        }
+        for (unit in topology.cellUnits[cell]) {
+            for (value in 1..state.n) {
+                if (topology.units[unit].none { state.board[it] == value || state.has(it, value) }) {
+                    return SmartHint.Blockage.NoPosition(unit, value)
+                }
+            }
+        }
+        return null
     }
 
     private fun findDeduction(
@@ -93,15 +116,15 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
             state, settings.hiddenSingle, settings.fullHouse, settings.nakedSingle, cell
         )
 
-        val previous = mutableListOf<Candidate>()
+        val cage = cageRemainder(state, cages, settings, focus, answer)
+        val previous = mutableListOf<LogicalStep>()
         while (true) {
             state.control.check()
             if (state.contradiction()) return Unavailable.INVALID
             val preferred = focus?.let { single(it) }
+            if (preferred == null && cage != null && cage.placement.cell == focus) return cage
             val step = preferred ?: single(null) ?: run {
-                if (settings.fullHouse) {
-                    cageRemainder(state, cages, answer)?.let { return it }
-                }
+                if (cage != null) return cage
                 rater.afterSingles(state, tier)
             }
             if (step == null) {
@@ -118,7 +141,7 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
             if (step.placements.isNotEmpty() || !step.alreadyMarked(state, marks)) {
                 return SmartHint.Deduction(step, state.masks.map(::values), previous)
             }
-            previous += step.eliminations
+            previous += step
             state.apply(step)
         }
     }
@@ -128,16 +151,46 @@ class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits())
             marks[cell] and state.masks[cell] != 0 && marks[cell] and bit(value) == 0
         }
 
-    private fun cageRemainder(state: LogicalState, cages: List<Cage>, answer: IntArray): SmartHint? {
+    private fun cageRemainder(
+        state: LogicalState,
+        cages: List<Cage>,
+        settings: HintSettings,
+        focus: Int?,
+        answer: IntArray
+    ): SmartHint.CageRemainder? {
+        var fallback: SmartHint.CageRemainder? = null
+        val n = state.n
         for (cage in cages) {
-            val n = state.n
+            state.control.check()
+            if (cage.cells.size !in 1..n) continue
             if (cage.cells.any { it.row !in 0 until n || it.col !in 0 until n }) continue
             val cells = cage.cells.map { it.row * n + it.col }
-            val empty = cells.singleOrNull { state.board[it] == 0 } ?: continue
-            val value = cage.sum - cells.sumOf { state.board[it] }
-            if (value != answer[empty] || cells.distinct().size != cells.size) continue
-            return SmartHint.CageRemainder(cells, cage.sum, Candidate(empty, value))
+            val empty = cells.filter { state.board[it] == 0 }
+            if (empty.size !in 1..2 || cells.distinct().size != cells.size) continue
+            val target = focus?.takeIf { it in empty } ?: empty.first()
+            val used = cells.map { state.board[it] }.filter { it != 0 }
+            val remaining = cage.sum - used.sum()
+            val hint = when {
+                empty.size == 1 && settings.fullHouse ->
+                    SmartHint.CageRemainder(cells, cage.sum, Candidate(target, remaining))
+                empty.size == 2 && settings.level != HintLevel.SINGLES -> {
+                    val partner = empty.single { it != target }
+                    fun options(cell: Int) = values(state.masks[cell]).filterNot { it in used }
+                    val first = options(target)
+                    val second = options(partner)
+                    val digit = first.singleOrNull { it != remaining - it && remaining - it in second } ?: continue
+                    val candidates = first.map { Candidate(target, it) } + second.map { Candidate(partner, it) }
+                    SmartHint.CageRemainder(cells, cage.sum, Candidate(target, digit), candidates)
+                }
+                else -> continue
+            }
+            // Validate the deduction only after solving from the visible sum and grid
+            if (hint.placement.value != answer[target] || cells.sumOf { answer[it] } != cage.sum ||
+                cells.distinctBy { answer[it] }.size != cells.size
+            ) continue
+            if (target == focus) return hint
+            if (fallback == null || (fallback.pairCandidates.isNotEmpty() && empty.size == 1)) fallback = hint
         }
-        return null
+        return fallback
     }
 }

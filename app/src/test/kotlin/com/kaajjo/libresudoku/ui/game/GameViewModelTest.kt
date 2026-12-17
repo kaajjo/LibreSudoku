@@ -3,10 +3,10 @@ package com.kaajjo.libresudoku.ui.game
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.core.Note
+import com.kaajjo.libresudoku.core.hint.HintSettings
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.hint.HintSettings
 import com.kaajjo.libresudoku.data.database.model.Record
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
@@ -552,6 +552,49 @@ class GameViewModelTest {
         assertEquals(3, viewModel.uiState.value.gameBoard[0][1].value)
         assertEquals("00:30", viewModel.uiState.value.timeText)
         assertEquals(1, viewModel.uiState.value.hintsUsed)
+    }
+
+    @Test
+    fun `digit first notes do not prevent revealing the empty selected cell`() = runGameTest {
+        stubSettings(GameSettings(inputMethod = 1, remainingUse = false))
+        val viewModel = loadedGame(timeSource = TestTimeSource())
+        viewModel.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Note))
+        viewModel.sendEvent(GameUiEvent.NumberTapped(4))
+        viewModel.sendEvent(GameUiEvent.CellTapped(0, 1))
+        requestHint(viewModel)
+        assertEquals(4, viewModel.uiState.value.currCell.value)
+        assertEquals(0, viewModel.uiState.value.revealTarget?.value)
+        viewModel.sendEvent(GameUiEvent.RevealSelectedCell)
+        assertEquals(3, viewModel.uiState.value.gameBoard[0][1].value)
+        assertEquals("00:30", viewModel.uiState.value.timeText)
+        viewModel.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Undo))
+        assertEquals(listOf(Note(0, 1, 4)), viewModel.uiState.value.notes)
+    }
+
+    @Test
+    fun `disabling hints blocks walkthroughs and timed reveals`() = runGameTest {
+        stubSettings(GameSettings(inputMethod = 0, disableHints = true))
+        val viewModel = loadedGame(timeSource = TestTimeSource())
+        viewModel.sendEvent(GameUiEvent.CellTapped(0, 1))
+        val before = viewModel.uiState.value
+        viewModel.sendEvent(GameUiEvent.RequestAdvancedHint)
+        viewModel.sendEvent(GameUiEvent.RevealSelectedCell)
+        viewModel.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Hint))
+        runCurrent()
+        assertEquals(before, viewModel.uiState.value)
+    }
+
+    @Test
+    fun `classic mode does not charge a second reveal on a correct cell`() = runGameTest {
+        stubSettings(GameSettings(inputMethod = 0, advancedHintEnabled = false))
+        val viewModel = loadedGame(timeSource = TestTimeSource())
+        viewModel.sendEvent(GameUiEvent.CellTapped(0, 0))
+        viewModel.sendEvent(GameUiEvent.RequestAdvancedHint)
+        assertEquals(null, viewModel.uiState.value.hint)
+        repeat(2) { viewModel.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Hint)) }
+        assertEquals(5, viewModel.uiState.value.gameBoard[0][0].value)
+        assertEquals(1, viewModel.uiState.value.hintsUsed)
+        assertEquals("00:30", viewModel.uiState.value.timeText)
     }
 
     @Test

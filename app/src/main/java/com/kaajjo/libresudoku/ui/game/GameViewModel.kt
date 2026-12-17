@@ -7,10 +7,10 @@ import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.PreferencesConstants
-import com.kaajjo.libresudoku.core.qqwing.QQWingController
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.hint.SmartHintEngine
+import com.kaajjo.libresudoku.core.qqwing.QQWingController
 import com.kaajjo.libresudoku.core.utils.GameState
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.core.utils.SudokuUtils
@@ -174,7 +174,7 @@ class GameViewModel @Inject constructor(
             GameUiEvent.CancelAdvancedHint -> cancelAdvancedHint()
             GameUiEvent.ApplyAdvancedHint -> applyAdvancedHint()
             GameUiEvent.RevealSelectedCell -> {
-                if (state.hint != null && state.gamePlaying && !state.settings.disableHints && selectedCellEditable()) {
+                if (state.revealTarget != null) {
                     cancelAdvancedHint()
                     useHint()
                 }
@@ -569,8 +569,11 @@ class GameViewModel @Inject constructor(
 
     private fun useHint() {
         if (!selectedCellEditable()) return
+        val (row, col) = state.currCell
+        val solution = state.solvedBoard[row][col].value
+        if (solution !in 1..state.size || solution == state.gameBoard[row][col].value) return
         clearNotesAtCell()
-        setValueCell(state.solvedBoard[state.currCell.row][state.currCell.col].value, countMistake = false)
+        setValueCell(solution, countMistake = false)
         accumulatedDuration += 30.seconds
         val elapsed = currentDuration()
         _uiState.update { it.copy(timeText = elapsed.toFormattedString(), hintsUsed = it.hintsUsed + 1) }

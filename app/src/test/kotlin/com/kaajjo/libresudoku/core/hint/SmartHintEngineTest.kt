@@ -83,10 +83,58 @@ class SmartHintEngineTest {
     }
 
     @Test
+    fun noLocalProofIsClaimedForAnIsolatedMismatchOrSeveralMistakes() {
+        val blank = SudokuParser().parseBoard("0".repeat(81), type)
+        blank[0][0].value = 4
+        val wrong = engine.find(type, blank, solution) as SmartHint.Correction
+        assertNull(wrong.blockage)
+        assertTrue(wrong.conflicts.isEmpty())
+        blank[2][4].value = 8
+        val selected = engine.find(type, blank, solution, selected = blank[2][4]) as SmartHint.Correction
+        assertEquals(Candidate(22, 8), selected.wrong)
+        assertNull(selected.blockage)
+        blank[0][0].value = 10
+        assertEquals(Unavailable.INVALID, engine.find(type, blank, solution))
+    }
+
+    @Test
     fun killerUsesVisibleSumAndGridInsteadOfEmbeddedCageValues() {
         val cage = Cage(sum = 10, cells = listOf(Cell(0, 0, 2), Cell(0, 1, 8)))
         val hint = engine.find(GameType.Killer9x9, board, solution, cages = listOf(cage))
         assertEquals(SmartHint.CageRemainder(listOf(0, 1), 10, Candidate(1, 3)), hint)
+    }
+
+    @Test
+    fun killerPairRequiresOneOrderAndCanTargetEitherCell() {
+        val puzzle = SudokuParser().parseBoard("984001000100584709007900418049010070016427890070690104708000941600149087491000030", type)
+        val solved = SudokuParser().parseBoard("984761352132584769567932418249815673316427895875693124728356941653149287491278536", type)
+        val cages = listOf(Cage(sum = 17, cells = listOf(Cell(0, 2), Cell(0, 3, 6), Cell(0, 4, 7))))
+        val hint = engine.find(GameType.Killer9x9, puzzle, solved, cages = cages) as SmartHint.CageRemainder
+        assertEquals(Candidate(3, 7), hint.placement)
+        assertEquals(listOf(2, 3, 7), hint.pairCandidates.filter { it.cell == 3 }.map { it.value })
+        assertEquals(listOf(3, 6, 7), hint.pairCandidates.filter { it.cell == 4 }.map { it.value })
+        val focused = engine.find(
+            GameType.Killer9x9, puzzle, solved, selected = puzzle[0][4], cages = cages
+        ) as SmartHint.CageRemainder
+        assertEquals(Candidate(4, 6), focused.placement)
+        assertEquals(Unavailable.FILTERED, engine.find(
+            GameType.Killer9x9, puzzle, solved, cages = cages, settings = HintSettings(level = HintLevel.SINGLES)
+        ))
+        assertTrue(engine.find(type, puzzle, solved, cages = cages) is SmartHint.Deduction)
+    }
+
+    @Test
+    fun cageCandidatesCannotBeGuessedFromTheAnswerOrMissingNotes() {
+        val blank = SudokuParser().parseBoard("0".repeat(81), type)
+        val pair = Cage(sum = 10, cells = listOf(Cell(0, 0, 7), Cell(0, 1, 3)))
+        val notes = listOf(Note(0, 0, 7), Note(0, 1, 3))
+        val settings = HintSettings(level = HintLevel.BASIC)
+        assertEquals(Unavailable.FILTERED, engine.find(
+            GameType.Killer9x9, blank, solution, notes, settings, cages = listOf(pair)
+        ))
+        assertTrue(engine.find(
+            GameType.Killer9x9, board, solution, cages = listOf(pair.copy(sum = 11))
+        ) is SmartHint.Deduction)
     }
 
     @Test

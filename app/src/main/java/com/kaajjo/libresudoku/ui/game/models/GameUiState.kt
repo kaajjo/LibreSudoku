@@ -3,10 +3,10 @@ package com.kaajjo.libresudoku.ui.game.models
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.PreferencesConstants
+import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.data.database.model.Record
 
 /**
@@ -80,6 +80,16 @@ data class GameUiState(
     val allRecords: List<Record> = emptyList()
 ) {
     val size: Int get() = gameBoard.size
+
+    // Digit-first note input can put a highlight value in currCell while the board cell is empty
+    val revealTarget: Cell?
+        get() {
+            if (!gamePlaying || settings.disableHints || hint?.result == null ||
+                hint.result == SmartHint.Unavailable.INVALID
+            ) return null
+            return gameBoard.getOrNull(currCell.row)?.getOrNull(currCell.col)
+                ?.takeIf { !it.locked && it.value == 0 }
+        }
 }
 
 /** A null result means the search is still running */

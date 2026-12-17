@@ -5,23 +5,46 @@ import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.generator.rating.LogicalStep
 
 sealed interface SmartHint {
-    data class Correction(val wrong: Candidate, val conflicts: List<Int>) : SmartHint
+    data class Correction(
+        val wrong: Candidate,
+        val conflicts: List<Int>,
+        val blockage: Blockage? = null
+    ) : SmartHint
+
+    sealed interface Blockage {
+        data class NoCandidates(val cell: Int) : Blockage
+        data class NoPosition(val unit: Int, val value: Int) : Blockage
+    }
 
     data class CageRemainder(
         val cells: List<Int>,
         val sum: Int,
-        val placement: Candidate
+        val placement: Candidate,
+        val pairCandidates: List<Candidate> = emptyList()
     ) : SmartHint
 
     class Deduction(
         val step: LogicalStep,
         val candidates: List<List<Int>>,
-        val priorEliminations: List<Candidate>
+        val priorSteps: List<LogicalStep>
     ) : SmartHint {
         val placement = step.placements.singleOrNull()
+        val priorEliminations get() = priorSteps.flatMap { it.eliminations }
 
         // Peer propagation belongs to normal number input and its auto-erase preference
         val removals = if (placement == null) step.eliminations else emptyList()
+
+        /** Restore the candidates just before an earlier elimination, without saving a board per step */
+        fun earlier(index: Int): Deduction {
+            val earlier = priorSteps[index]
+            val restored = candidates.toMutableList()
+            for (i in index..priorSteps.lastIndex) {
+                for ((cell, value) in priorSteps[i].eliminations) {
+                    restored[cell] = (restored[cell] + value).sorted()
+                }
+            }
+            return Deduction(earlier, restored, priorSteps.take(index))
+        }
 
         fun updateNotes(notes: List<Note>): List<Note> {
             val n = step.boardSize

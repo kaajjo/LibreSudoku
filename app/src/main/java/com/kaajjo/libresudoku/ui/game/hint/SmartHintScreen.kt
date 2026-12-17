@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -42,6 +44,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -83,6 +86,8 @@ import com.kaajjo.libresudoku.ui.game.models.GameUiState
 import com.kaajjo.libresudoku.ui.game.models.HintSession
 import com.kaajjo.libresudoku.ui.util.drawVerticalScrollbar
 
+private enum class Section { HINT, DETAILS, EARLIER }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SmartHintScreen(
@@ -91,39 +96,57 @@ internal fun SmartHintScreen(
     onEvent: (GameUiEvent) -> Unit
 ) {
     val resources = LocalContext.current.resources
-    val guide = remember(session, LocalConfiguration.current, state.gameBoard) {
-        val builder = HintGuideBuilder(state.gameType, state.gameBoard, HintText(resources::getString))
-        session.result?.let(builder::build)
+    val builder = remember(state.gameType, state.gameBoard, state.notes, state.renderNotes, LocalConfiguration.current) {
+        HintGuideBuilder(
+            state.gameType, state.gameBoard, HintText(resources::getString), state.notes, state.renderNotes
+        )
     }
-    var page by rememberSaveable { mutableIntStateOf(0) }
-    var link by rememberSaveable { mutableIntStateOf(-1) }
-    val following = link >= 0 && guide?.links?.getOrNull(link) != null
-    val frame = when {
-        guide == null -> null
-        following -> guide.links[link]
-        page == 0 -> guide.look
-        page == 1 -> guide.reason
-        else -> guide.move
+    val guide = remember(session, builder) { session.result?.let(builder::build) }
+    val deduction = session.result as? SmartHint.Deduction
+    val priorCount = deduction?.priorSteps?.size ?: 0
+    var section by rememberSaveable { mutableStateOf(Section.HINT) }
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    val total = when (section) {
+        Section.HINT -> 3
+        Section.DETAILS -> guide?.details?.size ?: 0
+        Section.EARLIER -> priorCount
     }
-    val close = { onEvent(GameUiEvent.CancelAdvancedHint) }
-    val leaveDetail: () -> Unit = { if (following) link = -1 else close() }
-    val previous: () -> Unit = {
+    val frame = remember(guide, section, index) {
         when {
-            following -> link--
-            page > 0 -> page--
-            else -> close()
+            guide == null -> null
+            section == Section.DETAILS -> guide.details.getOrNull(index)
+            section == Section.EARLIER -> deduction?.let { builder.review(it, index) }
+            index == 0 -> guide.look
+            index == 1 -> guide.reason
+            else -> guide.move
         }
+    }
+
+    fun open(target: Section) {
+        section = target
+        index = if (target == Section.HINT) 1 else 0
+    }
+    val leaveDetail: () -> Unit = {
+        if (section == Section.HINT) onEvent(GameUiEvent.CancelAdvancedHint) else open(Section.HINT)
+    }
+    val previous: () -> Unit = {
+        if (index > 0) index-- else leaveDetail()
     }
     BackHandler(onBack = previous)
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(stringResource(R.string.hint_title), style = MaterialTheme.typography.titleMedium) },
+                title = {
+                    Text(
+                        stringResource(if (section == Section.EARLIER) R.string.hint_prior else R.string.hint_title),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = leaveDetail) {
                         Icon(
                             Icons.Rounded.Close,
-                            stringResource(if (following) R.string.hint_end_links else R.string.hint_close)
+                            stringResource(if (section == Section.HINT) R.string.hint_close else R.string.hint_end_links)
                         )
                     }
                 },
@@ -136,7 +159,7 @@ internal fun SmartHintScreen(
             header = {
                 if (guide != null) {
                     Box(Modifier.padding(horizontal = 4.dp)) {
-                        if (following) Progress(link, guide.links.size) else Progress(page, 3)
+                        Progress(index, total)
                     }
                 }
             },
@@ -164,14 +187,16 @@ internal fun SmartHintScreen(
                         guide != null && frame != null -> Walkthrough(
                             guide = guide,
                             frame = frame,
-                            page = page,
-                            link = if (following) link else -1,
+                            section = section,
+                            index = index,
+                            last = index == total - 1,
+                            hasPreviousSteps = priorCount > 0,
                             onPrevious = previous,
-                            onFollow = { link = 0 },
+                            onOpen = ::open,
                             onNext = {
                                 when {
-                                    following -> link = if (link == guide.links.lastIndex) -1 else link + 1
-                                    page < 2 -> page++
+                                    index < total - 1 -> index++
+                                    section != Section.HINT -> open(Section.HINT)
                                     else -> onEvent(GameUiEvent.ApplyAdvancedHint)
                                 }
                             }
@@ -185,9 +210,9 @@ internal fun SmartHintScreen(
 
 @Composable
 private fun HintMenu(state: GameUiState, onEvent: (GameUiEvent) -> Unit) {
-    val selected = state.currCell
+    val selected = state.revealTarget
     val settings = { onEvent(GameUiEvent.OpenHintSettings) }
-    if (selected.row < 0 || selected.col < 0 || selected.locked || selected.value != 0) {
+    if (selected == null) {
         IconButton(onClick = settings) {
             Icon(Icons.Rounded.Tune, stringResource(R.string.hint_settings))
         }
@@ -220,7 +245,12 @@ private fun HintMenu(state: GameUiState, onEvent: (GameUiEvent) -> Unit) {
     }
 }
 
-private data class PageText(val title: String, val body: String, val showLinks: Boolean)
+private data class PageText(
+    val title: String,
+    val body: String,
+    val detailAction: String?,
+    val showEarlier: Boolean
+)
 
 private val numbers = Regex("""\b(R\d+C\d+|\d+|[ABC])\b""")
 
@@ -228,24 +258,27 @@ private val numbers = Regex("""\b(R\d+C\d+|\d+|[ABC])\b""")
 private fun Walkthrough(
     guide: HintGuide,
     frame: HintFrame,
-    page: Int,
-    link: Int,
+    section: Section,
+    index: Int,
+    last: Boolean,
+    hasPreviousSteps: Boolean,
     onPrevious: () -> Unit,
-    onFollow: () -> Unit,
+    onOpen: (Section) -> Unit,
     onNext: () -> Unit
 ) {
-    val following = link >= 0
+    val main = section == Section.HINT
+    val explanation = main && index == 1
     val title = when {
-        following -> R.string.hint_links
-        page == 0 -> R.string.hint_look
-        page == 1 -> guide.title
+        frame.title != null -> frame.title
+        section == Section.DETAILS -> R.string.hint_links
+        index == 0 -> R.string.hint_look
+        index == 1 -> guide.title
         else -> R.string.hint_move
     }
     val action = when {
-        following && link == guide.links.lastIndex -> R.string.hint_end_links
-        following -> R.string.page_next
-        page == 0 -> R.string.hint_explain
-        page == 1 -> R.string.hint_show_move
+        !main -> if (last) R.string.hint_end_links else R.string.page_next
+        index == 0 -> R.string.hint_explain
+        index == 1 -> R.string.hint_show_move
         else -> guide.action
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -254,7 +287,11 @@ private fun Walkthrough(
         val padding = if (compact) PaddingValues(16.dp, 12.dp) else PaddingValues(20.dp, 16.dp)
         Column(Modifier.fillMaxWidth().padding(padding)) {
             AnimatedContent(
-                targetState = PageText(stringResource(title), frame.text, !following && page == 1 && guide.links.isNotEmpty()),
+                targetState = PageText(
+                    stringResource(title), frame.text,
+                    detailAction = if (explanation && guide.details.isNotEmpty()) stringResource(guide.detailAction) else null,
+                    showEarlier = explanation && hasPreviousSteps
+                ),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 transitionSpec = {
                     (fadeIn(tween(190, 60)) + slideInHorizontally { it / 18 }) togetherWith
@@ -262,7 +299,7 @@ private fun Walkthrough(
                 },
                 label = "Hint explanation"
             ) { content ->
-                Explanation(content, short, onFollow)
+                Explanation(content, short, onOpen)
             }
             Spacer(Modifier.height(8.dp))
             Row(
@@ -270,11 +307,11 @@ private fun Walkthrough(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                val backLabel = stringResource(if (page == 0) R.string.hint_close else R.string.nav_back)
+                val backLabel = stringResource(if (main && index == 0) R.string.hint_close else R.string.nav_back)
                 if (compact) {
                     IconButton(onClick = onPrevious) {
                         Icon(
-                            if (page == 0) Icons.Rounded.Close else Icons.AutoMirrored.Rounded.ArrowBack,
+                            if (main && index == 0) Icons.Rounded.Close else Icons.AutoMirrored.Rounded.ArrowBack,
                             backLabel
                         )
                     }
@@ -290,7 +327,7 @@ private fun Walkthrough(
                     if (!compact) {
                         Spacer(Modifier.width(8.dp))
                         Icon(
-                            if (page == 2) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.ArrowForward,
+                            if (main && last) Icons.Rounded.Check else Icons.AutoMirrored.Rounded.ArrowForward,
                             null, Modifier.size(18.dp)
                         )
                     }
@@ -300,8 +337,9 @@ private fun Walkthrough(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Explanation(content: PageText, short: Boolean, onFollow: () -> Unit) {
+private fun Explanation(content: PageText, short: Boolean, onOpen: (Section) -> Unit) {
     val scroll = rememberScrollState()
     val surface = MaterialTheme.colorScheme.surfaceContainer
     val accent = MaterialTheme.colorScheme.primary
@@ -346,8 +384,19 @@ private fun Explanation(content: PageText, short: Boolean, onFollow: () -> Unit)
             style = if (short) typography.bodyMedium else typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        if (content.showLinks) {
-            TextButton(onClick = onFollow) { Text(stringResource(R.string.hint_follow)) }
+        if (content.detailAction != null || content.showEarlier) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (content.detailAction != null) {
+                    TextButton(onClick = { onOpen(Section.DETAILS) }) {
+                        Text(content.detailAction)
+                    }
+                }
+                if (content.showEarlier) {
+                    TextButton(onClick = { onOpen(Section.EARLIER) }) {
+                        Text(stringResource(if (content.detailAction != null) R.string.hint_prior_short else R.string.hint_review_prior))
+                    }
+                }
+            }
         }
     }
 }
@@ -361,6 +410,10 @@ private fun Progress(index: Int, total: Int) {
             color = MaterialTheme.colorScheme.primary
         )
         Spacer(Modifier.width(16.dp))
+        if (total > 12) {
+            LinearProgressIndicator(progress = { (index + 1f) / total }, modifier = Modifier.weight(1f))
+            return@Row
+        }
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             repeat(total) { i ->
                 val color by animateColorAsState(

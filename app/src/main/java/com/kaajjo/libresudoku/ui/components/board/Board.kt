@@ -333,6 +333,10 @@ fun Board(
                 }
             }
 
+            if (hint != null && hintPaint != null && !questions) {
+                drawHintCandidates(hint, size, cellSize, cages.isNotEmpty(), hintPaint, hintColors)
+            }
+
             drawNumbers(
                 size = size,
                 board = board,
@@ -394,9 +398,6 @@ fun Board(
                         )
                     )
                 }
-            }
-            if (hint != null && hintPaint != null && !questions) {
-                drawHintCandidates(hint, size, cellSize, cages.isNotEmpty(), hintPaint, hintColors)
             }
         }
     }

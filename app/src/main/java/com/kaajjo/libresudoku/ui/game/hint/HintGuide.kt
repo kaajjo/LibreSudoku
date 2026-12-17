@@ -3,7 +3,9 @@ package com.kaajjo.libresudoku.ui.game.hint
 import androidx.annotation.StringRes
 import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
+import com.kaajjo.libresudoku.core.generator.rating.InferenceLink
 import com.kaajjo.libresudoku.core.generator.rating.LinkKind
 import com.kaajjo.libresudoku.core.generator.rating.LogicalStep
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
@@ -13,7 +15,7 @@ import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.ui.components.board.BoardHint
 
-internal data class HintFrame(val text: String, val board: BoardHint)
+internal data class HintFrame(val text: String, val board: BoardHint, @StringRes val title: Int? = null)
 
 internal data class HintGuide(
     @StringRes val title: Int,
@@ -21,7 +23,8 @@ internal data class HintGuide(
     val reason: HintFrame,
     val move: HintFrame,
     @StringRes val action: Int,
-    val links: List<HintFrame> = emptyList()
+    val details: List<HintFrame> = emptyList(),
+    @StringRes val detailAction: Int = R.string.hint_follow
 )
 
 internal fun interface HintText {
@@ -31,7 +34,9 @@ internal fun interface HintText {
 internal class HintGuideBuilder(
     type: GameType,
     private val grid: List<List<Cell>>,
-    private val text: HintText
+    private val text: HintText,
+    private val notes: List<Note> = emptyList(),
+    private val notesVisible: Boolean = true
 ) {
     private val n = type.size
     private val topology = Topology.of(SudokuGeometry(n, type.sectionHeight, type.sectionWidth))
@@ -65,27 +70,80 @@ internal class HintGuideBuilder(
     private fun correction(hint: SmartHint.Correction): HintGuide {
         val (target, wrong) = hint.wrong
         val peer = hint.conflicts.firstOrNull()
-        val region = peer?.let { topology.sharedUnit(target, it) } ?: topology.row[target]
+        val region = when (val blocked = hint.blockage) {
+            is SmartHint.Blockage.NoCandidates -> topology.sharedUnit(target, blocked.cell)
+            is SmartHint.Blockage.NoPosition -> blocked.unit
+            null -> peer?.let { topology.sharedUnit(target, it) } ?: topology.row[target]
+        }
         val look = BoardHint(region = topology.units[region].toSet())
-        val reason = look.copy(support = hint.conflicts.toSet(), mistake = target)
-        val explanation = if (peer == null) {
-            text(R.string.hint_mismatch, digit(wrong), cell(target))
-        } else {
-            text(R.string.hint_duplicate, digit(wrong), cell(target), cell(peer))
+        val reason = when (val blocked = hint.blockage) {
+            is SmartHint.Blockage.NoCandidates -> {
+                val peers = topology.peers[blocked.cell]
+                val occupied = peers.filter { value(it) != 0 }.distinctBy(::value)
+                HintFrame(
+                    text(R.string.hint_blocked_cell, digit(wrong), cell(target), cell(blocked.cell)),
+                    BoardHint(
+                        region = peers.toSet(), support = occupied.toSet() - target,
+                        mistake = target, focus = setOf(blocked.cell)
+                    )
+                )
+            }
+            is SmartHint.Blockage.NoPosition -> {
+                val empty = look.region.filter { value(it) == 0 }
+                val occupied = empty.mapNotNull { c -> topology.peers[c].firstOrNull { value(it) == blocked.value } }
+                HintFrame(
+                    text(R.string.hint_blocked_group, digit(wrong), cell(target), digit(blocked.value), unit(region)),
+                    look.copy(support = occupied.toSet(), mistake = target, blocked = empty.toSet())
+                )
+            }
+            null -> {
+                val explanation = if (peer == null) {
+                    text(R.string.hint_mismatch, digit(wrong), cell(target))
+                } else {
+                    text(R.string.hint_duplicate, digit(wrong), cell(target), cell(peer))
+                }
+                HintFrame(explanation, look.copy(support = hint.conflicts.toSet(), mistake = target))
+            }
         }
         return HintGuide(
             R.string.hint_wrong_value_title,
             HintFrame(text(R.string.hint_review, unit(region)), look),
-            HintFrame(explanation, reason),
-            HintFrame(text(R.string.hint_clear, digit(wrong), cell(target)), reason),
+            reason,
+            HintFrame(text(R.string.hint_clear, digit(wrong), cell(target)), reason.board),
             R.string.hint_erase
         )
     }
 
     private fun cage(hint: SmartHint.CageRemainder): HintGuide {
         val target = hint.placement.cell
-        val filled = hint.cells.filter { it != target }
+        val filled = hint.cells.filter { value(it) != 0 }
         val look = BoardHint(region = hint.cells.toSet())
+        if (hint.pairCandidates.isNotEmpty()) {
+            val partner = hint.cells.single { value(it) == 0 && it != target }
+            val remaining = hint.sum - filled.sumOf(::value)
+            fun options(index: Int) = digits(hint.pairCandidates.filter { it.cell == index }.map { it.value })
+            val reason = look.copy(support = filled.toSet(), candidates = hint.pairCandidates.toSet())
+            val other = Candidate(partner, remaining - hint.placement.value)
+            return HintGuide(
+                R.string.hint_cage_pair,
+                HintFrame(text(R.string.hint_cage_pair_look, hint.sum), look),
+                HintFrame(
+                    text(
+                        R.string.hint_cage_pair_reason, remaining,
+                        cell(target), options(target), cell(partner), options(partner)
+                    ),
+                    reason
+                ),
+                HintFrame(
+                    text(
+                        R.string.hint_cage_pair_move, hint.placement.value, other.value,
+                        remaining, digit(hint.placement.value), cell(target)
+                    ),
+                    reason.copy(placement = hint.placement, primary = setOf(other))
+                ),
+                R.string.hint_enter
+            )
+        }
         val reason = look.copy(support = filled.toSet(), focus = setOf(target))
         val explanation = if (filled.isEmpty()) text(R.string.hint_cage_one, hint.sum)
             else text(R.string.hint_cage_subtract, hint.sum, filled.sumOf(::value))
@@ -107,6 +165,7 @@ internal class HintGuideBuilder(
         val look: HintFrame
         val reason: HintFrame
         val title: Int
+        var details = emptyList<HintFrame>()
         when (step.technique) {
             Technique.FULL_HOUSE -> {
                 title = R.string.hint_full_house_group_title
@@ -130,6 +189,13 @@ internal class HintGuideBuilder(
                     text(R.string.hint_single_reduced, location, digits(excluded))
                 }
                 reason = HintFrame(explanation, look.board.copy(region = peers.toSet(), support = blockers.toSet()))
+                details = blockers.groupBy { topology.sharedUnit(target, it) }.map { (u, witnesses) ->
+                    HintFrame(
+                        text(R.string.hint_single_group, location, digits(witnesses.map(::value).sorted()), unit(u)),
+                        look.board.copy(region = topology.units[u].toSet(), support = witnesses.toSet()),
+                        R.string.hint_blocked_title
+                    )
+                }
             }
             else -> {
                 title = R.string.hint_hidden_single_title
@@ -137,17 +203,39 @@ internal class HintGuideBuilder(
                 val region = topology.units[u].toSet()
                 look = HintFrame(text(R.string.hint_hidden_look, digit(v), unit(u)), BoardHint(region = region))
                 val others = region.filter { value(it) == 0 && it != target }
-                val blockers = others.mapNotNull { c -> topology.peers[c].firstOrNull { value(it) == v } }.toSet()
-                val excluded = others.filter { c -> Candidate(c, v) in hint.priorEliminations }
+                val blockedBy = linkedMapOf<Pair<Int, Int>, MutableList<Int>>()
+                for (other in others) {
+                    val witness = topology.peers[other].firstOrNull { value(it) == v } ?: continue
+                    val shared = topology.sharedUnit(witness, other)
+                    blockedBy.getOrPut(witness to shared) { mutableListOf() } += other
+                }
+                val blockers = blockedBy.keys.map { it.first }.toSet()
+                val previous = hint.priorEliminations
+                val excluded = others.filter { c -> Candidate(c, v) in previous }
                 val why = when {
                     others.isEmpty() -> text(R.string.hint_last_look, unit(u))
                     excluded.isEmpty() -> text(R.string.hint_hidden_reason, digit(v))
                     else -> text(R.string.hint_hidden_reduced, digit(v), cells(excluded))
                 }
                 reason = HintFrame(why, look.board.copy(support = blockers, blocked = others.toSet()))
+                details = blockedBy.map { (key, ruledOut) ->
+                    val (witness, shared) = key
+                    HintFrame(
+                        text(R.string.hint_hidden_group, digit(v), cells(ruledOut), unit(shared), cell(witness)),
+                        BoardHint(
+                            region = topology.units[shared].toSet(),
+                            support = setOf(witness),
+                            blocked = ruledOut.toSet()
+                        ),
+                        R.string.hint_blocked_title
+                    )
+                }
             }
         }
-        return HintGuide(title, look, reason, place(result, reason.board), R.string.hint_enter)
+        return HintGuide(
+            title, look, reason, place(result, reason.board), R.string.hint_enter,
+            details, R.string.hint_check_groups
+        )
     }
 
     private fun deduction(hint: SmartHint.Deduction): HintGuide {
@@ -162,29 +250,97 @@ internal class HintGuideBuilder(
         )
         val reason = HintFrame(pattern.reason, evidence.copy(region = pattern.region))
         val move = hint.placement?.let { place(it, reason.board) } ?: elimination(hint, reason.board)
+        val cases = wingCases(hint)
         return HintGuide(
             pattern.title, look, reason, move,
             if (hint.placement == null) R.string.hint_update_notes else R.string.hint_enter,
-            chainLinks(step)
+            cases.ifEmpty { chainLinks(step) },
+            if (cases.isEmpty()) R.string.hint_follow else R.string.hint_cases
         )
     }
 
-    private fun elimination(hint: SmartHint.Deduction, board: BoardHint): HintFrame {
-        val changes = hint.removals.groupBy({ it.value }, { it.cell })
-        val detail = changes.entries.joinToString("\n") { (v, targets) ->
-            text(R.string.hint_remove_from, digit(v), cells(targets))
+    fun review(hint: SmartHint.Deduction, index: Int): HintFrame {
+        val prior = hint.earlier(index)
+        val pattern = pattern(prior.step)
+        val evidence = evidence(prior).copy(region = pattern.region)
+        val result = elimination(prior, evidence, reviewing = true)
+        return result.copy(title = pattern.title, text = pattern.reason + "\n\n" + result.text)
+    }
+
+    private fun elimination(hint: SmartHint.Deduction, board: BoardHint, reviewing: Boolean = false): HintFrame {
+        val changes = hint.removals.groupBy({ it.value }, { it.cell }).entries
+            .groupBy({ it.value.sorted() }, { it.key })
+        val message = if (reviewing) R.string.hint_ruled_out else R.string.hint_remove_from
+        val detail = changes.entries.joinToString("\n") { (targets, values) ->
+            text(message, digits(values.sorted()), cells(targets))
         }
         val affected = hint.removals.map { it.cell }.toSet()
+        val explanation = if (reviewing) detail else notePreview(hint, detail, affected)
+        val endpoints = eliminationWitnesses(hint.step)
+        if (endpoints.isNotEmpty() && !reviewing) {
+            val links = if (endpoints.size * hint.removals.size > 6) emptyList() else {
+                hint.removals.flatMap { target ->
+                    endpoints.map { source ->
+                        InferenceLink(source, target, LinkKind.WEAK, topology.sharedUnit(source.cell, target.cell))
+                    }
+                }
+            }
+            return HintFrame(
+                explanation,
+                BoardHint(
+                    candidates = endpoints + hint.removals,
+                    isolatedDigit = endpoints.first().value,
+                    secondary = endpoints,
+                    focus = affected,
+                    removals = hint.removals.toSet(),
+                    links = links
+                )
+            )
+        }
         val candidates = affected.flatMap { c -> hint.candidates[c].map { Candidate(c, it) } }
         return HintFrame(
-            text(R.string.hint_eliminate, detail),
+            explanation,
             board.copy(
                 candidates = board.candidates + candidates,
                 removals = hint.removals.toSet(),
                 focus = affected,
-                links = emptyList()
+                links = if (reviewing) board.links else emptyList()
             )
         )
+    }
+
+    private fun notePreview(hint: SmartHint.Deduction, instruction: String, affected: Set<Int>): String {
+        val after = hint.updateNotes(notes)
+        val preview = when {
+            affected.size <= 3 -> {
+                val byCell = after.groupBy({ it.row * n + it.col }, { it.value })
+                val lines = affected.sorted().joinToString("\n") { index ->
+                    text(R.string.hint_note_line, cell(index), digits(byCell.getValue(index).sorted()))
+                }
+                text(R.string.hint_new_notes, instruction, lines)
+            }
+            !notes.toSet().containsAll(after) -> text(R.string.hint_fill_notes, instruction)
+            else -> text(R.string.hint_eliminate, instruction)
+        }
+        return if (notesVisible) preview else preview + "\n" + text(R.string.hint_hidden_notes)
+    }
+
+    /** At least one of these candidates must hold, so their common peers lose the digit */
+    private fun eliminationWitnesses(step: LogicalStep): Set<Candidate> {
+        val support = step.supportCells
+        val digit = step.eliminations.first().value
+        return when (step.technique) {
+            Technique.XY_WING, Technique.XYZ_WING -> support
+                .drop(if (step.technique == Technique.XY_WING) 1 else 0)
+                .map { Candidate(it, digit) }.toSet()
+            Technique.W_WING -> setOf(Candidate(support.first(), digit), Candidate(support.last(), digit))
+            Technique.X_CHAIN, Technique.XY_CHAIN, Technique.AIC, Technique.TWO_STRING_KITE, Technique.SKYSCRAPER -> {
+                val a = step.links.first().from
+                val b = step.links.last().to
+                if (a == b) emptySet() else setOf(a, b)
+            }
+            else -> emptySet()
+        }
     }
 
     private fun evidence(hint: SmartHint.Deduction): BoardHint {
@@ -213,6 +369,10 @@ internal class HintGuideBuilder(
                 primary += step.links.single().to
                 secondary += candidates.filter { it.cell == support.first() || it.cell == support.last() }
             }
+            step.technique == Technique.XY_WING || step.technique == Technique.XYZ_WING -> {
+                val common = step.eliminations.first().value
+                candidates.forEach { if (it.value == common) secondary += it else primary += it }
+            }
             step.technique == Technique.EMPTY_RECTANGLE -> {
                 primary += support.dropLast(2).map { Candidate(it, step.value) }
                 secondary += support.takeLast(2).map { Candidate(it, step.value) }
@@ -232,6 +392,62 @@ internal class HintGuideBuilder(
             support = support.toSet(), candidates = candidates, primary = primary, secondary = secondary,
             links = step.links, isolatedDigit = step.symbols.singleOrNull()
         )
+    }
+
+    private fun wingCases(hint: SmartHint.Deduction): List<HintFrame> {
+        val step = hint.step
+        val support = step.supportCells
+
+        fun forcedWing(assumption: Candidate, wing: Int): HintFrame {
+            val shared = topology.sharedUnit(assumption.cell, wing)
+            val blocked = Candidate(wing, assumption.value)
+            val forced = Candidate(wing, step.eliminations.first().value)
+            return HintFrame(
+                text(
+                    R.string.hint_wing_case,
+                    cell(assumption.cell), digit(assumption.value), cell(wing), unit(shared), digit(forced.value)
+                ),
+                BoardHint(
+                    region = topology.units[shared].toSet(),
+                    candidates = setOf(assumption, blocked, forced),
+                    secondary = setOf(assumption),
+                    removals = setOf(blocked),
+                    primary = setOf(forced),
+                    links = listOf(InferenceLink(assumption, blocked, LinkKind.WEAK, shared))
+                ),
+                R.string.hint_case_title
+            )
+        }
+
+        return when (step.technique) {
+            Technique.XY_WING, Technique.XYZ_WING -> {
+                val pivot = support.first()
+                val common = step.eliminations.first().value
+                hint.candidates[pivot].map { v ->
+                    val assumption = Candidate(pivot, v)
+                    if (v == common) {
+                        HintFrame(
+                            text(R.string.hint_xyz_case, cell(pivot), digit(common)),
+                            BoardHint(
+                                region = support.toSet(),
+                                candidates = setOf(assumption),
+                                secondary = setOf(assumption),
+                                isolatedDigit = common
+                            ),
+                            R.string.hint_case_title
+                        )
+                    } else {
+                        val wing = support.drop(1).single { v in hint.candidates[it] }
+                        forcedWing(assumption, wing)
+                    }
+                }
+            }
+            Technique.W_WING -> {
+                val link = step.links.single()
+                listOf(forcedWing(link.from, support.first()), forcedWing(link.to, support.last()))
+            }
+            else -> emptyList()
+        }
     }
 
     private fun chainLinks(step: LogicalStep): List<HintFrame> {
@@ -319,7 +535,7 @@ internal class HintGuideBuilder(
             Technique.ROW_BOX, Technique.COLUMN_BOX -> Pattern(
                 if (units.first() >= 2 * n) R.string.hint_pointing else R.string.hint_claiming,
                 text(R.string.hint_locked_look, v, unit(units.first())),
-                text(R.string.hint_locked_reason, cells(support), unit(units.last()), v),
+                text(R.string.hint_locked_reason, cells(support), unit(units.last()), v, unit(units.first())),
                 region(units.take(1))
             )
             Technique.X_WING -> fish(R.string.hint_x_wing)
