@@ -39,6 +39,8 @@ import com.kaajjo.libresudoku.ui.theme.LibreSudokuTheme
 @Composable
 fun FirstGameDialog(
     onFinished: () -> Unit,
+    showHints: Boolean = true,
+    smartHints: Boolean = true,
     onDismiss: () -> Unit = { }
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -57,7 +59,9 @@ fun FirstGameDialog(
                     text = stringResource(R.string.first_game_dialog_title),
                     style = MaterialTheme.typography.titleMedium
                 )
-                FirstGameScreen()
+                Box(Modifier.weight(1f, fill = false)) {
+                    FirstGameScreen(showHints, smartHints)
+                }
                 FilledTonalButton(
                     modifier = Modifier.padding(bottom = 12.dp),
                     onClick = onFinished
@@ -70,7 +74,7 @@ fun FirstGameDialog(
 }
 
 @Composable
-fun FirstGameScreen() {
+fun FirstGameScreen(showHints: Boolean = true, smartHints: Boolean = true) {
     Column(
         modifier = Modifier
             .verticalScroll(rememberScrollState())
@@ -90,17 +94,19 @@ fun FirstGameScreen() {
                 text = stringResource(R.string.toolbar_undo_description)
             )
         }
-        ToolRow {
-            ToolbarItem(
-                modifier = Modifier.weight(toolbarWeight),
-                painter = painterResource(R.drawable.ic_lightbulb_stars_24),
-                onClick = { }
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                modifier = Modifier.weight(1f),
-                text = stringResource(R.string.toolbar_hint_description)
-            )
+        if (showHints) {
+            ToolRow {
+                ToolbarItem(
+                    modifier = Modifier.weight(toolbarWeight),
+                    painter = painterResource(R.drawable.ic_lightbulb_stars_24),
+                    onClick = { }
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    modifier = Modifier.weight(1f),
+                    text = stringResource(if (smartHints) R.string.hint_intro else R.string.toolbar_hint_description)
+                )
+            }
         }
         ToolRow {
             var notesMenu by remember { mutableStateOf(false) }

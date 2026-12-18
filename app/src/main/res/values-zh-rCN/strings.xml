@@ -190,8 +190,6 @@
     <string name="dialog_new_game_title">进行中的游戏</string>
     <string name="new_game">新游戏</string>
     <string name="dialog_new_game_text">还有一局游戏正在进行，真的要重新开始吗？</string>
-    <string name="pref_crash_reporting">报告崩溃日志</string>
-    <string name="dialog_crash_report_text">LibreSudoku 崩溃了。您想要向开发人员发送崩溃日志吗\?</string>
     <string name="pref_cross_highlight_subtitle">在纸板上标出一些方框</string>
     <string name="move_games_to_folder_subtitle">选择要移动所选游戏的文件夹</string>
     <string name="help">帮助</string>
@@ -237,7 +235,7 @@
     <string name="page_next">下一个</string>
     <string name="learn_hidden_pairs_1">隐性数对和显性数对几乎是一样的，唯一的区别是它们隐藏在其他候选数中。这两格的共同之处在于，它们含有候选数 6 和 9，且仅有这两个格含有这两个候选项</string>
     <string name="learn_hidden_pairs_title">隐性数对</string>
-    <string name="learn_basic_6">因此，我们只剩下一个可以包含数字4的单元格。这就是单元格R1C3</string>
+    <string name="learn_basic_6">因此，我们只剩下一个可以包含数字4的单元格。这就是单元格R1C2</string>
     <string name="learn_basic_3">此外，R7C5 中的数字 8 使得该行其它格也不能填入 8</string>
     <string name="learn_basic_5">同样的逻辑也适用于行和列。看看第一行。R7C3 中的数字 4 排除了第一行的第三列。R3C5 的数字 4 同时排除了第一行的第四格和第六格，因为在同一个宫内不能有其他的 4。R6C7 排除了第 7 列</string>
     <string name="learn_basic_2">现在让我们来看看数字 8。由于第 4 行第 3 列（R4C3）数字 8 的存在，该列的其它格不能再填入 8</string>
@@ -266,7 +264,6 @@
     <string name="give_up_text">确认放弃吗？放弃后会显示最终答案</string>
     <string name="first_game_dialog_got_it">明白了</string>
     <string name="action_exit">退出</string>
-    <string name="pref_crash_reporting_subtitle">帮助我们修复错误。应用本身不会发送日志，系统将提示您通过电子邮件发送崩溃报告</string>
     <string name="redo">重做</string>
     <string name="action_create">创建</string>
     <string name="restore_backup_error">还原失败</string>
@@ -344,23 +341,13 @@
     <string name="donation_description">永无广告的免费应用。您可以通过下面支持</string>
     <string name="perf_other_summary">记住上次类型和难度，保持屏幕常亮，重置状态…</string>
     <string name="hint_wrong_value_title">错误的数值</string>
-    <string name="hint_wron_value_detail">%2$s 格内的 %1$s 错误</string>
     <string name="nav_back">返回</string>
     <string name="action_apply">应用</string>
     <string name="label_beta">Beta</string>
-    <string name="hint_full_house_group_detail">单元格 %1$s 是这个盒子里唯一空缺的格子，所以你可以用 %2$s 来填充</string>
     <string name="hint_full_house_group_title">唯一候选数</string>
     <string name="font_size_automatic">自动</string>
-    <string name="advanced_hint_title">进阶提示</string>
-    <string name="advanced_hint_in_development">更多技术正在开发中…</string>
-    <string name="hint_naked_single_detail">单元格%1$s只有唯一的候选数%2$s可供填入</string>
-    <string name="hint_hidden_single_detail">单元格%1$s是所在行/列/宫中，唯一含有候选项%2$s的格</string>
-    <string name="settings_advanced_hint_category_techniques">技术</string>
     <string name="action_retry">重试</string>
-    <string name="advanced_hint_no_hint_title">没有提示</string>
     <string name="export_empty_cell">空的格子</string>
-    <string name="advanced_hint_no_hint">无法得到提示。也许现在对我们来说太难了</string>
-    <string name="advanced_hint_summary">实验性提示系统</string>
     <string name="hint_naked_single_title">唯一余数</string>
     <string name="hint_hidden_single_title">隐性唯一数</string>
 </resources>

@@ -7,9 +7,16 @@ internal object BasicTechniques {
      *
      * @param s Current candidate state and evaluation control; the returned move is not applied.
      * @param hidden Whether hidden singles are allowed after Full House and naked singles.
+     * @param focus When present, only return a deduction for this cell
      */
-    fun singles(s: LogicalState, hidden: Boolean): LogicalStep? =
-        findSingle(s, hidden) { technique, cell, value, unit ->
+    fun singles(
+        s: LogicalState,
+        hidden: Boolean,
+        fullHouse: Boolean = true,
+        naked: Boolean = true,
+        focus: Int? = null
+    ): LogicalStep? =
+        findSingle(s, hidden, fullHouse, naked, focus) { technique, cell, value, unit ->
             s.place(technique, cell, value, if (unit < 0) emptyList() else listOf(unit))
         }
 
@@ -25,64 +32,52 @@ internal object BasicTechniques {
     private inline fun <T> findSingle(
         s: LogicalState,
         hidden: Boolean,
+        fullHouse: Boolean = true,
+        naked: Boolean = true,
+        focus: Int? = null,
         found: (technique: Technique, cell: Int, value: Int, unit: Int) -> T
     ): T? {
         // Classify a last empty cell in a unit before generic singles. This matches the
         // scoring convention of Full House and keeps the witness replayable.
-        for (u in s.topology.units.indices) {
-            s.control.tick()
-            var empty = -1
-            for (c in s.topology.units[u]) {
-                if (s.board[c] == 0) {
-                    if (empty >= 0) {
-                        empty = -1
-                        break
-                    }
-                    empty = c
-                }
+        s.indexCandidates()
+        if (fullHouse) {
+            for (u in s.emptyPositions.indices) {
+                val positions = s.emptyPositions[u]
+                if (population(positions) != 1) continue
+                val cell = s.topology.firstCell(u, positions)
+                if (focus != null && cell != focus) continue
+                if (population(s.masks[cell]) != 1) continue
+                s.control.tick(u + 1)
+                return found(Technique.FULL_HOUSE, cell, firstValue(s.masks[cell]), u)
             }
-            if (empty >= 0 && population(s.masks[empty]) == 1) {
-                return found(
-                    Technique.FULL_HOUSE,
-                    empty,
-                    firstValue(s.masks[empty]),
-                    u
-                )
-            }
+            s.control.tick(s.emptyPositions.size)
         }
-        for (c in s.board.indices) {
-            if (population(s.masks[c]) == 1) {
-                return found(
-                    Technique.SINGLE,
-                    c,
-                    firstValue(s.masks[c]),
-                    -1
-                )
+        if (naked) {
+            val cell = when {
+                focus == null -> s.firstNakedSingle()
+                population(s.masks[focus]) == 1 -> focus
+                else -> -1
             }
+            if (cell >= 0) return found(Technique.SINGLE, cell, firstValue(s.masks[cell]), -1)
         }
         if (!hidden) return null
         val n = s.n
-        for (u in s.topology.boxesFirst) {
-            s.control.tick()
-            val unit = s.topology.units[u]
-            var seen = 0
-            var repeated = 0
-            for (c in unit) {
-                val mask = s.masks[c]
-                repeated = repeated or (seen and mask)
-                seen = seen or mask
-            }
-            // Preserve the ascending digit search by selecting the lowest unique bit
-            val unique = seen and repeated.inv()
+        for (i in s.topology.boxesFirst.indices) {
+            val u = s.topology.boxesFirst[i]
+            if (focus != null && u !in s.topology.cellUnits[focus]) continue
+            val unique = if (focus == null) s.hiddenSingles[u] else s.hiddenSingles[u] and s.masks[focus]
             if (unique == 0) continue
+            s.control.tick(i + 1)
             val v = firstValue(unique)
+            val cell = s.topology.firstCell(u, s.positionMask(u, v))
             val tech = when {
                 u < n -> Technique.HIDDEN_SINGLE_ROW
                 u < 2 * n -> Technique.HIDDEN_SINGLE_COLUMN
                 else -> Technique.HIDDEN_SINGLE_SECTION
             }
-            return found(tech, unit.first { s.has(it, v) }, v, u)
+            return found(tech, cell, v, u)
         }
+        s.control.tick(s.topology.boxesFirst.size)
         return null
     }
 
@@ -98,8 +93,9 @@ internal object BasicTechniques {
         // A naked subset maps positions to symbols, a hidden subset maps symbols to
         // positions. Keep both in unit order and reuse storage across units
         val minSize = if (hidden) 1 else 2
-        val pool = IntArray(n)
-        val masks = IntArray(n)
+        val scratch = s.scratch()
+        val pool = scratch.pool
+        val masks = scratch.masks
         for (u in s.topology.units.indices) {
             s.control.check()
             val unit = s.topology.units[u]
@@ -112,7 +108,7 @@ internal object BasicTechniques {
                 masks[count] = mask
                 count++
             }
-            combinations(count, k, s.control) { combo ->
+            combinations(count, k, s.control, scratch.combinations[k]) { combo ->
                 var union = 0
                 var selected = 0
                 for (i in combo) {
@@ -124,17 +120,18 @@ internal object BasicTechniques {
                 val symbols = if (hidden) selected else union
                 val affected = if (hidden) cells else cells.inv()
                 val removals = if (hidden) symbols.inv() else symbols
-                val changes = ArrayList<Candidate>()
+                var changes: ArrayList<Candidate>? = null
                 for (p in unit.indices) {
                     if (affected and (1 shl p) == 0) continue
                     val c = unit[p]
                     var remove = s.masks[c] and removals
                     while (remove != 0) {
-                        changes += Candidate(c, firstValue(remove))
+                        if (changes == null) changes = ArrayList()
+                        changes.add(Candidate(c, firstValue(remove)))
                         remove = remove and (remove - 1)
                     }
                 }
-                if (changes.isEmpty()) return@combinations false
+                if (changes == null) return@combinations false
                 val chosenCells = unit.indices.filter { cells and (1 shl it) != 0 }.map { unit[it] }
                 val tech = when (k) {
                     2 -> if (hidden) {
@@ -174,7 +171,7 @@ internal object BasicTechniques {
             for (digit in 1..n) {
                 val mask = s.positionMask(u, digit)
                 if (population(mask) < 2) continue
-                val first = t.units[u][Integer.numberOfTrailingZeros(mask)]
+                val first = t.firstCell(u, mask)
                 for (v in t.cellUnits[first]) {
                     if (v == u || (u < 2 * n && v < 2 * n)) continue
                     if (mask and t.overlap[u][v] != mask) continue

@@ -3,10 +3,11 @@ package com.kaajjo.libresudoku.ui.game.models
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.PreferencesConstants
+import com.kaajjo.libresudoku.core.hint.CageCombinations
+import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.advanced_hint.AdvancedHintData
 import com.kaajjo.libresudoku.data.database.model.Record
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 
@@ -44,10 +45,7 @@ import com.kaajjo.libresudoku.data.database.model.SudokuBoard
  * @property boardToShare Original puzzle while the QR sheet is open, otherwise null
  * @property showNotesMenu Whether the notes actions menu is expanded.
  * @property showUndoRedoMenu Whether the undo/redo menu is expanded.
- * @property advancedHintMode Whether the advanced hint panel replaces the normal game controls.
- * @property advancedHintLoading Whether an advanced hint is currently being calculated.
- * @property advancedHintData The calculated hint, or null before calculation, after cancellation,
- * or when no hint is available; [advancedHintLoading] distinguishes an unfinished calculation.
+ * @property hint The open walkthrough, or null during normal play
  * @property allRecords Completion records matching the loaded game type and difficulty.
  * @property size The number of rows and columns in [gameBoard].
  */
@@ -82,46 +80,50 @@ data class GameUiState(
     val boardToShare: SudokuBoard? = null,
     val showNotesMenu: Boolean = false,
     val showUndoRedoMenu: Boolean = false,
-    val advancedHintMode: Boolean = false,
-    val advancedHintLoading: Boolean = false,
-    val advancedHintData: AdvancedHintData? = null,
+    val hint: HintSession? = null,
     val allRecords: List<Record> = emptyList()
 ) {
     val size: Int get() = gameBoard.size
+
+    // Digit-first note input can put a highlight value in currCell while the board cell is empty
+    val revealTarget: Cell?
+        get() {
+            if (!gamePlaying || settings.disableHints || hint?.result == null ||
+                hint.result == SmartHint.Unavailable.INVALID
+            ) return null
+            return gameBoard.getOrNull(currCell.row)?.getOrNull(currCell.col)
+                ?.takeIf { !it.locked && it.value == 0 }
+        }
 }
+
+/** A null result means the search is still running */
+data class HintSession(val result: SmartHint? = null, val cage: CageCombinations? = null)
 
 /**
  * Preference values used by the Game screen and its input rules.
  *
  * @property firstGame Whether to show the introductory game dialog and keep gameplay paused.
- * @property fontSize Board text size preference: 0 for automatic, 1 for small, 2 for medium,
- * and 3 for large.
  * @property keepScreenOn Whether the screen should stay on while the Game screen is displayed.
  * @property remainingUse Whether to show remaining digit counts and hide exhausted keyboard digits.
- * @property timerEnabled Whether to display the timer; elapsed game time is tracked independently.
+ * @property timerEnabled Whether to show the timer and allow manual pause during play
  * @property identicalHighlight Whether to highlight cells matching the selected value.
  * @property mistakesMethod Mistake checking mode: 0 for off, 1 for rule violations, and 2 for
  * comparison with the solution.
- * @property positionLines Whether to highlight the selected cell's row and column.
- * @property crossHighlight Whether to highlight the board's alternating boxes where supported.
  * @property funKeyboardOverNum Whether to place the function toolbar above the number keyboard.
  * @property mistakesLimit Whether counted mistakes end the game at [PreferencesConstants.MISTAKES_LIMIT].
  * @property autoEraseNotes Whether entering a value removes conflicting notes from related cells.
  * @property resetTimerOnRestart Whether restarting a game resets its elapsed time.
- * @property disableHints Whether regular hints are disabled.
+ * @property disableHints Whether the hint button is hidden
  * @property inputMethod Preferred input order: 0 for cell-first and 1 for digit-first.
  * @property advancedHintEnabled Whether the advanced hint action is available.
  */
 data class GameSettings(
     val firstGame: Boolean = false,
-    val fontSize: Int = PreferencesConstants.DEFAULT_FONT_SIZE_FACTOR,
     val keepScreenOn: Boolean = PreferencesConstants.DEFAULT_KEEP_SCREEN_ON,
     val remainingUse: Boolean = PreferencesConstants.DEFAULT_REMAINING_USES,
     val timerEnabled: Boolean = PreferencesConstants.DEFAULT_SHOW_TIMER,
     val identicalHighlight: Boolean = PreferencesConstants.DEFAULT_HIGHLIGHT_IDENTICAL,
     val mistakesMethod: Int = PreferencesConstants.DEFAULT_HIGHLIGHT_MISTAKES,
-    val positionLines: Boolean = PreferencesConstants.DEFAULT_POSITION_LINES,
-    val crossHighlight: Boolean = PreferencesConstants.DEFAULT_BOARD_CROSS_HIGHLIGHT,
     val funKeyboardOverNum: Boolean = PreferencesConstants.DEFAULT_FUN_KEYBOARD_OVER_NUM,
     val mistakesLimit: Boolean = PreferencesConstants.DEFAULT_MISTAKES_LIMIT,
     val autoEraseNotes: Boolean = PreferencesConstants.DEFAULT_AUTO_ERASE_NOTES,

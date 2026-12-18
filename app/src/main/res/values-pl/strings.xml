@@ -119,7 +119,7 @@
     <string name="learn_basic_3">Również cyfra 8 w W7K5 blokuje cały rząd w naszym kwadracie</string>
     <string name="learn_basic_4">I zostaje nam tylko jedna komórka, w której może stanąć cyfra 8</string>
     <string name="naked_pairs_title">Nagie pary</string>
-    <string name="learn_basic_6">W rezultacie pozostaje nam tylko jedna komórka, która może zawierać cyfrę 4. Jest to komórka W1K3</string>
+    <string name="learn_basic_6">W rezultacie pozostaje nam tylko jedna komórka, która może zawierać cyfrę 4. Jest to komórka W1K2</string>
     <string name="learn_hidden_pairs_title">Ukryte pary</string>
     <string name="learn_hidden_pairs_1">Ukryte pary są prawie takie same jak nagie pary, z tą różnicą, że są ukryte wśród innych. Te dwie komórki mają coś wspólnego, mogą pomieścić cyfry 6 i 9, i są to jedyne dwa kwadraty, na których mogą stanąć</string>
     <string name="learn_hidden_pairs_2">Możesz stwierdzić, że te dwie komórki zawierają tylko te dwie liczby, a nie pozostałe. Możesz więc usunąć niepotrzebne wartości z tych komórek. Podobnie jak w przypadku nagich par, działa to w ten sam sposób w przypadku kolumn i wierszy</string>
@@ -198,11 +198,8 @@
     <string name="action_move_selected">Przenieś wybrane</string>
     <string name="pref_cross_highlight_subtitle">Zaznacz niektóre kwadraty na tablicy</string>
     <string name="pref_cross_highlight">Krzyżowe zaznaczenie</string>
-    <string name="dialog_crash_report_text">Ups, LibreSudoku właśnie się zawiesiło. Czy chcesz wysłać raport o awarii do programistów\?</string>
     <string name="pref_save_last_diff_and_type_subtitle">Zapamiętaj typ i poziom trudności ostatniej gry</string>
     <string name="pref_date_format">Format daty</string>
-    <string name="pref_crash_reporting">Raportowanie błędu</string>
-    <string name="pref_crash_reporting_subtitle">Pomóż nam naprawiać błędy. Aplikacja sama nie wysyła dzienników, zostaniesz poproszony o wysłanie raportu o awarii e-mailem</string>
     <string name="pref_fun_keyboard_over_num">Panel funkcyjny nad wartościami</string>
     <string name="pref_fun_keyboard_over_num_subtitle">Umieść panel funkcyjny nad planszą</string>
     <string name="pref_delete_stats_summ">Ta czynność usunie wszystkie Twoje statystyki, zapisane gry i rekordy. Nie można jej cofnąć</string>

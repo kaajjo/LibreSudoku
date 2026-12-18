@@ -56,6 +56,7 @@ Built with [Jetpack Compose](https://developer.android.com/jetpack/compose) and 
 - Advanced statistics and game history - previous games list, best and average times for each mode, win streak and percentage
 - Saves. You can continue any unfinished game and start a new one whenever you want
 - Tutorials for playing techniques
+- Step-by-step hints that highlight where to look, explain the technique and let you apply or undo the move
 - Create your own sudoku puzzles!
 - Import custom sudoku files
 
@@ -64,21 +65,27 @@ Install updates through your app store or download a new release from GitHub.
 The app does not check for updates, download APKs, or request internet access.
 
 ## Future plans
-- Better hint system (explain the next move instead of just revealing the value)
 - Complete set of sudoku technique tutorials
 - Custom sudoku from gallery or camera picture
 - More customization options (customize anything that can be customized🔥)
 
-## Generator and logical rating
+## Puzzle generation and solving
 
-The classic generator uses DLX uniqueness checks and a versioned logical rating policy.
+The classic Sudoku generator builds a complete grid using a randomized version of Knuth's Algorithm X. The solver stores candidate placements as bitmasks, one per exact cover constraint, and branches on the constraint with the fewest remaining candidates. The generator then removes clues one at a time. Since the previous puzzle had a unique solution, any alternative solution must differ in the newly emptied cell. The generator restores the clue if it finds such a solution.
+
+A separate logical solver rates each puzzle using progressively larger sets of techniques, from singles to alternating inference chains and ALS-XZ. When the solver stalls, it keeps its deductions and enables the next set. For all board sizes, it records the hardest technique used and sums the weights of the individual steps. On 6x6 and 12x12 boards, the hardest technique determines the difficulty. On 9x9 boards, the total score can raise the difficulty above that level.
+
+Smart hints use the same techniques on the current board. The solver rebuilds candidates from the filled cells. If your notes already reflect an elimination, it verifies the logic and continues to the next step. You can check the candidates in a selected cell, review earlier deductions or follow a chain one link at a time.
+
+In Killer Sudoku, hints check which sets of distinct digits can fill the empty cells of a cage. They can place a forced number or rule out candidates that leave no way to reach the total. Checking a selected cell shows an example sum for each remaining candidate. If an entry repeats a number in the cage or makes the sum impossible, the hint explains why.
+
+At the “All techniques” level, hints can also test a candidate on a copy of the board and follow forced singles. If a cell runs out of candidates or a digit has nowhere to go, the hint shows the contradiction and offers to remove the original candidate. These forcing chains require all three singles techniques to be enabled. They do not affect difficulty ratings.
 
 ## 🌍 Translation
 You can help to translate LibreSudoku into your language at [Hosted Weblate](https://hosted.weblate.org/engage/libresudoku/)\
 [![Translation status](https://hosted.weblate.org/widgets/libresudoku/-/multi-auto.svg)](https://hosted.weblate.org/engage/libresudoku/)
 
 ## Credits
-This project uses a modified version of [QQWing](https://github.com/stephenostermiller/qqwing) - sudoku puzzle generator and solver\
 
 † [Tachiyomi](https://github.com/tachiyomiorg/tachiyomi)
 

@@ -205,8 +205,6 @@
     <string name="pref_date_format">दिनांक प्रारूप</string>
     <string name="pref_fun_keyboard_over_num_subtitle">फ़ंक्शन पैनल को मान कीबोर्ड के ऊपर रखें</string>
     <string name="pref_fun_keyboard_over_num">मानों पर फ़ंक्शन पैनल</string>
-    <string name="pref_crash_reporting">क्रैश रिपोर्टिंग</string>
-    <string name="dialog_crash_report_text">उफ़, LibreSudoku अभी क्रैश हो गया। क्या आप डेवलपर्स को क्रैश रिपोर्ट भेजना चाहते हैं?</string>
     <string name="pref_date_format_custom">कस्टम दिनांक प्रारूप</string>
     <string name="stat_time_best">सर्वोत्तम: %1$s</string>
     <string name="theme_blue">नीला</string>
@@ -268,7 +266,7 @@
     <string name="naked_pairs_end">अब, इससे हमें मदद नहीं मिलेगी अगर उस बॉक्स में कोई अन्य 2 या 3 पेंसिल के निशान न हों। लेकिन चूंकि वे हैं, हम उन्हें हटा सकते हैं! बॉक्स में अन्य सेल 2 या 3 नहीं हो सकते</string>
     <string name="date_started">तारीख शुरू</string>
     <string name="learn_basic_2">आइए अब संख्या 8 पर एक नज़र डालें। पंक्ति 4, कॉलम 3 (R4C3) में संख्या 8 हमारे बॉक्स में पूरे कॉलम को ब्लॉक कर देती है। इसलिए 8 नंबर वहां टिक नहीं सकता</string>
-    <string name="learn_basic_6">परिणामस्वरूप, हमारे पास केवल एक सेल बची है जिसमें संख्या 4 हो सकती है। यह सेल R1C3 है</string>
+    <string name="learn_basic_6">परिणामस्वरूप, हमारे पास केवल एक सेल बची है जिसमें संख्या 4 हो सकती है। यह सेल R1C2 है</string>
     <string name="learn_hidden_pairs_1">छिपे हुए जोड़े लगभग नग्न जोड़ों के समान ही होते हैं, अंतर केवल इतना है कि वे दूसरों के बीच छिपे होते हैं। इन दोनों कोशिकाओं में कुछ समानता है, वे संख्या 6 और 9 रख सकते हैं, और ये केवल दो वर्ग हैं जहां वे खड़े हो सकते हैं</string>
     <string name="learn_hidden_pairs_2">आप यह निष्कर्ष निकाल सकते हैं कि इन दो कोशिकाओं में केवल ये दो संख्याएँ हैं, अन्य नहीं। तो आप इन कोशिकाओं से अनावश्यक मार्कर हटा सकते हैं। नग्न जोड़ियों की तरह, यह स्तंभों और पंक्तियों के साथ भी उसी तरह काम करता है</string>
     <string name="can_continue_label">जारी रख सकते हैं</string>
@@ -282,7 +280,6 @@
     <string name="pref_date_format_custom_textfield_label">प्रारूप</string>
     <string name="pref_cross_highlight_subtitle">बोर्ड पर कुछ बक्सों को हाइलाइट करें</string>
     <string name="pref_save_last_diff_and_type_subtitle">पिछले गेम का प्रकार और कठिनाई याद रखें</string>
-    <string name="pref_crash_reporting_subtitle">बग ठीक करने में हमारी सहायता करें. ऐप स्वयं लॉग नहीं भेजता है, आपको ईमेल द्वारा क्रैश रिपोर्ट भेजने के लिए कहा जाएगा</string>
     <string name="stat_time_current">वर्तमान: %1$s</string>
     <string name="move_games_to_folder_subtitle">उस फ़ोल्डर का चयन करें जिसमें आप चयनित गेम को स्थानांतरित करना चाहते हैं</string>
     <string name="add_to_folder_from_file">किसी फ़ाइल से आयात करें</string>

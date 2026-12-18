@@ -44,7 +44,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -166,16 +165,6 @@ fun SavedGameScreen(
                     .padding(innerPadding)
                     .fillMaxWidth()
             ) {
-                val crossHighlight by viewModel.crossHighlight.collectAsStateWithLifecycle(
-                    initialValue = PreferencesConstants.DEFAULT_BOARD_CROSS_HIGHLIGHT
-                )
-                val fontSizeFactor by viewModel.fontSize.collectAsState(initial = PreferencesConstants.DEFAULT_FONT_SIZE_FACTOR)
-                val fontSizeValue by remember(fontSizeFactor) {
-                    mutableStateOf(
-                        viewModel.getFontSize(factor = fontSizeFactor)
-                    )
-                }
-
                 val pagerState = rememberPagerState(pageCount = { 2 })
                 val pages = listOf(
                     stringResource(R.string.saved_game_current),
@@ -229,22 +218,16 @@ fun SavedGameScreen(
                                 board = viewModel.parsedCurrentBoard,
                                 notes = viewModel.notes,
                                 modifier = boardModifier,
-                                mainTextSize = fontSizeValue,
-                                autoFontSize = fontSizeFactor == 0,
                                 selectedCell = Cell(-1, -1),
                                 onClick = { },
-                                crossHighlight = crossHighlight,
                                 cages = viewModel.killerCages
                             )
 
                             1 -> Board(
                                 board = viewModel.parsedInitialBoard,
                                 modifier = boardModifier,
-                                mainTextSize = fontSizeValue,
-                                autoFontSize = fontSizeFactor == 0,
                                 selectedCell = Cell(-1, -1),
                                 onClick = { },
-                                crossHighlight = crossHighlight,
                                 cages = viewModel.killerCages
                             )
                         }

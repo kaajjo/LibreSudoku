@@ -43,6 +43,30 @@ object RatingPolicy {
      */
     fun usesScoreThresholds(geometry: SudokuGeometry): Boolean = geometry == SudokuGeometry(9, 3, 3)
 
+    internal fun rank(difficulty: GameDifficulty): Int = when (difficulty) {
+        GameDifficulty.Simple -> 0
+        GameDifficulty.Easy -> 1
+        GameDifficulty.Moderate -> 2
+        GameDifficulty.Hard -> 3
+        GameDifficulty.Challenge -> 4
+        GameDifficulty.Unspecified, GameDifficulty.Custom -> error("$difficulty has no difficulty rank")
+    }
+
+    // Each affected row ends with a Full House. Even if every other placement
+    // is a hidden single, 62 holes on 9x9 cost at most 7*4 + 55*14 = 798
+    internal fun canSkipSingles(
+        geometry: SudokuGeometry,
+        maxHoles: Int,
+        target: GameDifficulty,
+        exposeSimple: Boolean
+    ): Boolean {
+        if (target == GameDifficulty.Unspecified || target == GameDifficulty.Custom) return false
+        val rows = (maxHoles + geometry.size - 1) / geometry.size
+        val upperScore = rows * weight(Technique.FULL_HOUSE) + (maxHoles - rows) * weight(Technique.HIDDEN_SINGLE_ROW)
+        val upperLevel = difficulty(geometry, LogicTier.SINGLES, upperScore, exposeSimple)
+        return rank(target) > rank(upperLevel)
+    }
+
     /**
      * A geometry-specific label change does not invalidate ratings for the other sizes.
      *
@@ -146,6 +170,6 @@ object RatingPolicy {
         }
         // A naked-single-only 9x9 board stays eligible for the optional Simple label.
         if (floor == GameDifficulty.Simple && scoreLevel == GameDifficulty.Easy) return floor
-        return if (scoreLevel.ordinal > floor.ordinal) scoreLevel else floor
+        return if (rank(scoreLevel) > rank(floor)) scoreLevel else floor
     }
 }

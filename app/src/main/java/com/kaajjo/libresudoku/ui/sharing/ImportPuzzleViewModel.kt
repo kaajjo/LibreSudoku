@@ -10,7 +10,6 @@ import com.kaajjo.libresudoku.core.sharing.PuzzleCheckLimitException
 import com.kaajjo.libresudoku.core.sharing.PuzzleShareCodec
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.database.model.Folder
-import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.FolderRepository
 import com.kaajjo.libresudoku.navArgs
@@ -40,7 +39,6 @@ import javax.inject.Inject
 class ImportPuzzleViewModel @Inject constructor(
     private val boardRepository: BoardRepository,
     private val folderRepository: FolderRepository,
-    appSettingsManager: AppSettingsManager,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ImportPuzzleUiState())
@@ -54,11 +52,6 @@ class ImportPuzzleViewModel @Inject constructor(
     private var foldersJob: Job? = null
 
     init {
-        viewModelScope.launch {
-            appSettingsManager.fontSize.collect { size ->
-                _uiState.update { it.copy(fontSize = size) }
-            }
-        }
         val link = savedStateHandle.get<String>(PASTED_LINK)
             ?: savedStateHandle.navArgs<ImportPuzzleScreenNavArgs>().link
         if (link != null) checkLink(link)

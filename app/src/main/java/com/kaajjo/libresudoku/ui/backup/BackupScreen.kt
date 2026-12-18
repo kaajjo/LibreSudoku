@@ -221,6 +221,7 @@ fun BackupScreen(
                     title = stringResource(R.string.action_create_backup),
                     subtitle = stringResource(R.string.create_backup_description),
                     painter = rememberVectorPainter(image = Icons.Rounded.FileUpload),
+                    enabled = !viewModel.isCreatingBackup,
                     onClick = { backupOptionsDialog = true }
                 )
             }
@@ -229,6 +230,7 @@ fun BackupScreen(
                     title = stringResource(R.string.action_restore),
                     subtitle = stringResource(R.string.restore_description),
                     painter = rememberVectorPainter(image = Icons.Rounded.FileDownload),
+                    enabled = !viewModel.isCreatingBackup,
                     onClick = { selectFileToRestore.launch(arrayOf("application/json")) }
                 )
             }
@@ -348,20 +350,16 @@ fun BackupScreen(
             onDismissRequest = { backupOptionsDialog = false },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.createBackup(
-                        backupSettings = selectedOptions.contains(1),
-                        onCreated = { backupCreated ->
-                            if (backupCreated) {
-                                saveBackupFile.launch(BackupData.nameManual)
-                            } else {
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        context.getString(R.string.creating_backup_error)
-                                    )
-                                }
-                            }
+                    val includeSettings = selectedOptions.contains(1)
+                    scope.launch {
+                        if (viewModel.createBackup(includeSettings)) {
+                            saveBackupFile.launch(BackupData.nameManual)
+                        } else {
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.creating_backup_error)
+                            )
                         }
-                    )
+                    }
                     backupOptionsDialog = false
                 }) {
                     Text(stringResource(R.string.action_create))

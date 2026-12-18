@@ -3,16 +3,14 @@ package com.kaajjo.libresudoku.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import com.kaajjo.libresudoku.ui.theme.ColorUtils.blend
 import com.kaajjo.libresudoku.ui.theme.ColorUtils.harmonizeWithPrimary
 
 object BoardColors {
     inline val foregroundColor: Color
         @Composable
-        get() = MaterialTheme.colorScheme.onSurface.blend(
-            MaterialTheme.colorScheme.primary,
-            fraction = 0.65f
-        )
+        get() = MaterialTheme.colorScheme.primary
 
     inline val notesColor: Color
         @Composable
@@ -20,12 +18,12 @@ object BoardColors {
             MaterialTheme.colorScheme.secondary,
             0.4f
         )
+
     inline val altForegroundColor: Color
         @Composable
-        get() = MaterialTheme.colorScheme.onSurfaceVariant.blend(
-            MaterialTheme.colorScheme.secondary,
-            0.5f
-        ).copy(alpha = 0.85f)
+        get() = with(MaterialTheme.colorScheme) {
+            if (surface.luminance() > 0.5f) onSurface.copy(alpha = 0.85f) else onSurface
+        }
 
     inline val errorColor: Color
         @Composable

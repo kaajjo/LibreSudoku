@@ -28,12 +28,7 @@ internal class ShuffledClueRemoval(
         initialNodes = engine.searchNodes
     }
 
-    private val forced = ForcedClueCheck(topology, solution)
-    private val alternative = if (geometry.size == 6) {
-        SixBySixAlternativeCheck(topology, nodeLimit, checkpoint)
-    } else {
-        null
-    }
+    private val removal = ClueRemovalCheck(topology, solution, engine.layout, nodeLimit, checkpoint)
     private val indices = IntArray(topology.cells) { it }
     private val board = IntArray(topology.cells)
     private val givens = if (order == RemovalOrder.CHOICE_TWO) IntArray(topology.units.size) else null
@@ -50,32 +45,23 @@ internal class ShuffledClueRemoval(
         check(hasNext)
         passes++
         checkpoint()
+        removal.reset()
         solution.copyInto(board)
         indices.shuffle(random)
         givens?.fill(topology.n)
         var holes = 0
         var checks = 0
         var nodes = initialNodes
-        var singlesOnly = true
 
         for (i in indices.indices) {
             checkpoint()
             if (givens != null) chooseFromTwo(i, givens)
             val cell = indices[i]
-            val value = board[cell]
-            board[cell] = 0
+            val accepted = removal.remove(cell)
+            nodes += removal.nodes
             checks++
-
-            if (!forced.isForced(board, cell, checkpoint)) {
-                val ambiguous = alternative?.exists(board, cell, value)
-                    ?: engine.hasAlternativeAfterRemoval(board, cell, value, checkpoint, nodeLimit)
-                nodes += alternative?.nodes ?: engine.searchNodes
-                if (ambiguous) {
-                    board[cell] = value
-                    continue
-                }
-                singlesOnly = false
-            }
+            if (!accepted) continue
+            board[cell] = 0
 
             if (givens != null) {
                 for (unit in topology.cellUnits[cell]) {
@@ -86,8 +72,8 @@ internal class ShuffledClueRemoval(
         }
         checkpoint()
         // If every accepted clue was forced, reversing the removals solves the puzzle by singles
-        if (singlesOnly && skipSingles) return null
-        return GeneratedPuzzle(board, solution, checks, nodes)
+        if (removal.singlesOnly && skipSingles) return null
+        return GeneratedPuzzle(board, solution, checks, nodes, removal.singlesOnly)
     }
 
     private fun chooseFromTwo(start: Int, counts: IntArray) {

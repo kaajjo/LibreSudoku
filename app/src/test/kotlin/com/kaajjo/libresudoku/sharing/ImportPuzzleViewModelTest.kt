@@ -45,7 +45,6 @@ class ImportPuzzleViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val boards = mockk<BoardRepository>()
     private val folders = MutableStateFlow(listOf(Folder(4, "Killer", ZonedDateTime.now())))
-    private val fontSizes = MutableStateFlow(2)
     private val savedState = SavedStateHandle()
     private lateinit var model: ImportPuzzleViewModel
     private val link = "libresudoku://p/1/k6/DJOQWYSAaEKMKMCUaEWYGAOQOQWYCIaEKMSADAcLBwUFCQcLAwcHCwMHBQmOdvAn"
@@ -60,7 +59,6 @@ class ImportPuzzleViewModelTest {
     private fun createViewModel(handle: SavedStateHandle) = ImportPuzzleViewModel(
         boardRepository = boards,
         folderRepository = mockk { every { getAll() } returns folders },
-        appSettingsManager = mockk { every { fontSize } returns fontSizes },
         savedStateHandle = handle
     )
 
@@ -71,7 +69,7 @@ class ImportPuzzleViewModelTest {
     }
 
     @Test
-    fun `invalid paste can be retried and preview follows the board font setting`() = runTest(dispatcher) {
+    fun `invalid paste can be retried`() = runTest(dispatcher) {
         model.sendEvent(ImportPuzzleUiEvent.PasteLink(null))
         val error = model.uiState.first { it.error != null }
         assertEquals(R.string.puzzle_bad_link, error.error)
@@ -81,10 +79,6 @@ class ImportPuzzleViewModelTest {
         assertNull(model.uiState.value.error)
         assertEquals(6, preview.cells.size)
         assertTrue(preview.cages.isNotEmpty())
-        assertEquals(2, model.uiState.value.fontSize)
-        fontSizes.value = 0
-        runCurrent()
-        assertEquals(0, model.uiState.value.fontSize)
         coVerify(exactly = 0) { boards.insert(any<SudokuBoard>()) }
     }
 

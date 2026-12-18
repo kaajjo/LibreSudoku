@@ -27,7 +27,8 @@ object DlxGenerator {
 
         fun next(skipSingles: Boolean): GeneratedPuzzle? {
             if (plan.order == RemovalOrder.TOP_K) {
-                return generateWithSolution(type, target(), random, topK, nodeLimit, checkpoint)
+                val puzzle = generateWithSolution(type, target(), random, topK, nodeLimit, checkpoint)
+                return puzzle.takeUnless { skipSingles && it.provenBySingles }
             }
             // Choose a target once per full solution, even for a variable range
             val current = passes ?: ShuffledClueRemoval(

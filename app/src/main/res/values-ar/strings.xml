@@ -140,7 +140,7 @@
     <string name="learn_basic_title">أساسيات</string>
     <string name="learn_basic_1">دعنا نختار المربع رقم 7. هناك بالفعل أربع خلايا مملوءة</string>
     <string name="learn_basic_4">وهذا يترك لنا خلية واحدة يمكننا أن نضع فيها الرقم 8</string>
-    <string name="learn_basic_6">نتيجة لذلك، لا يتوفر لدينا إلى خلية واحدة يمكننا أن نضع فيها الرقم 4. هذه الخلية هي ص1ع3</string>
+    <string name="learn_basic_6">نتيجة لذلك، لا يتوفر لدينا إلى خلية واحدة يمكننا أن نضع فيها الرقم 4. هذه الخلية هي ص1ع2</string>
     <string name="learn_hidden_pairs_title">الأرقام المزدوجة المخفية</string>
     <string name="page_next">التالي</string>
     <string name="libraries_licenses_title">رخص البرمجيات مفتوحة المصدر</string>
@@ -211,8 +211,6 @@
     <string name="move_games_to_folder_subtitle">حدد المجلد الذي تريد نقل الألعاب المحددة إليه</string>
     <string name="pref_cross_highlight_subtitle">قم بتمييز بعض المربعات على اللوحة</string>
     <string name="pref_cross_highlight">التمييز التقاطعي</string>
-    <string name="pref_crash_reporting">الإبلاغ عن عطل</string>
-    <string name="pref_crash_reporting_subtitle">ساعدنا في إصلاح الأخطاء. لا يرسل التطبيق أي سجلات من تلقاء نفسه ، سيُطلب منك إرسال تقرير التعطل عبر البريد الإلكتروني</string>
     <string name="pref_fun_keyboard_over_num">لوحة الوظائف فوق القيم</string>
     <string name="pref_date_format">تنسيق التاريخ</string>
     <string name="pref_save_last_diff_and_type">تذكر النوع والصعوبة</string>
@@ -280,7 +278,6 @@
         <item quantity="other">هل أنت متأكد من رغبتك في حذف %1$d لعبة؟</item>
     </plurals>
     <string name="pref_board_theme_subtitle">تخصيص مظهر لوحة سودوكو</string>
-    <string name="dialog_crash_report_text">عفوًا ، تعطل LibreSudoku للتو. هل تريد إرسال تقرير تعطل للمطورين؟</string>
     <string name="pref_save_last_diff_and_type_subtitle">تذكر نوع اللعبة الأخيرة وصعوبتها</string>
     <string name="pref_fun_keyboard_over_num_subtitle">ضع لوحة الوظائف فوق لوحة مفاتيح القيم</string>
     <string name="onboard_restore_backup">استعادة النسخة الاحتياطية</string>

@@ -74,6 +74,9 @@ sealed interface GameUiEvent {
      */
     data object ApplyAdvancedHint : GameUiEvent
 
+    /** Use the timed reveal for the originally selected cell instead of a logical step */
+    data object RevealSelectedCell : GameUiEvent
+
     /**
      * Switches between the player's board and the solution after the game has ended
      */

@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -56,17 +57,25 @@ class HomeViewModel
         GameType.Killer6x6
     )
 
-    val lastSelectedGameDifficultyType = appSettingsManager.lastSelectedGameDifficultyType
-    val saveSelectedGameDifficultyType = appSettingsManager.saveSelectedGameDifficultyType
-
     var selectedDifficulty by mutableStateOf(difficulties.first())
+        private set
     var selectedType by mutableStateOf(types.first())
+        private set
+
+    private val restoreSelection = viewModelScope.launch {
+        if (appSettingsManager.saveSelectedGameDifficultyType.first()) {
+            val (difficulty, type) = appSettingsManager.lastSelectedGameDifficultyType.first()
+            selectedDifficulty = difficulty
+            selectedType = type
+        }
+    }
 
     val generation = GenerationSession(viewModelScope, onError = { exception ->
         Log.e(TAG, "Unable to generate or save a Sudoku puzzle", exception)
     })
 
     fun startGame() {
+        restoreSelection.cancel()
         val type = selectedType
         val difficulty = selectedDifficulty
         val previousGame = lastSavedGame.value
@@ -106,17 +115,19 @@ class HomeViewModel
     }
 
     fun changeDifficulty(diff: Int) {
-        val indexToSet = difficulties.indexOf(selectedDifficulty) + diff
-        if (indexToSet >= 0 && indexToSet < difficulties.count()) {
-            selectedDifficulty = difficulties[indexToSet]
-        }
+        restoreSelection.cancel()
+        selectedDifficulty = difficulties.cycle(selectedDifficulty, diff)
     }
 
     fun changeType(diff: Int) {
-        val indexToSet = types.indexOf(selectedType) + diff
-        if (indexToSet >= 0 && indexToSet < types.count()) {
-            selectedType = types[indexToSet]
-        }
+        restoreSelection.cancel()
+        selectedType = types.cycle(selectedType, diff)
+    }
+
+    private fun <T> List<T>.cycle(current: T, step: Int): T {
+        val index = indexOf(current)
+        if (index == -1) return if (step < 0) last() else first()
+        return this[(index + step).mod(size)]
     }
 
     private companion object {

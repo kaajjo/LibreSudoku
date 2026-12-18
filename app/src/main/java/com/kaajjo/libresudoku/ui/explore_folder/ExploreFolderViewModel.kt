@@ -13,14 +13,8 @@ import com.kaajjo.libresudoku.core.qqwing.QQWingController
 import com.kaajjo.libresudoku.ui.components.generation.GenerationSession
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
-import com.kaajjo.libresudoku.domain.usecase.UpdateManyBoardsUseCase
-import com.kaajjo.libresudoku.domain.usecase.board.DeleteBoardUseCase
-import com.kaajjo.libresudoku.domain.usecase.board.DeleteBoardsUseCase
-import com.kaajjo.libresudoku.domain.usecase.board.GetBoardsInFolderWithSavedUseCase
-import com.kaajjo.libresudoku.domain.usecase.board.InsertBoardUseCase
-import com.kaajjo.libresudoku.domain.usecase.board.UpdateBoardUseCase
-import com.kaajjo.libresudoku.domain.usecase.folder.GetFolderUseCase
-import com.kaajjo.libresudoku.domain.usecase.folder.GetFoldersUseCase
+import com.kaajjo.libresudoku.domain.repository.BoardRepository
+import com.kaajjo.libresudoku.domain.repository.FolderRepository
 import com.kaajjo.libresudoku.navArgs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -30,20 +24,14 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ExploreFolderViewModel @Inject constructor(
-    getFolderUseCase: GetFolderUseCase,
-    getBoardsInFolderWithSavedUseCase: GetBoardsInFolderWithSavedUseCase,
-    private val updateBoardUseCase: UpdateBoardUseCase,
-    private val updateManyBoardsUseCase: UpdateManyBoardsUseCase,
-    private val deleteBoardUseCase: DeleteBoardUseCase,
-    private val deleteBoardsUseCase: DeleteBoardsUseCase,
-    private val insertBoardUseCase: InsertBoardUseCase,
-    getFoldersUseCase: GetFoldersUseCase,
+    private val boardRepository: BoardRepository,
+    folderRepository: FolderRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     private val folderUid = savedStateHandle.navArgs<ExploreFolderScreenNavArgs>().folderUid
 
-    val folder = getFolderUseCase(folderUid)
-    val games = getBoardsInFolderWithSavedUseCase(folderUid)
+    val folder = folderRepository.get(folderUid)
+    val games = boardRepository.getInFolderWithSaved(folderUid)
 
     var gameUidToPlay: Long? by mutableStateOf(null)
     var isPlayedBefore by mutableStateOf(false)
@@ -52,7 +40,7 @@ class ExploreFolderViewModel @Inject constructor(
     var inSelectionMode by mutableStateOf(false)
     var selectedBoardsList by mutableStateOf(emptyList<SudokuBoard>())
 
-    val folders = getFoldersUseCase()
+    val folders = folderRepository.getAll()
 
     val generation = GenerationSession(viewModelScope, onError = { exception ->
         Log.e(TAG, "Unable to generate or save Sudoku puzzles for a folder", exception)
@@ -69,7 +57,7 @@ class ExploreFolderViewModel @Inject constructor(
                 val solved = qqWingController.solve(boardToSolve, board.type)
 
                 if (qqWingController.solutionCount == 1) {
-                    updateBoardUseCase(
+                    boardRepository.update(
                         board.copy(solvedBoard = sudokuParser.boardToString(solved))
                     )
                     readyToPlay = true
@@ -97,7 +85,7 @@ class ExploreFolderViewModel @Inject constructor(
 
     fun deleteSelected() {
         viewModelScope.launch(Dispatchers.IO) {
-            deleteBoardsUseCase(selectedBoardsList)
+            boardRepository.delete(selectedBoardsList)
             selectedBoardsList = emptyList()
             inSelectionMode = false
         }
@@ -105,13 +93,13 @@ class ExploreFolderViewModel @Inject constructor(
 
     fun deleteGame(board: SudokuBoard) {
         viewModelScope.launch {
-            deleteBoardUseCase(board)
+            boardRepository.delete(board)
         }
     }
 
     fun moveBoards(folderUid: Long) {
         viewModelScope.launch {
-            updateManyBoardsUseCase(
+            boardRepository.update(
                 selectedBoardsList.map { it.copy(folderId = folderUid) }
             )
             selectedBoardsList = emptyList()
@@ -132,7 +120,7 @@ class ExploreFolderViewModel @Inject constructor(
                 folderId = folderUid,
                 ratingMetadata = result.ratingMetadata
             )
-            withContext(Dispatchers.IO) { insertBoardUseCase(board) }
+            withContext(Dispatchers.IO) { boardRepository.insert(board) }
         }
     }
 

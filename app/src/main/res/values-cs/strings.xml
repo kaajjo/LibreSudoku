@@ -33,7 +33,7 @@
     <string name="learn_basic_1">Vyberme rámeček číslo 7. Zde jsou již vyplněny čtyři buňky</string>
     <string name="learn_basic_3">Také číslo 8 v R7C5 blokuje celý řádek v našem rámečku</string>
     <string name="learn_basic_5">Stejná logika platí pro řádky a sloupce. Podívejte se na první řádek. Zde číslo 4 v R7C3 blokuje třetí sloupec v naší řadě. Číslo 4 v R3C5 blokuje hned dva sloupce (4 a 6), protože ve stejném rámečku nemohou být žádné další čtyřky. R6C7 blokuje sloupec číslo 7</string>
-    <string name="learn_basic_6">V důsledku toho nám zbývá pouze jedna buňka, ve které může stát číslo 4. Je to buňka R1C3</string>
+    <string name="learn_basic_6">V důsledku toho nám zbývá pouze jedna buňka, ve které může stát číslo 4. Je to buňka R1C2</string>
     <string name="learn_hidden_pairs_1">Skryté dvojice jsou téměř stejné jako nahé dvojice, jen s tím rozdílem, že jsou skryté mezi ostatními. Tyto dvě buňky mají něco společného, a sice že se v nich mohou nacházet čísla 6 a 9, a jsou to jediná dvě políčka, kde se mohou nacházet</string>
     <string name="page_previous">Předchozí</string>
     <string name="learn_hidden_pairs_2">Z toho lze vyvodit, že tyto dvě buňky budou obsahovat pouze tato dvě čísla, nikoliv ostatní. Můžete tedy z těchto buněk odstranit zbytečné značky. Stejně jako u nahých dvojic to funguje se sloupci a řádky stejným způsobem</string>
@@ -255,9 +255,6 @@
     <string name="move_games_to_folder_subtitle">Vyberte složku, do které chcete přesunout vybrané hry</string>
     <string name="pref_cross_highlight_subtitle">Zvýraznit některé rámečky na desce</string>
     <string name="pref_cross_highlight">Zvýraznění kříže</string>
-    <string name="pref_crash_reporting">Hlášení o selhání</string>
-    <string name="pref_crash_reporting_subtitle">Pomozte nám opravit chyby. Aplikace sama o sobě neodesílá žádné protokoly, budete vyzváni k odeslání hlášení o pádu e-mailem</string>
-    <string name="dialog_crash_report_text">Jejda, LibreSudoku právě spadlo. Chcete poslat hlášení o pádu vývojářům?</string>
     <string name="pref_fun_keyboard_over_num">panel funkcí nad hodnotami</string>
     <string name="pref_fun_keyboard_over_num_subtitle">Umístit panel funkcí nad klávesnici hodnot</string>
     <string name="pref_date_format_custom_label">Vlastní</string>

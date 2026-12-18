@@ -1,8 +1,8 @@
 package com.kaajjo.libresudoku.generation
 
 import com.kaajjo.libresudoku.core.generator.dlx.ClassicPuzzleGenerator
+import com.kaajjo.libresudoku.core.generator.dlx.ClueRemovalCheck
 import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
-import com.kaajjo.libresudoku.core.generator.dlx.ForcedClueCheck
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
 import com.kaajjo.libresudoku.core.generator.rating.Topology
 import com.kaajjo.libresudoku.generation.validation.IndependentOracle
@@ -61,18 +61,18 @@ class DlxRemovalRegressionTest {
         val all = IndependentOracle(geometry).solve(limit = 289)
         check(all.size == 288)
         val solution = all.first()
-        val proof = ForcedClueCheck(Topology.of(geometry), solution)
-        val board = IntArray(16)
+        val layout = DlxEngine(4, 2, 2, Random(2)).layout
+        val proof = ClueRemovalCheck(Topology.of(geometry), solution, layout, 2_000_000L) {}
         // Count all solutions agreeing on at least the givens in each mask
         val counts = IntArray(1 shl 16)
         for (grid in all) {
             var match = 0
-            for (i in board.indices) {
+            for (i in solution.indices) {
                 if (grid[i] == solution[i]) match = match or (1 shl i)
             }
             counts[match]++
         }
-        for (i in board.indices) {
+        for (i in solution.indices) {
             val bit = 1 shl i
             for (mask in counts.indices) {
                 if (mask and bit == 0) counts[mask] += counts[mask or bit]
@@ -85,20 +85,19 @@ class DlxRemovalRegressionTest {
         var ambiguous = 0
         for (mask in counts.indices) {
             if (counts[mask] != 1) continue
-            for (i in board.indices) {
-                board[i] = if (mask and (1 shl i) != 0) solution[i] else 0
+            proof.reset()
+            for (i in solution.indices) {
+                if (mask and (1 shl i) == 0) check(proof.remove(i))
             }
-            for (cell in board.indices) {
-                if (board[cell] == 0) continue
-                board[cell] = 0
+            for (cell in solution.indices) {
+                if (mask and (1 shl cell) == 0) continue
                 val unique = counts[mask xor (1 shl cell)] == 1
-                if (proof.isForced(board, cell) {}) {
+                if (proof.isForced(cell)) {
                     check(unique) { "Incorrect shortcut for mask=$mask cell=$cell" }
                     proven++
                 }
                 checked++
                 if (!unique) ambiguous++
-                board[cell] = solution[cell]
             }
         }
         check(proven > 0 && ambiguous > 0)

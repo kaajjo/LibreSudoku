@@ -3,8 +3,6 @@ package com.kaajjo.libresudoku.ui.gameshistory.savedgame
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,15 +10,13 @@ import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.utils.SudokuParser
-import com.kaajjo.libresudoku.core.utils.SudokuUtils
 import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
-import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
+import com.kaajjo.libresudoku.domain.repository.FolderRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
-import com.kaajjo.libresudoku.domain.usecase.folder.GetFolderUseCase
 import com.kaajjo.libresudoku.navArgs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -37,15 +33,13 @@ class SavedGameViewModel
 @Inject constructor(
     private val boardRepository: BoardRepository,
     private val savedGameRepository: SavedGameRepository,
-    private val getFolderUseCase: GetFolderUseCase,
+    private val folderRepository: FolderRepository,
     appSettingsManager: AppSettingsManager,
-    themeSettingsManager: ThemeSettingsManager,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     val navArgs: SavedGameScreenNavArgs = savedStateHandle.navArgs()
     val boardUid = navArgs.gameUid
 
-    val fontSize = appSettingsManager.fontSize
     val dateFormat = appSettingsManager.dateFormat
 
     var savedGame by mutableStateOf<SavedGame?>(null)
@@ -63,8 +57,6 @@ class SavedGameViewModel
 
     private val _gameProgressPercentage = MutableStateFlow(0)
     val gameProgressPercentage = _gameProgressPercentage.asStateFlow()
-
-    val crossHighlight = themeSettingsManager.boardCrossHighlight
 
     fun updateGameDetails() {
         viewModelScope.launch(Dispatchers.IO) {
@@ -98,7 +90,7 @@ class SavedGameViewModel
 
                 viewModelScope.launch {
                     boardEntity.folderId?.let { folderUid ->
-                        val folder = getFolderUseCase(folderUid)
+                        val folder = folderRepository.get(folderUid)
                         folder.collectLatest {
                             _gameFolder.emit(it)
                         }
@@ -122,13 +114,5 @@ class SavedGameViewModel
             }
             _gameProgressPercentage.emit((count.toFloat() / totalCells.toFloat() * 100f).toInt())
         }
-    }
-
-    fun getFontSize(factor: Int): TextUnit {
-        boardEntity?.let {
-            val sudokuUtils = SudokuUtils()
-            return sudokuUtils.getFontSize(it.type, factor)
-        }
-        return 24.sp
     }
 }

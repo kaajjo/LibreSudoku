@@ -13,13 +13,10 @@ import com.kaajjo.libresudoku.data.database.model.Record
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
-import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
-import com.kaajjo.libresudoku.domain.usecase.board.GetBoardUseCase
-import com.kaajjo.libresudoku.domain.usecase.board.UpdateBoardUseCase
-import com.kaajjo.libresudoku.domain.usecase.record.GetAllRecordsUseCase
+import com.kaajjo.libresudoku.domain.usecase.SaveGameUseCase
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import kotlinx.coroutines.Dispatchers
@@ -78,17 +75,16 @@ class GameViewModelHintTest {
             )
         )
         val recordRepository = FakeRecordRepository()
+        val savedGameRepository = FakeSavedGameRepository()
         viewModel = GameViewModel(
-            savedGameRepository = FakeSavedGameRepository(),
+            savedGameRepository = savedGameRepository,
+            saveGame = SaveGameUseCase(savedGameRepository, recordRepository),
             appSettingsManager = appSettingsManager,
             recordRepository = recordRepository,
-            updateBoardUseCase = UpdateBoardUseCase(boardRepository),
-            getBoardUseCase = GetBoardUseCase(boardRepository),
-            themeSettingsManager = ThemeSettingsManager(context),
+            boardRepository = boardRepository,
             savedStateHandle = SavedStateHandle(
                 mapOf("gameUid" to BOARD_UID, "playedBefore" to false)
             ),
-            getAllRecordsUseCase = GetAllRecordsUseCase(recordRepository),
             timeSource = mainDispatcher.scheduler.timeSource
         )
 

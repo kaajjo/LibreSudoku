@@ -2,7 +2,6 @@ package com.kaajjo.libresudoku.ui.sharing.models
 
 import androidx.annotation.StringRes
 import com.kaajjo.libresudoku.core.Cell
-import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
@@ -12,7 +11,6 @@ import com.kaajjo.libresudoku.data.database.model.SudokuBoard
  *
  * @property isChecking Whether the link is being decoded and checked against saved games
  * @property preview The verified puzzle, or null until a link passes validation
- * @property fontSize Board text size preference, with zero for automatic sizing
  * @property folderDialog The active folder picker or name editor, if any
  * @property isSaving Whether actions are locked while opening or saving the puzzle
  * @property error Inline error message for the current import step
@@ -20,7 +18,6 @@ import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 data class ImportPuzzleUiState(
     val isChecking: Boolean = false,
     val preview: PuzzlePreview? = null,
-    val fontSize: Int = PreferencesConstants.DEFAULT_FONT_SIZE_FACTOR,
     val folderDialog: FolderDialog? = null,
     val isSaving: Boolean = false,
     @StringRes val error: Int? = null

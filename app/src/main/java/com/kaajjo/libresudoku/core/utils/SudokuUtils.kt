@@ -1,7 +1,5 @@
 package com.kaajjo.libresudoku.core.utils
 
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.sp
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.qqwing.GameType
@@ -126,42 +124,5 @@ class SudokuUtils {
             }
         }
         return newNotes
-    }
-
-    // factor: 1 - small, 2 - medium, 3 - big
-    fun getFontSize(type: GameType, factor: Int): TextUnit {
-        return when (type) {
-            GameType.Unspecified -> {
-                when (factor) {
-                    2 -> 26.sp
-                    3 -> 34.sp
-                    else -> 22.sp
-                }
-            }
-
-            GameType.Default9x9, GameType.Killer9x9 -> {
-                when (factor) {
-                    2 -> 28.sp
-                    3 -> 36.sp
-                    else -> 22.sp
-                }
-            }
-
-            GameType.Default12x12, GameType.Killer12x12 -> {
-                when (factor) {
-                    2 -> 24.sp
-                    3 -> 32.sp
-                    else -> 18.sp
-                }
-            }
-
-            GameType.Default6x6, GameType.Killer6x6 -> {
-                when (factor) {
-                    2 -> 34.sp
-                    3 -> 40.sp
-                    else -> 24.sp
-                }
-            }
-        }
     }
 }

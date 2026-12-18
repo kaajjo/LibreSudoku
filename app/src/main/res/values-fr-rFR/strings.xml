@@ -163,7 +163,7 @@
     <string name="learn_basic_3">De plus, le chiffre 8 dans L7C5 bloque toute la rangée de notre bloc</string>
     <string name="learn_basic_4">Et il ne nous reste qu\'une seule cellule dans laquelle le chiffre 8 peut se trouver</string>
     <string name="learn_basic_5">La même logique s\'applique aux lignes et aux colonnes, regardez la première ligne. Ici, le chiffre 4 dans R7C3 bloque la troisième colonne de notre rangée. Le nombre 4 dans R3C5 bloque deux colonnes à la fois (4 et 6), car il ne peut y avoir d\'autres quatre dans le même bloc. R6C7 bloque la colonne numéro 7</string>
-    <string name="learn_basic_6">En conséquence, il ne nous reste qu\'une seule cellule dans laquelle le chiffre 4 peut figurer. C\'est la cellule R1C3</string>
+    <string name="learn_basic_6">En conséquence, il ne nous reste qu\'une seule cellule dans laquelle le chiffre 4 peut figurer. C\'est la cellule R1C2</string>
     <string name="learn_hidden_pairs_title">Paires cachées</string>
     <string name="learn_hidden_pairs_1">Les paires cachées sont presque les mêmes que les paires nues, la seule différence étant qu\'elles sont cachées parmi les autres. Ces deux cellules ont quelque chose en commun, à savoir qu\'elles peuvent contenir les chiffres 6 et 9, et ce sont les deux seules cases ici où elles peuvent figurer</string>
     <string name="learn_hidden_pairs_2">De cela, vous pouvez conclure que ces deux cellules ne contiendront que ces deux chiffres, et pas d\'autres. Vous pouvez donc supprimer les marques inutiles de ces cellules. Comme pour les paires nues, cela fonctionne avec les colonnes et les lignes de la même manière</string>
@@ -256,9 +256,6 @@
     <string name="move_games_to_folder_subtitle">Sélectionnez le dossier dans lequel vous souhaitez déplacer les jeux désignés</string>
     <string name="pref_cross_highlight_subtitle">Mettre en surbrillance certains blocs sur le plateau de jeu</string>
     <string name="pref_cross_highlight">Mise en évidence des croisements</string>
-    <string name="pref_crash_reporting">Rapport d\'incident</string>
-    <string name="dialog_crash_report_text">Oups, LibreSudoku vient de planter. Souhaitez-vous envoyer un rapport de plantage aux développeurs \?</string>
-    <string name="pref_crash_reporting_subtitle">Aidez-nous à corriger les bugs. L\'application n\'envoie aucun journal par elle-même, vous serez invité à envoyer un rapport de plantage par e-mail</string>
     <string name="pref_date_format_custom_label">Personnalisé</string>
     <string name="redo">Refaire</string>
     <string name="theme_blue">Bleu</string>

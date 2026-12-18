@@ -1,41 +1,64 @@
 package com.kaajjo.libresudoku.ui.settings.advanced_hint
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.PreferencesConstants
-import com.kaajjo.libresudoku.core.qqwing.advanced_hint.AdvancedHintSettings
+import com.kaajjo.libresudoku.core.hint.HintLevel
+import com.kaajjo.libresudoku.core.hint.HintSettings
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.PreferenceRow
+import com.kaajjo.libresudoku.ui.components.PreferenceRowSwitch
 import com.kaajjo.libresudoku.ui.components.ScrollbarLazyColumn
-import com.kaajjo.libresudoku.ui.gameshistory.ColorfulBadge
 import com.kaajjo.libresudoku.ui.settings.SettingsCategory
 import com.kaajjo.libresudoku.ui.settings.SettingsScaffoldLazyColumn
-import com.kaajjo.libresudoku.ui.theme.ColorUtils.blend
-import com.kaajjo.libresudoku.ui.theme.ColorUtils.harmonizeWithPrimary
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
@@ -45,110 +68,178 @@ fun SettingsAdvancedHintScreen(
     viewModel: SettingsAdvancedHintViewModel = hiltViewModel(),
     navigator: DestinationsNavigator
 ) {
-    val advancedHintEnabled by viewModel.advancedHintEnabled.collectAsStateWithLifecycle(
-        PreferencesConstants.DEFAULT_ADVANCED_HINT
-    )
-    val advancedHintSettings by viewModel.advancedHintSettings.collectAsStateWithLifecycle(
-        AdvancedHintSettings()
-    )
-    SettingsScaffoldLazyColumn(
-        navigator = navigator,
-        titleText = stringResource(R.string.advanced_hint_title)
-    ) { paddingValues ->
+    val disabled by viewModel.hintsDisabled.collectAsStateWithLifecycle(PreferencesConstants.DEFAULT_HINTS_DISABLED)
+    val smart by viewModel.advancedHintEnabled.collectAsStateWithLifecycle(PreferencesConstants.DEFAULT_ADVANCED_HINT)
+    val options by viewModel.advancedHintSettings.collectAsStateWithLifecycle(HintSettings())
+    var showLevels by rememberSaveable { mutableStateOf(false) }
+
+    SettingsScaffoldLazyColumn(navigator = navigator, titleText = stringResource(R.string.hint_title)) { padding ->
         ScrollbarLazyColumn(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.padding(padding).fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-            item { Spacer(modifier = Modifier.height(12.dp)) }
             item {
-                BigCardSwitch(
-                    checked = advancedHintEnabled,
-                    onClick = { viewModel.setAdvancedHintEnabled(!advancedHintEnabled) }
+                val background by animateColorAsState(
+                    if (disabled) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.primaryContainer,
+                    label = "Hint button background"
                 )
+                Surface(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = background
+                ) {
+                    PreferenceRowSwitch(
+                        title = stringResource(R.string.hint_enable),
+                        painter = rememberVectorPainter(Icons.Outlined.Lightbulb),
+                        checked = !disabled,
+                        onClick = { viewModel.setHintsDisabled(!disabled) }
+                    )
+                }
             }
-            item { SettingsCategory(title = stringResource(R.string.settings_advanced_hint_category_techniques)) }
             item {
-                TechniqueItem(
-                    title = stringResource(R.string.hint_wrong_value_title),
-                    checked = advancedHintSettings.checkWrongValue,
-                    onClick = {
-                        viewModel.updateAdvancedHintSettings(
-                            advancedHintSettings.copy(
-                                checkWrongValue = !advancedHintSettings.checkWrongValue
-                            )
+                AnimatedVisibility(
+                    visible = !disabled,
+                    enter = expandVertically(expandFrom = Alignment.Top),
+                    exit = shrinkVertically(shrinkTowards = Alignment.Top)
+                ) {
+                    PreferenceRowSwitch(
+                        title = stringResource(R.string.hint_mode),
+                        subtitle = stringResource(if (smart) R.string.hint_on else R.string.hint_off),
+                        painter = rememberVectorPainter(Icons.Rounded.AutoAwesome),
+                        checked = smart,
+                        onClick = { viewModel.setAdvancedHintEnabled(!smart) }
+                    )
+                }
+            }
+            item {
+                AnimatedVisibility(
+                    visible = !disabled && smart,
+                    enter = expandVertically(expandFrom = Alignment.Top),
+                    exit = shrinkVertically(shrinkTowards = Alignment.Top)
+                ) {
+                    Column {
+                        PreferenceRow(
+                            title = stringResource(R.string.hint_level),
+                            subtitle = stringResource(options.level.title),
+                            painter = rememberVectorPainter(Icons.Rounded.Tune),
+                            onClick = { showLevels = true }
                         )
-                    }
-                )
-            }
-            item {
-                TechniqueItem(
-                    title = stringResource(R.string.hint_full_house_group_title),
-                    checked = advancedHintSettings.fullHouse,
-                    onClick = {
-                        viewModel.updateAdvancedHintSettings(
-                            advancedHintSettings.copy(
-                                fullHouse = !advancedHintSettings.fullHouse
-                            )
-                        )
-                    }
-                )
-            }
-            item {
-                TechniqueItem(
-                    title = stringResource(R.string.hint_naked_single_title),
-                    checked = advancedHintSettings.nakedSingle,
-                    onClick = {
-                        viewModel.updateAdvancedHintSettings(
-                            advancedHintSettings.copy(
-                                nakedSingle = !advancedHintSettings.nakedSingle
-                            )
-                        )
-                    }
-                )
-            }
-            item {
-                TechniqueItem(
-                    title = stringResource(R.string.hint_hidden_single_title),
-                    checked = advancedHintSettings.hiddenSingle,
-                    onClick = {
-                        viewModel.updateAdvancedHintSettings(
-                            advancedHintSettings.copy(
-                                hiddenSingle = !advancedHintSettings.hiddenSingle
-                            )
-                        )
-                    }
-                )
-            }
-            item {
-                Column(
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .clip(MaterialTheme.shapes.large)
-                        .background(
-                            with(MaterialTheme.colorScheme) {
-                                primaryContainer
-                                    .blend(secondaryContainer)
-                                    .copy(alpha = 0.75f)
-                                    .compositeOver(surface)
+                        PreferenceRowSwitch(
+                            title = stringResource(R.string.hint_mistakes),
+                            subtitle = stringResource(R.string.hint_mistakes_detail),
+                            painter = rememberVectorPainter(Icons.Outlined.ErrorOutline),
+                            checked = options.checkWrongValue,
+                            onClick = {
+                                viewModel.updateAdvancedHintSettings(options.copy(checkWrongValue = !options.checkWrongValue))
                             }
                         )
-                        .padding(horizontal = 24.dp, vertical = 12.dp)
+                        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                        HintTechniqueOptions(options, viewModel::updateAdvancedHintSettings)
+                    }
+                }
+            }
+        }
+    }
+
+    if (showLevels) {
+        HintLevelDialog(
+            selected = options.level,
+            onSelect = { level ->
+                viewModel.updateAdvancedHintSettings(options.copy(level = level))
+                showLevels = false
+            },
+            onDismiss = { showLevels = false }
+        )
+    }
+}
+
+private val HintLevel.title get() = when (this) {
+    HintLevel.SINGLES -> R.string.hint_level_singles
+    HintLevel.BASIC -> R.string.hint_level_basic
+    HintLevel.ADVANCED -> R.string.hint_level_advanced
+    HintLevel.CHAINS -> R.string.hint_level_chains
+}
+
+@Composable
+private fun HintLevelDialog(selected: HintLevel, onSelect: (HintLevel) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.hint_level)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()).selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                HintLevel.entries.forEach { level ->
+                    val detail = when (level) {
+                        HintLevel.SINGLES -> R.string.hint_level_singles_detail
+                        HintLevel.BASIC -> R.string.hint_level_basic_detail
+                        HintLevel.ADVANCED -> R.string.hint_level_advanced_detail
+                        HintLevel.CHAINS -> R.string.hint_level_chains_detail
+                    }
+                    val current = level == selected
+                    Surface(
+                        selected = current,
+                        onClick = { onSelect(level) },
+                        shape = MaterialTheme.shapes.large,
+                        color = if (current) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                        modifier = Modifier.fillMaxWidth().semantics { role = Role.RadioButton }
+                    ) {
+                        Row(
+                            Modifier.padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            RadioButton(selected = current, onClick = null)
+                            Column {
+                                Text(stringResource(level.title), style = MaterialTheme.typography.titleMedium)
+                                Text(stringResource(detail), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        }
+    )
+}
+
+@Composable
+internal fun HintTechniqueOptions(options: HintSettings, onChange: (HintSettings) -> Unit) {
+    val message = when {
+        options.allowForcingChains -> R.string.hint_forcing_requires
+        options.level == HintLevel.CHAINS -> R.string.hint_forcing_disabled
+        options.level == HintLevel.SINGLES && !options.nakedSingle && !options.hiddenSingle && !options.fullHouse ->
+            R.string.hint_none
+        else -> null
+    }
+    Column {
+        SettingsCategory(title = stringResource(R.string.hint_checks))
+        Technique(R.string.hint_last, R.string.hint_last_detail, options.fullHouse) {
+            onChange(options.copy(fullHouse = it))
+        }
+        Technique(R.string.hint_naked_single_title, R.string.hint_naked_detail, options.nakedSingle) {
+            onChange(options.copy(nakedSingle = it))
+        }
+        Technique(R.string.hint_hidden_single_title, R.string.hint_hidden_detail, options.hiddenSingle) {
+            onChange(options.copy(hiddenSingle = it))
+        }
+        if (message != null) {
+            val error = message == R.string.hint_none
+            Surface(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+                shape = MaterialTheme.shapes.large,
+                color = if (error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainer
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    ColorfulBadge(
-                        text = stringResource(R.string.label_beta),
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                        foreground = MaterialTheme.colorScheme.onSecondaryContainer.harmonizeWithPrimary(),
-                        background = MaterialTheme.colorScheme.secondaryContainer.harmonizeWithPrimary()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.advanced_hint_in_development),
-                        style = MaterialTheme.typography.labelMedium,
-                        textAlign = TextAlign.Center
-                    )
+                    Icon(if (error) Icons.Outlined.ErrorOutline else Icons.Outlined.Info, null, Modifier.size(20.dp))
+                    Text(stringResource(message), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -156,57 +247,23 @@ fun SettingsAdvancedHintScreen(
 }
 
 @Composable
-private fun BigCardSwitch(
-    checked: Boolean,
-    onClick: (Boolean) -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun Technique(@StringRes title: Int, @StringRes detail: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .clip(MaterialTheme.shapes.extraLarge)
-            .background(MaterialTheme.colorScheme.secondaryContainer)
-            .clickable(onClick = { onClick(!checked) })
+            .toggleable(checked, role = Role.Checkbox, onValueChange = onChange)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        Checkbox(checked, onCheckedChange = null, modifier = Modifier.size(24.dp))
+        Column {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
             Text(
-                text = stringResource(R.string.advanced_hint_title),
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                color = MaterialTheme.colorScheme.onSecondaryContainer.harmonizeWithPrimary(),
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(modifier = Modifier.padding(start = 12.dp))
-            Switch(
-                checked = checked,
-                onCheckedChange = onClick
+                text = stringResource(detail),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
-}
-
-@Composable
-fun TechniqueItem(
-    title: String,
-    checked: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    PreferenceRow(
-        modifier = modifier,
-        title = title,
-        onClick = onClick,
-        action = {
-            Checkbox(
-                checked = checked,
-                onCheckedChange = { onClick() }
-            )
-        }
-    )
 }

@@ -160,7 +160,7 @@
     <string name="learn_basic_1">Поглянемо на блок номер 7. Тут 4 клітинки вже заповнені</string>
     <string name="learn_basic_2">Тепер давайте подивимося на число 8. Цифра 8 у рядку 4, стовпчику 3 (R4C3) перекриває весь стовпчик у нашій клітинці. Тому цифра 8 не може там стояти</string>
     <string name="learn_basic_3">Крім того, цифра 8 в R7C5 блокує весь рядок у нашій коробці</string>
-    <string name="learn_basic_6">В результаті у нас залишилася лише одна клітинка, яка може містити число 4. Це комірка R1C3</string>
+    <string name="learn_basic_6">В результаті у нас залишилася лише одна клітинка, яка може містити число 4. Це комірка R1C2</string>
     <string name="learn_hidden_pairs_title">Приховані пари</string>
     <string name="page_previous">Назад</string>
     <string name="libraries_licenses_title">Ліцензії з відкритим кодом</string>
@@ -206,8 +206,6 @@
     <string name="pref_board_theme_subtitle">Налаштувати вигляд дошки судоку</string>
     <string name="pref_cross_highlight_subtitle">Виділення деяких полів на дошці</string>
     <string name="pref_cross_highlight">Перехресне виділення</string>
-    <string name="dialog_crash_report_text">Упс, у LibreSudoku щойно стався збій. Хочете надіслати звіт про збій розробникам\?</string>
-    <string name="pref_crash_reporting">Звіт про збої</string>
     <string name="pref_save_last_diff_and_type">Запомніть тип і складність</string>
     <string name="pref_save_last_diff_and_type_subtitle">Запам\'ятати тип і складність останньої гри</string>
     <string name="learn_basic_4">І у нас залишається лише одна клітинка, в якій може стояти цифра 8</string>
@@ -259,7 +257,6 @@
         <item quantity="other">Ви впевнені, що хочете видалити %1$d гри\?</item>
     </plurals>
     <string name="board_theme_title">Тема дошки</string>
-    <string name="pref_crash_reporting_subtitle">Допоможіть нам виправити помилки. Додаток не надсилає логи самостійно, вам буде запропоновано надіслати звіт про збій на електронну пошту</string>
     <string name="action_move_selected">Перемістити вибране</string>
     <string name="pref_board_theme_title">Тема дошки судоку</string>
     <string name="pref_date_format">Формат дати</string>

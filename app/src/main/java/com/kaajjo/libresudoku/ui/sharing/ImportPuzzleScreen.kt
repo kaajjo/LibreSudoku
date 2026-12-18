@@ -32,7 +32,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -47,7 +46,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
 import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.Cell
-import com.kaajjo.libresudoku.core.utils.SudokuUtils
 import com.kaajjo.libresudoku.destinations.ExploreFolderScreenDestination
 import com.kaajjo.libresudoku.destinations.GameScreenDestination
 import com.kaajjo.libresudoku.destinations.ImportPuzzleScreenDestination
@@ -163,18 +161,13 @@ private fun PastePuzzleLink(error: Int?, onEvent: (ImportPuzzleUiEvent) -> Unit)
 @Composable
 private fun ImportPreview(uiState: ImportPuzzleUiState, onEvent: (ImportPuzzleUiEvent) -> Unit) {
     val preview = uiState.preview ?: return
-    val fontSize = remember(preview.board.type, uiState.fontSize) {
-        SudokuUtils().getFontSize(preview.board.type, uiState.fontSize)
-    }
     PuzzleDetails(preview.board)
     Board(
         board = preview.cells,
         cages = preview.cages,
         selectedCell = Cell(-1, -1),
         onClick = {},
-        enabled = false,
-        mainTextSize = fontSize,
-        autoFontSize = uiState.fontSize == 0
+        enabled = false
     )
     uiState.error?.let { ErrorMessage(it) }
     if (preview.resumeId != null) {
