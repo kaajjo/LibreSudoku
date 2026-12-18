@@ -550,9 +550,9 @@
     <string name="hint_summary">Поиск хода с пошаговым объяснением</string>
     <string name="hint_intro">Объясняет ход по шагам. Для выбранной клетки в меню подсказки можно открыть число (+30 с).</string>
     <string name="hint_mode">Пошаговые подсказки</string>
-    <string name="hint_on">Сначала покажем, куда смотреть, а объяснение и сам ход можно открыть отдельно</string>
+    <string name="hint_on">Сначала покажем, куда смотреть, затем можно открыть объяснение и ход</string>
     <string name="hint_off">Лампочка сразу открывает число в выбранной клетке и добавляет 30 секунд</string>
-    <string name="hint_enable">Показывать кнопку подсказки</string>
+    <string name="hint_enable">Использовать подсказку</string>
     <string name="hint_level">Уровень подсказок</string>
     <string name="hint_level_singles">Одиночки</string>
     <string name="hint_level_singles_detail">Последняя свободная клетка, один кандидат или одно место для числа</string>
@@ -562,10 +562,14 @@
     <string name="hint_level_advanced_detail">Добавить четвёрки, X-Wing, «крылья» и раскраску</string>
     <string name="hint_level_chains">Все приёмы</string>
     <string name="hint_level_chains_detail">Включая цепочки и почти замкнутые наборы</string>
-    <string name="hint_checks">Разрешённые приёмы</string>
+    <string name="hint_checks">Виды одиночек</string>
     <string name="hint_mistakes">Искать ошибки</string>
     <string name="hint_forcing_requires">Для вынуждающих цепочек нужны все три вида одиночек</string>
     <string name="hint_forcing_disabled">Чтобы использовать вынуждающие цепочки, включите все три вида одиночек</string>
-    <string name="hint_last">Последняя пустая клетка в строке, столбце, блоке или группе с суммой</string>
+    <string name="hint_last">Последняя пустая клетка</string>
+    <string name="hint_mistakes_detail">Проверять введённые числа перед поиском хода</string>
+    <string name="hint_last_detail">В строке, столбце, блоке или группе с суммой осталась одна пустая клетка</string>
+    <string name="hint_naked_detail">В клетку можно поставить только одно число</string>
+    <string name="hint_hidden_detail">Для числа есть только одно место</string>
     <string name="hint_none">Включите хотя бы один приём или выберите уровень выше</string>
 </resources>

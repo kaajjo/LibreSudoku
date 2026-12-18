@@ -549,9 +549,9 @@
     <string name="hint_summary">Find a logical move and see why it works</string>
     <string name="hint_intro">Explains a move step by step. To reveal a selected cell, use the hint menu (+30 s).</string>
     <string name="hint_mode">Step-by-step hints</string>
-    <string name="hint_on">See where to look first, then reveal the explanation and the move separately</string>
+    <string name="hint_on">See where to look, then reveal the explanation and the move</string>
     <string name="hint_off">The light bulb reveals the selected cell immediately and adds 30 seconds</string>
-    <string name="hint_enable">Show the hint button</string>
+    <string name="hint_enable">Use hints</string>
     <string name="hint_level">Hint level</string>
     <string name="hint_level_singles">Singles</string>
     <string name="hint_level_singles_detail">One missing number, one candidate or one possible position</string>
@@ -561,10 +561,14 @@
     <string name="hint_level_advanced_detail">Also use quads, X-Wing, wings and coloring</string>
     <string name="hint_level_chains">All techniques</string>
     <string name="hint_level_chains_detail">Include chains and almost locked sets</string>
-    <string name="hint_checks">Allowed techniques</string>
+    <string name="hint_checks">Singles to use</string>
     <string name="hint_mistakes">Check for mistakes</string>
     <string name="hint_forcing_requires">Forcing chains require all three singles techniques</string>
     <string name="hint_forcing_disabled">Enable all three singles techniques to use forcing chains</string>
-    <string name="hint_last">Last empty cell in a group or cage</string>
+    <string name="hint_last">Last empty cell</string>
+    <string name="hint_mistakes_detail">Find incorrect entries before suggesting a move</string>
+    <string name="hint_last_detail">Only one cell is empty in a row, column, box or cage</string>
+    <string name="hint_naked_detail">Only one number fits the cell</string>
+    <string name="hint_hidden_detail">A number has only one possible position</string>
     <string name="hint_none">Enable a technique above or choose a higher level</string>
 </resources>
