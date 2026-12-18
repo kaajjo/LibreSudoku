@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.Cell
-import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.hint.SmartHintEngine
 import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.GameType
@@ -189,8 +188,9 @@ class SmartHintScreenTest {
         label(R.string.page_next).performClick()
         compose.runOnIdle { session = HintSession() }
         label(R.string.hint_searching).assertIsDisplayed()
-        compose.runOnIdle { session = HintSession(SmartHint.Unavailable.FILTERED) }
-        label(R.string.hint_filtered).assertIsDisplayed()
+        compose.runOnIdle { session = HintSession(SmartHintEngine().find(type, puzzle, answer, notes)) }
+        label(R.string.hint_progress, 1, 3).assertIsDisplayed()
+        label(R.string.hint_explain).assertIsDisplayed()
         icon(R.string.hint_close).performClick()
         assertEvents(GameUiEvent.CancelAdvancedHint)
     }

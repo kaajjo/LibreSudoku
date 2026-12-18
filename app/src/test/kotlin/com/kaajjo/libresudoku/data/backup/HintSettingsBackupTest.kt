@@ -12,7 +12,6 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -26,7 +25,7 @@ class HintSettingsBackupTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
         val app = AppSettingsManager(context)
         val theme = ThemeSettingsManager(context)
-        assertTrue(app.advancedHintEnabled.first())
+        app.setAdvancedHint(true)
         val options = HintSettings(fullHouse = false, checkWrongValue = false, level = HintLevel.BASIC)
         app.updateAdvancedHintSettings(options)
         val json = Json.encodeToString(SettingsBackup.getSettings(app, theme))

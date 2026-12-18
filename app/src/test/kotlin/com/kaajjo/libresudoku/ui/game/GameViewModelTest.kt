@@ -29,11 +29,15 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -498,9 +502,10 @@ class GameViewModelTest {
         runCurrent()
         val after = viewModel.uiState.value
         assertEquals(before.gameBoard, after.gameBoard)
-        assertEquals(hint.updateNotes(emptyList()), after.notes)
-        assertTrue(after.notes.isNotEmpty())
-        assertTrue(persistedGame!!.notes.isNotEmpty())
+        // The 2 in box 2 must be in column 6, leaving these candidates outside the box
+        val expected = listOf(Note(6, 5, 4), Note(6, 5, 7)) + listOf(1, 4, 6, 7).map { Note(8, 5, it) }
+        assertEquals(expected, after.notes)
+        assertEquals(expected, SudokuParser().parseNotes(persistedGame!!.notes))
         assertEquals(0, after.mistakesMade)
         assertEquals(0, after.hintsUsed)
         viewModel.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Undo))
@@ -558,10 +563,16 @@ class GameViewModelTest {
     @Test
     fun `pausing cancels the pending hint and prevents it from resurfacing`() = runGameTest {
         val viewModel = loadedGame(timeSource = TestTimeSource())
+        val started = CompletableDeferred<Job>()
+        every { appSettings.advancedHintSettings } returns flow {
+            started.complete(currentCoroutineContext().job)
+            emit(HintSettings())
+        }
         viewModel.sendEvent(GameUiEvent.RequestAdvancedHint)
-        assertTrue(viewModel.uiState.value.hint != null)
+        val search = started.await()
         viewModel.sendEvent(GameUiEvent.TogglePause)
-        runCurrent()
+        search.join()
+        assertTrue(search.isCancelled)
         viewModel.sendEvent(GameUiEvent.TogglePause)
         viewModel.sendEvent(GameUiEvent.ApplyAdvancedHint)
         assertEquals(null, viewModel.uiState.value.hint)

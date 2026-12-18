@@ -177,10 +177,16 @@ class SmartHintEngineTest {
         val bounded = position(EvaluationControl(EvaluationLimits(maxOperations = 1)) {})
         assertThrows(EvaluationBudgetExceeded::class.java) { ForcingChains.find(bounded) }
         assertEquals(bit(1) or bit(2), bounded.masks[0])
-        val cancelled = position(EvaluationControl(EvaluationLimits()) { throw CancellationException() })
-        assertThrows(CancellationException::class.java) { ForcingChains.find(cancelled) }
-        assertEquals(bit(1) or bit(2), cancelled.masks[0])
-        assertTrue(cancelled.board.all { it == 0 })
+        lateinit var control: EvaluationControl
+        control = EvaluationControl(EvaluationLimits()) {
+            if (control.operations > 0) throw CancellationException()
+        }
+        val state = position(control)
+        val boardBefore = state.board.copyOf()
+        val masksBefore = state.masks.copyOf()
+        assertThrows(CancellationException::class.java) { ForcingChains.find(state) }
+        assertTrue(boardBefore.contentEquals(state.board))
+        assertTrue(masksBefore.contentEquals(state.masks))
     }
 
     @Test
@@ -190,12 +196,8 @@ class SmartHintEngineTest {
     fun playThroughKillerCorpusWithFreshRequestsAndNoInitialPencilMarks() = playThroughCorpus(killer = true)
 
     private fun playThroughCorpus(killer: Boolean) {
-        var completed = 0
         var contradictions = 0
-        var cageSteps = 0
         var largeCages = 0
-        var placements = 0
-        var eliminations = 0
         for (case in corpusCases()) {
             val (n, h, w) = case.geometry
             val variant = GameType.entries.single { it.size == n && it.isKiller == killer }
@@ -216,7 +218,6 @@ class SmartHintEngineTest {
                 val hint = engine.find(variant, puzzle, solved, notes, selected = focus, cages = cages)
                 if (hint == Unavailable.COMPLETE) {
                     assertEquals(solved, puzzle)
-                    completed++
                     break
                 }
                 check(hint is SmartHint.Deduction && ++moves < n * n * n) {
@@ -227,7 +228,6 @@ class SmartHintEngineTest {
                     val empty = proof.cells.filter { puzzle[it / n][it % n].value == 0 }
                     for (cell in empty) assertTrue(Candidate(cell, solver.solvedBoard[cell]) in proof.viable)
                     assertTrue(empty.map { solver.solvedBoard[it] }.sorted() in proof.combinations)
-                    cageSteps++
                     if (empty.size > 2) largeCages++
                 }
                 if (proof is ForcingChain) {
@@ -241,26 +241,18 @@ class SmartHintEngineTest {
                     for ((cell, digit) in hint.removals) {
                         assertNotEquals(solver.solvedBoard[cell], digit)
                         assertFalse(Note(cell / n, cell % n, digit) in updated)
-                        eliminations++
                     }
                     notes = updated
                 } else {
                     val target = puzzle[move.cell / n][move.cell % n]
                     assertEquals(0, target.value)
                     assertEquals(solver.solvedBoard[move.cell], move.value)
-                    placements++
                     target.value = move.value
                     notes = notes.filterNot { it.row == target.row && it.col == target.col }
                 }
             }
         }
-        if (killer) {
-            assertTrue(largeCages > 0)
-            println("Killer hints solved $completed boards with $cageSteps cage steps, $largeCages with at least three empty cells")
-        } else {
-            assertTrue(contradictions > 0)
-            println("Smart hints solved $completed boards with $placements placements and $eliminations eliminations, including $contradictions forcing chains")
-        }
+        if (killer) assertTrue(largeCages > 0) else assertTrue(contradictions > 0)
     }
 
     // Replay the proof with plain sets, independently of the rater's indexes and single detectors
