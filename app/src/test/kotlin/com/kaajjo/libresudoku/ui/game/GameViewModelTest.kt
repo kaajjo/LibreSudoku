@@ -29,15 +29,12 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -563,17 +560,22 @@ class GameViewModelTest {
     @Test
     fun `pausing cancels the pending hint and prevents it from resurfacing`() = runGameTest {
         val viewModel = loadedGame(timeSource = TestTimeSource())
-        val started = CompletableDeferred<Job>()
-        every { appSettings.advancedHintSettings } returns flow {
-            started.complete(currentCoroutineContext().job)
-            emit(HintSettings())
-        }
+        // Hold the request at first() so a fast solver cannot finish before the pause
+        val settings = MutableSharedFlow<HintSettings>(replay = 1)
+        every { appSettings.advancedHintSettings } returns settings
         viewModel.sendEvent(GameUiEvent.RequestAdvancedHint)
-        val search = started.await()
+        runCurrent()
+        assertEquals(1, settings.subscriptionCount.value)
+        assertTrue(viewModel.uiState.value.hint != null)
+
         viewModel.sendEvent(GameUiEvent.TogglePause)
-        search.join()
-        assertTrue(search.isCancelled)
+        runCurrent()
+        assertEquals(0, settings.subscriptionCount.value)
+        assertEquals(null, viewModel.uiState.value.hint)
+
         viewModel.sendEvent(GameUiEvent.TogglePause)
+        settings.emit(HintSettings())
+        runCurrent()
         viewModel.sendEvent(GameUiEvent.ApplyAdvancedHint)
         assertEquals(null, viewModel.uiState.value.hint)
         assertEquals(0, viewModel.uiState.value.gameBoard[0][0].value)
