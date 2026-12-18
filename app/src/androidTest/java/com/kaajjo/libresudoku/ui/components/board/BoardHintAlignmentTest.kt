@@ -23,6 +23,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
+import com.kaajjo.libresudoku.core.generator.rating.InferenceLink
+import com.kaajjo.libresudoku.core.generator.rating.LinkKind
 import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.ui.theme.SudokuBoardColorsImpl
 import org.junit.Assert.assertEquals
@@ -134,6 +136,48 @@ class BoardHintAlignmentTest {
 
         compose.runOnIdle { selection = board[4][4] }
         assertEquals(first.note(), capture().note())
+    }
+
+    @Test
+    fun addingALinkDrawsItFromTheFirstMarkerWithoutRestartingThatMarker() {
+        val from = Candidate(6, 1)
+        val to = Candidate(11, 1)
+        val initial = BoardHint(candidates = setOf(from), primary = setOf(from), isolatedDigit = 1)
+        hint = initial
+        compose.setContent {
+            MaterialTheme(colorScheme = lightColorScheme(primary = Color.Blue, surface = Color.White)) {
+                Board(
+                    modifier = Modifier.size(300.dp).background(Color.White).testTag("grid"),
+                    board = List(6) { r -> List(6) { c -> Cell(r, c) } },
+                    selectedCell = Cell(-1, -1), onClick = {}, hint = hint
+                )
+            }
+        }
+        val before = capture()
+        val margin = with(compose.density) { 4.dp.roundToPx() }
+        val side = (before.width - 2 * margin) / 6f
+        fun PixelMap.isBlue(x: Float, y: Float = 1.5f): Boolean {
+            val color = this[(margin + side * x).roundToInt(), (margin + side * y).roundToInt()]
+            return color.blue - color.red > .45f
+        }
+        assertTrue(before.isBlue(.32f))
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle {
+            hint = initial.copy(
+                candidates = setOf(from, to), secondary = setOf(to),
+                links = listOf(InferenceLink(from, to, LinkKind.STRONG, 1))
+            )
+        }
+        compose.mainClock.advanceTimeBy(32)
+        assertTrue(capture().isBlue(.32f))
+        compose.mainClock.advanceTimeBy(128)
+        val midway = capture()
+        assertTrue(midway.isBlue(1.5f) && !midway.isBlue(4.5f))
+        compose.mainClock.advanceTimeBy(400)
+        assertTrue(capture().isBlue(4.5f))
+        compose.runOnIdle { hint = initial }
+        compose.mainClock.advanceTimeBy(200)
+        assertTrue(!capture().isBlue(1.5f))
     }
 
     private fun capture() = compose.onNodeWithTag("grid").captureToImage().toPixelMap()
