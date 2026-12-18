@@ -45,7 +45,7 @@
     <string name="saved_game_in_progress">Σε εξέλιξη</string>
     <string name="give_up_text">Θέλετε να παραιτηθείτε; Εάν παραιτηθείτε, θα μπορέσετε να δείτε την τελική λύση</string>
     <string name="difficulty_hard">Δύσκολο</string>
-    <string name="learn_basic_6">Ως αποτέλεσμα, μας μένει μόνο ένα κελί που μπορεί να περιέχει τον αριθμό 4. Αυτό είναι το κελί R1C3</string>
+    <string name="learn_basic_6">Ως αποτέλεσμα, μας μένει μόνο ένα κελί που μπορεί να περιέχει τον αριθμό 4. Αυτό είναι το κελί R1C2</string>
     <string name="create_folder_name">Ονομα φακέλου</string>
     <string name="action_clear_notes">Καθαρισμός σημειώσεων</string>
     <string name="folder_import">Εισαγωγή</string>
@@ -88,7 +88,6 @@
     <string name="export_string_state_copied">Αντιγράφηκε</string>
     <string name="export_string_copy">Αντιγραφή</string>
     <string name="create_sudoku_title">Δημιουργήστε ένα sudoku</string>
-    <string name="pref_crash_reporting">Αναφορά κατάρρευσης</string>
     <string name="auto_backups_directory">Φάκελος backup</string>
     <string name="export_string_state_error">Σφάλμα</string>
     <string name="saved_game_give_up">Παραιτηθήκατε</string>
@@ -186,7 +185,6 @@
     <string name="dialog_delete_selected">Επιλέχθηκε διαγραφή</string>
     <string name="games_started">Παιχνίδια που ξεκίνησαν</string>
     <string name="stat_time_current">Τρέχον: %1$s</string>
-    <string name="dialog_crash_report_text">Ουπς, το LibreSudoku μόλις κρέμασε. Θέλετε να στείλετε μια αναφορά κατάρρευσης στους προγραμματιστές του;</string>
     <string name="dialog_no">Οχι</string>
     <string name="dialog_generating">Δημιουργία…</string>
     <string name="history_item_id">ID παιχνιδιού: %1$d</string>
@@ -295,7 +293,6 @@
     <string name="pref_dark_theme_follow">Ομοιο με το σύστημα</string>
     <string name="saved_game_initial">Αρχικό</string>
     <string name="pref_board_theme_title">Θέμα πίνακα sudoku</string>
-    <string name="pref_crash_reporting_subtitle">Βοηθήστε μας να διορθώσουμε τα σφάλματα. Η εφαρμογή δε στέλνει αναφορές από μόνη της, σας δίνεται η δυνατότητα να στείλετε αναφορά κατάρρευσης μέσω email</string>
     <string name="statistics_difficulty_filter_all">Ολα</string>
     <string name="nav_bar_more">Περισσότερα</string>
     <string name="folder_import_supported_types">Υποστηρίζονται οι ακόλουθοι τύποι αρχείων:

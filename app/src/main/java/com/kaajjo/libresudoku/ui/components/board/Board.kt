@@ -8,14 +8,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
@@ -26,9 +30,8 @@ import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import com.kaajjo.libresudoku.LocalBoardColors
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
@@ -47,6 +50,15 @@ import com.kaajjo.libresudoku.ui.theme.SudokuBoardColors
 import com.kaajjo.libresudoku.ui.theme.SudokuBoardColorsImpl
 import com.kaajjo.libresudoku.ui.util.LightDarkPreview
 
+private val selectedCellSaver = listSaver<Cell, Any>(
+    save = { listOf(it.row, it.col, it.value, it.error, it.locked) },
+    restore = { Cell(it[0] as Int, it[1] as Int, it[2] as Int, it[3] as Boolean, it[4] as Boolean) }
+)
+
+@Composable
+internal fun rememberSelectedCell(vararg inputs: Any?): MutableState<Cell> =
+    rememberSaveable(*inputs, stateSaver = selectedCellSaver) { mutableStateOf(Cell(-1, -1)) }
+
 /**
  * Interactive Sudoku board with animated digits, notes and highlights
  *
@@ -54,14 +66,11 @@ import com.kaajjo.libresudoku.ui.util.LightDarkPreview
  * @param board square matrix of cells with values, lock states and error flags
  * @param size number of rows and columns, supported values are 6, 9 and 12
  * @param notes pencil marks to display, or null when there are none
- * @param mainTextSize size of the main digits when [autoFontSize] is false
- * @param autoFontSize whether to derive the main digit size from the cell size instead of [mainTextSize]
  * @param selectedCell selected cell, or a cell with negative coordinates when no cell is selected
  * @param onClick callback receiving the tapped cell, including when [enabled] is false
  * @param onLongClick callback receiving the long-pressed cell when [enabled] is true
  * @param identicalNumbersHighlight whether to highlight filled cells matching [selectedCell]'s value
  * @param errorsHighlight whether to highlight cells marked as errors
- * @param positionLines whether to highlight the selected cell's row and column
  * @param enabled whether long presses and zoom gestures are accepted, while taps are always reported
  * @param questions whether to replace digits and cage sums with question marks and hide notes
  * @param renderNotes whether to display notes when [questions] is false
@@ -69,7 +78,8 @@ import com.kaajjo.libresudoku.ui.util.LightDarkPreview
  * @param notesToHighlight visible pencil marks that should receive a circular highlight
  * @param zoomable whether to install zoom and pan handling and clip the board to its viewport
  * @param boardColors colors used for text, grid lines and highlights
- * @param crossHighlight whether to tint alternating boxes, ignored for 6x6 boards
+ * @param settings digit size and board highlights
+ * @param hint temporary annotations that replace notes during a walkthrough
  * @param cages Killer Sudoku cages whose outlines and sums should be drawn
  */
 @Composable
@@ -78,19 +88,11 @@ fun Board(
     board: List<List<Cell>>,
     size: Int = board.size,
     notes: List<Note>? = null,
-    mainTextSize: TextUnit = when (size) {
-        6 -> 32.sp
-        9 -> 26.sp
-        12 -> 24.sp
-        else -> 14.sp
-    },
-    autoFontSize: Boolean = false,
     selectedCell: Cell,
     onClick: (Cell) -> Unit,
     onLongClick: (Cell) -> Unit = { },
     identicalNumbersHighlight: Boolean = true,
     errorsHighlight: Boolean = true,
-    positionLines: Boolean = true,
     enabled: Boolean = true,
     questions: Boolean = false,
     renderNotes: Boolean = true,
@@ -98,14 +100,16 @@ fun Board(
     notesToHighlight: List<Note> = emptyList(),
     zoomable: Boolean = false,
     boardColors: SudokuBoardColors = LocalBoardColors.current,
-    crossHighlight: Boolean = false,
-    cages: List<Cage> = emptyList()
+    settings: BoardSettings = LocalBoardSettings.current,
+    cages: List<Cage> = emptyList(),
+    hint: BoardHint? = null
 ) {
     val gameSize = size
+    val hintColors = MaterialTheme.colorScheme
     val content = boardContent(
         board = board,
         gameSize = gameSize,
-        notes = if (renderNotes && !questions) notes.orEmpty() else emptyList(),
+        notes = if (hint == null && renderNotes && !questions) notes.orEmpty() else emptyList(),
         selectedCell = selectedCell,
         highlightSameNumbers = identicalNumbersHighlight,
         highlightErrors = errorsHighlight,
@@ -121,14 +125,14 @@ fun Board(
         animations.selection.animateTo(content.selected)
     }
 
-    val zoomState = remember { BoardZoomState() }
+    val zoomState = remember(hint) { BoardZoomState() }
     LaunchedEffect(enabled) {
         if (!enabled) zoomState.reset()
     }
 
     val crossHighlightAlpha = animateFloatAsState(
         // doesn't look good on 6x6
-        targetValue = if (crossHighlight && gameSize != 6) 1f else 0f,
+        targetValue = if (hint == null && settings.crossHighlight && gameSize != 6) 1f else 0f,
         label = "Cross highlight"
     )
 
@@ -143,7 +147,15 @@ fun Board(
             .then(if (zoomable) Modifier.clipToBounds() else Modifier)
             .padding(4.dp)
             .then(if (zoomable) Modifier.boardZoom(zoomState, enabled) else Modifier)
-            .pointerInput(gameSize, enabled) {
+            .pointerInput(gameSize, enabled, zoomable, zoomState) {
+                if (hint != null) {
+                    if (enabled && zoomable) {
+                        detectTapGestures(onDoubleTap = { point ->
+                            zoomState.toggleZoom(point, this.size.toSize())
+                        })
+                    }
+                    return@pointerInput
+                }
                 fun cellAt(position: Offset): Cell? {
                     if (currentBoard.isEmpty()) return null
                     val cell = BoardGeometry(gameSize, this.size.width.toFloat()).cellAt(position)
@@ -161,7 +173,7 @@ fun Board(
             .drawWithCache {
                 val boardRect = this.size.toRect()
                 val geometry = BoardGeometry(gameSize, boardRect.width)
-                val digitSize = if (autoFontSize) geometry.cellSize * AutoFontScale else mainTextSize.toPx()
+                val digitSize = boardFontSizePx(gameSize, geometry.cellSize, settings.fontSizeFactor)
                 val digitGlyphs = GlyphPainter(digitSize)
                 val clueTypeface = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                     Typeface.create(Typeface.DEFAULT, 600, false)
@@ -181,28 +193,36 @@ fun Board(
                 val lineWidth = BoardLineWidth.toPx()
                 val highlight = boardColors.highlightColor
 
+                val candidates = hint?.let {
+                    hintCandidateLayer(it, gameSize, geometry.cellSize, cages.isNotEmpty(), hintColors)
+                }
+
                 onDrawBehind {
                     clipPath(outline) {
-                        drawCrossHighlight(
-                            geometry = geometry,
-                            color = highlight.copy(alpha = HighlightAlpha.CROSS * crossHighlightAlpha.value)
-                        )
-                        drawSelection(
-                            geometry = geometry,
-                            selection = animations.selection,
-                            cellColor = highlight.copy(alpha = HighlightAlpha.SELECTED_CELL),
-                            lineColor = if (positionLines) highlight.copy(alpha = HighlightAlpha.POSITION_LINES) else null
-                        )
-                        drawCellHighlights(
-                            geometry = geometry,
-                            cells = animations.sameNumberCells,
-                            color = highlight.copy(alpha = HighlightAlpha.SAME_NUMBER)
-                        )
-                        drawCellHighlights(
-                            geometry = geometry,
-                            cells = animations.hintCells,
-                            color = highlight.copy(alpha = HighlightAlpha.HINT)
-                        )
+                        if (hint != null) {
+                            drawHintCells(hint, gameSize, geometry.cellSize, hintColors, cages, cageSumGlyphs)
+                        } else {
+                            drawCrossHighlight(
+                                geometry = geometry,
+                                color = highlight.copy(alpha = HighlightAlpha.CROSS * crossHighlightAlpha.value)
+                            )
+                            drawSelection(
+                                geometry = geometry,
+                                selection = animations.selection,
+                                cellColor = highlight.copy(alpha = HighlightAlpha.SELECTED_CELL),
+                                lineColor = if (settings.positionLines) highlight.copy(alpha = HighlightAlpha.POSITION_LINES) else null
+                            )
+                            drawCellHighlights(
+                                geometry = geometry,
+                                cells = animations.sameNumberCells,
+                                color = highlight.copy(alpha = HighlightAlpha.SAME_NUMBER)
+                            )
+                            drawCellHighlights(
+                                geometry = geometry,
+                                cells = animations.hintCells,
+                                color = highlight.copy(alpha = HighlightAlpha.HINT)
+                            )
+                        }
                     }
                     drawGrid(
                         geometry = geometry,
@@ -222,13 +242,17 @@ fun Board(
                             board.getOrNull(cell.row)?.getOrNull(cell.col)?.locked == true
                         }
                     )
-                    drawNotes(
-                        animations = animations,
-                        layout = noteLayout,
-                        glyphs = noteGlyphs,
-                        color = boardColors.notesColor,
-                        highlightColor = highlight.copy(alpha = HighlightAlpha.NOTE)
-                    )
+                    if (hint == null) {
+                        drawNotes(
+                            animations = animations,
+                            layout = noteLayout,
+                            glyphs = noteGlyphs,
+                            color = boardColors.notesColor,
+                            highlightColor = highlight.copy(alpha = HighlightAlpha.NOTE)
+                        )
+                    } else if (!questions) {
+                        candidates?.invoke(this)
+                    }
                     drawCages(
                         cages = cages,
                         geometry = geometry,
@@ -247,7 +271,6 @@ private val BoardCornerRadius = 5.dp
 private val BoardLineWidth = 1.3.dp
 
 // Text sizes, relative to the cell
-private const val AutoFontScale = 0.9f
 private const val NoteFontScale = 0.8f // of a note slot
 private const val CageSumFontScale = 1.1f // of a note
 

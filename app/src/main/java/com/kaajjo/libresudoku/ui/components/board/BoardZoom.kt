@@ -48,6 +48,19 @@ class BoardZoomState {
     /**
      * Animates the scale back to 1 and the offset back to zero
      */
+    internal fun toggleZoom(point: Offset, boardSize: Size) {
+        if (scale > 1f) {
+            scale = 1f
+            offset = Offset.Zero
+        } else {
+            scale = 2f
+            offset = Offset(
+                (point.x - boardSize.width / 4).coerceIn(0f, boardSize.width / 2),
+                (point.y - boardSize.height / 4).coerceIn(0f, boardSize.height / 2)
+            )
+        }
+    }
+
     suspend fun reset() {
         if (scale == 1f && offset == Offset.Zero) return
         val startScale = scale

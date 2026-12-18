@@ -5,9 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kaajjo.libresudoku.BuildConfig
 import com.kaajjo.libresudoku.data.backup.BackupData
-import com.kaajjo.libresudoku.data.backup.SettingsBackup
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
@@ -15,14 +13,14 @@ import com.kaajjo.libresudoku.domain.repository.DatabaseRepository
 import com.kaajjo.libresudoku.domain.repository.FolderRepository
 import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
+import com.kaajjo.libresudoku.domain.usecase.CreateBackupUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.OutputStream
 import java.time.ZonedDateTime
@@ -37,6 +35,7 @@ class BackupScreenViewModel @Inject constructor(
     private val folderRepository: FolderRepository,
     private val recordRepository: RecordRepository,
     private val savedGameRepository: SavedGameRepository,
+    private val createBackupUseCase: CreateBackupUseCase,
     private val databaseRepository: DatabaseRepository
 ) : ViewModel() {
     val backupUri = appSettingsManager.backupUri.stateIn(
@@ -47,6 +46,8 @@ class BackupScreenViewModel @Inject constructor(
 
     var backupData by mutableStateOf<BackupData?>(null)
     private var backupJson: String? = null
+    var isCreatingBackup by mutableStateOf(false)
+        private set
     var restoreError by mutableStateOf(false)
     var restoreExceptionString by mutableStateOf("")
 
@@ -55,39 +56,18 @@ class BackupScreenViewModel @Inject constructor(
     val lastBackupDate = appSettingsManager.lastBackupDate
     val dateFormat = appSettingsManager.dateFormat
 
-    fun createBackup(
-        backupSettings: Boolean,
-        onCreated: (Boolean) -> Unit
-    ) {
-        try {
-            val boards = runBlocking { boardRepository.getAll().first() }
-            val folders = runBlocking { folderRepository.getAll().first() }
-            val records = runBlocking { recordRepository.getAll().first() }
-            val savedGames = runBlocking { savedGameRepository.getAll().first() }
-
-            backupData = BackupData(
-                appVersionName = BuildConfig.VERSION_NAME,
-                appVersionCode = BuildConfig.VERSION_CODE,
-                createdAt = ZonedDateTime.now(),
-                boards = boards,
-                folders = folders,
-                records = records,
-                savedGames = savedGames,
-                settings = if (backupSettings) SettingsBackup.getSettings(
-                    appSettingsManager,
-                    themeSettingsManager
-                ) else null
-            )
-
-            val json = Json {
-                encodeDefaults = true
-                ignoreUnknownKeys = true
-            }
-            backupJson = json.encodeToString(backupData)
-            onCreated(true)
+    suspend fun createBackup(backupSettings: Boolean): Boolean {
+        isCreatingBackup = true
+        backupJson = try {
+            createBackupUseCase(includeSettings = backupSettings)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            onCreated(false)
+            null
+        } finally {
+            isCreatingBackup = false
         }
+        return backupJson != null
     }
 
     fun setBackupDirectory(uri: String) {

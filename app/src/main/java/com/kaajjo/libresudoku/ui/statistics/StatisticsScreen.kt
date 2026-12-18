@@ -39,11 +39,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -82,7 +78,7 @@ fun StatisticsScreen(
     navigator: DestinationsNavigator
 ) {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
-    val dateFormat by viewModel.dateFormat.collectAsStateWithLifecycle(initialValue = "")
+    val scrollState = rememberScrollState()
     Scaffold(
         modifier = Modifier
             .nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -102,14 +98,22 @@ fun StatisticsScreen(
         },
         contentWindowInsets = WindowInsets.statusBars
     ) { scaffoldPadding ->
-        val recordListState = viewModel.recordList.collectAsState(initial = emptyList())
-        val savedGameList = viewModel.savedGamesList.collectAsState(initial = emptyList())
+        val records = viewModel.recordList.collectAsStateWithLifecycle(initialValue = null).value
+        val games = viewModel.savedGamesList.collectAsStateWithLifecycle(initialValue = null).value
+        val streakCard = viewModel.streakTipCard.collectAsStateWithLifecycle(initialValue = null).value
+        val recordCard = viewModel.recordTipCard.collectAsStateWithLifecycle(initialValue = null).value
+        val dateFormat = viewModel.dateFormat.collectAsStateWithLifecycle(initialValue = null).value
+
+        // Measuring a shorter placeholder would clamp the restored scroll position
+        if (records == null || games == null || streakCard == null || recordCard == null || dateFormat == null) {
+            return@Scaffold
+        }
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(scaffoldPadding)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             ChipRowDifficulty(
@@ -137,27 +141,11 @@ fun StatisticsScreen(
                 onSelected = { viewModel.setType(it) }
             )
 
-            if (recordListState.value.isNotEmpty()) {
-                var averageTime by remember {
-                    mutableStateOf(
-                        DateUtils.formatElapsedTime(recordListState.value.sumOf { it.time.seconds } / recordListState.value.count())
-                    )
+            if (records.isNotEmpty()) {
+                val averageTime = remember(records) {
+                    DateUtils.formatElapsedTime(records.sumOf { it.time.seconds } / records.size)
                 }
-                var bestTime by remember {
-                    mutableStateOf(
-                        DateUtils.formatElapsedTime(recordListState.value.first().time.seconds)
-                    )
-                }
-                LaunchedEffect(recordListState.value) {
-                    averageTime = DateUtils.formatElapsedTime(
-                        recordListState.value
-                            .sumOf { it.time.seconds } / recordListState.value.count()
-                    )
-                    bestTime = DateUtils.formatElapsedTime(
-                        recordListState.value.first().time.seconds
-                    )
-
-                }
+                val bestTime = DateUtils.formatElapsedTime(records.first().time.seconds)
                 StatisticsSection(
                     title = stringResource(R.string.time),
                     painter = painterResource(R.drawable.ic_round_hourglass_empty_24),
@@ -167,28 +155,15 @@ fun StatisticsScreen(
                     )
                 )
                 if (viewModel.selectedDifficulty == GameDifficulty.Unspecified) {
-                    val context = LocalContext.current
-                    val gamesStarted by remember {
-                        mutableStateOf(savedGameList.value.count().toString())
+                    val gamesStarted = games.size.toString()
+                    val gamesCompleted = remember(games) {
+                        games.count { it.completed && !it.giveUp && !it.canContinue }.toString()
                     }
-                    val gamesCompleted by remember {
-                        mutableStateOf(
-                            savedGameList.value
-                                .count { it.completed && !it.giveUp && !it.canContinue }
-                                .toString()
-                        )
-                    }
-                    val winRate by remember {
-                        mutableStateOf(
-                            if (savedGameList.value.isNotEmpty()) {
-                                context.getString(
-                                    R.string.win_rate_percentage,
-                                    viewModel.getWinRate(savedGameList.value).roundToInt()
-                                )
-                            } else {
-                                context.getString(R.string.no_value_default)
-                            }
-                        )
+                    val winRate = if (games.isNotEmpty()) {
+                        val percentage = remember(games) { viewModel.getWinRate(games).roundToInt() }
+                        stringResource(R.string.win_rate_percentage, percentage)
+                    } else {
+                        stringResource(R.string.no_value_default)
                     }
                     OverallStatistics(
                         statsRow = listOf(
@@ -198,16 +173,8 @@ fun StatisticsScreen(
                         )
                     )
 
-                    val currentStreak by remember {
-                        mutableStateOf(
-                            viewModel.getCurrentStreak(savedGameList.value).toString()
-                        )
-                    }
-                    val maxStreak by remember {
-                        mutableStateOf(
-                            viewModel.getMaxStreak(savedGameList.value).toString()
-                        )
-                    }
+                    val currentStreak = remember(games) { viewModel.getCurrentStreak(games).toString() }
+                    val maxStreak = remember(games) { viewModel.getMaxStreak(games).toString() }
 
                     StatisticsSection(
                         title = stringResource(R.string.win_streak),
@@ -217,8 +184,7 @@ fun StatisticsScreen(
                             listOf(stringResource(R.string.best_streak), maxStreak)
                         )
                     )
-                    val streakCard = viewModel.streakTipCard.collectAsState(initial = false)
-                    AnimatedVisibility(visible = streakCard.value) {
+                    AnimatedVisibility(visible = streakCard) {
                         HelpCard(
                             modifier = Modifier.padding(horizontal = 12.dp),
                             title = stringResource(R.string.win_streak),
@@ -249,7 +215,7 @@ fun StatisticsScreen(
                 ) {
                     Column {
                         var selectedIndex by remember { mutableIntStateOf(0) }
-                        recordListState.value.take(5).forEachIndexed { index, record ->
+                        records.take(5).forEachIndexed { index, record ->
                             RecordItem(
                                 time = record.time,
                                 difficulty = stringResource(record.difficulty.resName),
@@ -269,17 +235,14 @@ fun StatisticsScreen(
                             ShowDeleteDialog(
                                 onDismissRequest = { viewModel.showDeleteDialog = false },
                                 onConfirm = {
-                                    viewModel.deleteRecord(
-                                        recordListState.value[selectedIndex]
-                                    )
+                                    viewModel.deleteRecord(records[selectedIndex])
                                 },
                                 index = selectedIndex
                             )
                         }
                     }
                 }
-                val recordCard = viewModel.recordTipCard.collectAsState(initial = false)
-                AnimatedVisibility(visible = recordCard.value) {
+                AnimatedVisibility(visible = recordCard) {
                     HelpCard(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         title = stringResource(R.string.tip_card_records_list_title),

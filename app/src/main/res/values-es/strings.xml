@@ -213,9 +213,6 @@
     <string name="action_move_selected">Mover seleccionados</string>
     <string name="move_games_to_folder_subtitle">Seleccione la carpeta a la que desea mover los juegos seleccionados</string>
     <string name="pref_cross_highlight_subtitle">Resaltar algunas casillas en la pizarra</string>
-    <string name="pref_crash_reporting">Reportar incidente</string>
-    <string name="pref_crash_reporting_subtitle">Ayúdanos a corregir los errores. La aplicación no envía registros por sí misma, se le pedirá que envíe un informe de bloqueo por correo electrónico</string>
-    <string name="dialog_crash_report_text">Ups, LibreSudoku se bloqueó. ¿Quieres enviar un informe de error a los desarrolladores\?</string>
     <string name="pref_fun_keyboard_over_num">Panel de funciones sobre los valores</string>
     <string name="pref_fun_keyboard_over_num_subtitle">Coloque el panel de funciones sobre el teclado de valores</string>
     <string name="sudoku_rules_mistakes_explanation">El primer error son dos 2 en la sexta casilla. ¿Recuerdas la regla de que no puede haber valores dobles en una casilla? El segundo error es el número 6 en la fila 2, columna 8 (R2C8), porque ya hay un 6 en esa columna (R5C8)</string>
@@ -224,7 +221,7 @@
     <string name="learn_basic_2">Ahora echemos un vistazo al número 8. El número 8 en la fila 4, columna 3 (R4C3) bloquea toda la columna en nuestra caja. Así que el número 8 no puede estar allí</string>
     <string name="learn_basic_3">Además, el número 8 en R7C5 bloquea toda la fila en nuestra caja</string>
     <string name="learn_basic_4">Y sólo nos queda una celda en la que puede estar el número 8</string>
-    <string name="learn_basic_6">Como resultado, sólo nos queda una celda que puede contener el número 4. Se trata de la celda R1C3. Esta es la celda R1C3</string>
+    <string name="learn_basic_6">Como resultado, sólo nos queda una celda que puede contener el número 4. Se trata de la celda R1C2.</string>
     <string name="learn_hidden_pairs_1">Las parejas ocultas son casi iguales que las parejas desnudas, la única diferencia es que están ocultas entre las demás. Estas dos casillas tienen algo en común, pueden contener los números 6 y 9, y estas son las dos únicas casillas aquí en las que pueden estar de pie</string>
     <string name="create_set_from_string">Fijar desde una cadena</string>
     <string name="create_from_string_text">Introduzca un puzzle en forma de cadena. Las casillas vacías se indican con un . o un 0</string>
@@ -354,24 +351,14 @@
     <string name="pref_board_theme_summary">Aplicar colores de acento, posición de resaltado, tamaño de fuente…</string>
     <string name="action_generate">Generar</string>
     <string name="generating_number_of">Generando %1$s/%2$s</string>
-    <string name="hint_naked_single_detail">La celda %1$s sólo tiene un valor posible, por lo que puede colocar el %2$s en esta celda</string>
     <string name="hint_wrong_value_title">Valor erróneo</string>
     <string name="nav_back">Atrás</string>
     <string name="action_apply">Aplicar</string>
     <string name="label_beta">Beta</string>
-    <string name="settings_advanced_hint_category_techniques">Técnicas</string>
     <string name="action_retry">Reintentar</string>
-    <string name="advanced_hint_no_hint_title">Sin pistas</string>
     <string name="export_empty_cell">Celda vacía</string>
-    <string name="hint_full_house_group_detail">La celda %1$s es la última celda vacía de este cuadro, por lo que puede rellenarla con la %2$s</string>
-    <string name="hint_hidden_single_detail">La celda %1$s es la única celda de este grupo donde se puede insertar %2$s</string>
-    <string name="hint_wron_value_detail">El valor %1$s en la celda %2$s es incorrecto</string>
-    <string name="advanced_hint_in_development">Más técnicas en desarrollo…</string>
-    <string name="advanced_hint_no_hint">No pude conseguir una pista. Tal vez es demasiado difícil para nosotros en este momento</string>
     <string name="hint_naked_single_title">Único solitario (Naked single)</string>
     <string name="hint_hidden_single_title">Único oculto (Hidden single)</string>
     <string name="hint_full_house_group_title">Full House</string>
-    <string name="advanced_hint_title">Pista avanzada</string>
-    <string name="advanced_hint_summary">Un sistema de pistas experimental</string>
     <string name="font_size_automatic">Automático</string>
 </resources>

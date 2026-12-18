@@ -7,29 +7,30 @@ import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.PreferencesConstants
+import com.kaajjo.libresudoku.core.generator.rating.Candidate
+import com.kaajjo.libresudoku.core.hint.SmartHint
+import com.kaajjo.libresudoku.core.hint.SmartHintEngine
+import com.kaajjo.libresudoku.core.hint.inspectCage
 import com.kaajjo.libresudoku.core.qqwing.QQWingController
-import com.kaajjo.libresudoku.core.qqwing.advanced_hint.AdvancedHint
 import com.kaajjo.libresudoku.core.utils.GameState
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.core.utils.SudokuUtils
 import com.kaajjo.libresudoku.core.utils.UndoRedoManager
 import com.kaajjo.libresudoku.core.utils.toFormattedString
-import com.kaajjo.libresudoku.data.database.model.Record
-import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
-import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
+import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
-import com.kaajjo.libresudoku.domain.usecase.board.GetBoardUseCase
-import com.kaajjo.libresudoku.domain.usecase.board.UpdateBoardUseCase
-import com.kaajjo.libresudoku.domain.usecase.record.GetAllRecordsUseCase
+import com.kaajjo.libresudoku.domain.usecase.GameSnapshot
+import com.kaajjo.libresudoku.domain.usecase.SaveGameUseCase
 import com.kaajjo.libresudoku.navArgs
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
 import com.kaajjo.libresudoku.ui.game.models.GameSettings
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import com.kaajjo.libresudoku.ui.game.models.GameUiSideEffect
 import com.kaajjo.libresudoku.ui.game.models.GameUiState
+import com.kaajjo.libresudoku.ui.game.models.HintSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -37,6 +38,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,14 +50,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.ZonedDateTime
 import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
-import kotlin.time.toJavaDuration
 import kotlin.time.toKotlinDuration
 
 @HiltViewModel
@@ -63,11 +63,9 @@ class GameViewModel @Inject constructor(
     private val savedGameRepository: SavedGameRepository,
     private val appSettingsManager: AppSettingsManager,
     private val recordRepository: RecordRepository,
-    private val updateBoardUseCase: UpdateBoardUseCase,
-    private val getBoardUseCase: GetBoardUseCase,
-    themeSettingsManager: ThemeSettingsManager,
+    private val boardRepository: BoardRepository,
     savedStateHandle: SavedStateHandle,
-    private val getAllRecordsUseCase: GetAllRecordsUseCase,
+    private val saveGame: SaveGameUseCase,
     private val timeSource: TimeSource
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(GameUiState())
@@ -79,6 +77,7 @@ class GameViewModel @Inject constructor(
     private val state get() = _uiState.value
     private val navArgs: GameScreenNavArgs = savedStateHandle.navArgs()
     private val sudokuUtils = SudokuUtils()
+    private val hintEngine = SmartHintEngine()
     private val parser = SudokuParser()
     private val settingsReady = CompletableDeferred<Unit>()
     private var boardEntity: SudokuBoard? = null
@@ -96,10 +95,8 @@ class GameViewModel @Inject constructor(
 
     // Capture before suspending and write in order, so an autosave cannot overwrite a result
     private data class SaveRequest(
-        val board: SudokuBoard,
-        val state: GameUiState,
-        val duration: Duration,
-        val recordCompletion: Boolean,
+        val snapshot: GameSnapshot,
+        val finishing: Boolean,
         val completed: CompletableDeferred<Unit> = CompletableDeferred()
     )
 
@@ -109,7 +106,7 @@ class GameViewModel @Inject constructor(
         viewModelScope.launch {
             for (request in saves) {
                 try {
-                    saveGame(request)
+                    saveGame(request.snapshot, request.finishing)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -122,14 +119,11 @@ class GameViewModel @Inject constructor(
         viewModelScope.launch {
             combine(
                 appSettingsManager.firstGame.setting { copy(firstGame = it) },
-                appSettingsManager.fontSize.setting { copy(fontSize = it) },
                 appSettingsManager.keepScreenOn.setting { copy(keepScreenOn = it) },
                 appSettingsManager.remainingUse.setting { copy(remainingUse = it) },
                 appSettingsManager.timerEnabled.setting { copy(timerEnabled = it) },
                 appSettingsManager.highlightIdentical.setting { copy(identicalHighlight = it) },
                 appSettingsManager.highlightMistakes.setting { copy(mistakesMethod = it) },
-                appSettingsManager.positionLines.setting { copy(positionLines = it) },
-                themeSettingsManager.boardCrossHighlight.setting { copy(crossHighlight = it) },
                 appSettingsManager.funKeyboardOverNumbers.setting { copy(funKeyboardOverNum = it) },
                 appSettingsManager.mistakesLimit.setting { copy(mistakesLimit = it) },
                 appSettingsManager.autoEraseNotes.setting { copy(autoEraseNotes = it) },
@@ -143,6 +137,9 @@ class GameViewModel @Inject constructor(
                 val previous = state.settings
                 if (!settings.timerEnabled) playRequested = true
                 _uiState.update { it.copy(settings = settings) }
+                if (state.hint != null && (!settings.advancedHintEnabled || settings.disableHints)) {
+                    cancelAdvancedHint()
+                }
                 settingsReady.complete(Unit)
                 if (!state.isLoading && !state.loadError) {
                     if (previous.mistakesMethod != settings.mistakesMethod) checkMistakesAll()
@@ -177,6 +174,12 @@ class GameViewModel @Inject constructor(
             GameUiEvent.RequestAdvancedHint -> getAdvancedHint()
             GameUiEvent.CancelAdvancedHint -> cancelAdvancedHint()
             GameUiEvent.ApplyAdvancedHint -> applyAdvancedHint()
+            GameUiEvent.RevealSelectedCell -> {
+                if (state.revealTarget != null) {
+                    cancelAdvancedHint()
+                    useHint()
+                }
+            }
             GameUiEvent.ToggleSolution -> toggleSolution()
             GameUiEvent.ShowRestartDialog -> showRestartDialog()
             GameUiEvent.DismissRestartDialog -> dismissRestartDialog()
@@ -203,6 +206,9 @@ class GameViewModel @Inject constructor(
         GameUiEvent.OpenSettings,
         GameUiEvent.OpenHintSettings,
         GameUiEvent.RetryLoading -> true
+        is GameUiEvent.CellTapped, is GameUiEvent.NumberTapped, is GameUiEvent.ToolbarClicked,
+        GameUiEvent.ToggleEraseMode, GameUiEvent.ComputeNotes, GameUiEvent.ClearNotes,
+        GameUiEvent.RequestAdvancedHint -> !state.isLoading && !state.loadError && state.hint == null
         else -> !state.isLoading && !state.loadError
     }
 
@@ -225,6 +231,7 @@ class GameViewModel @Inject constructor(
 
     private fun togglePause() {
         if (!state.settings.timerEnabled) return
+        cancelAdvancedHint()
         playRequested = !state.gamePlaying
         if (playRequested) startTimer() else pauseTimer()
         _uiState.update { it.copy(currCell = Cell(-1, -1)) }
@@ -333,7 +340,7 @@ class GameViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             try {
                 settingsReady.await()
-                val entity = getBoardUseCase(navArgs.gameUid)
+                val entity = boardRepository.get(navArgs.gameUid)
                 val saved = savedGameRepository.get(entity.uid).takeIf { navArgs.playedBefore }
                 val initial = parser.parseBoard(entity.initialBoard, entity.type).map { row ->
                     row.map { it.copy(locked = it.value != 0) }
@@ -346,7 +353,7 @@ class GameViewModel @Inject constructor(
                     }
                     List(entity.type.size) { row ->
                         List(entity.type.size) { col -> Cell(row, col, values[row * entity.type.size + col]) }
-                    }.also { updateBoardUseCase(entity.copy(solvedBoard = parser.boardToString(it))) }
+                    }.also { boardRepository.update(entity.copy(solvedBoard = parser.boardToString(it))) }
                 }.mapIndexed { row, cells ->
                     cells.mapIndexed { col, cell -> cell.copy(locked = initial[row][col].locked) }
                 }
@@ -377,7 +384,7 @@ class GameViewModel @Inject constructor(
                 undoRedoManager = UndoRedoManager(GameState(state.gameBoard, state.notes))
                 recordsJob?.cancel()
                 recordsJob = viewModelScope.launch {
-                    getAllRecordsUseCase(entity.difficulty, entity.type).collect { records ->
+                    recordRepository.getAll(entity.difficulty, entity.type).collect { records ->
                         _uiState.update { it.copy(allRecords = records) }
                     }
                 }
@@ -563,8 +570,11 @@ class GameViewModel @Inject constructor(
 
     private fun useHint() {
         if (!selectedCellEditable()) return
+        val (row, col) = state.currCell
+        val solution = state.solvedBoard[row][col].value
+        if (solution !in 1..state.size || solution == state.gameBoard[row][col].value) return
         clearNotesAtCell()
-        setValueCell(state.solvedBoard[state.currCell.row][state.currCell.col].value, countMistake = false)
+        setValueCell(solution, countMistake = false)
         accumulatedDuration += 30.seconds
         val elapsed = currentDuration()
         _uiState.update { it.copy(timeText = elapsed.toFormattedString(), hintsUsed = it.hintsUsed + 1) }
@@ -602,7 +612,7 @@ class GameViewModel @Inject constructor(
         _uiState.update {
             it.copy(endGame = true, giveUp = giveUp, currCell = Cell(-1, -1), giveUpDialog = false, showMenu = false)
         }
-        queueSave(recordCompletion = !giveUp)
+        queueSave(finishing = true)
     }
 
     private fun currentDuration(): Duration =
@@ -631,75 +641,79 @@ class GameViewModel @Inject constructor(
         _uiState.update { it.copy(gamePlaying = false, timeText = accumulatedDuration.toFormattedString()) }
     }
 
-    private fun queueSave(recordCompletion: Boolean = false): CompletableDeferred<Unit>? {
+    private fun queueSave(finishing: Boolean = false): CompletableDeferred<Unit>? {
         val entity = boardEntity ?: return null
-        if (state.isLoading || state.loadError) return null
-        val request = SaveRequest(entity, state, currentDuration(), recordCompletion)
+        val current = state
+        if (current.isLoading || current.loadError) return null
+        val snapshot = GameSnapshot(
+            board = entity,
+            gameBoard = current.gameBoard,
+            notes = current.notes,
+            duration = currentDuration(),
+            mistakesCount = current.mistakesCount,
+            endGame = current.endGame,
+            giveUp = current.giveUp
+        )
+        val request = SaveRequest(snapshot, finishing)
         return if (saves.trySend(request).isSuccess) request.completed else null
     }
 
-    private suspend fun saveGame(request: SaveRequest) {
-        val snapshot = request.state
-        val existing = savedGameRepository.get(request.board.uid)
-        val now = ZonedDateTime.now()
-        val saved = SavedGame(
-            uid = request.board.uid,
-            currentBoard = parser.boardToString(snapshot.gameBoard),
-            notes = parser.notesToString(snapshot.notes),
-            timer = request.duration.toJavaDuration(),
-            mistakes = snapshot.mistakesCount,
-            completed = snapshot.endGame,
-            giveUp = snapshot.giveUp,
-            canContinue = !snapshot.endGame,
-            lastPlayed = now,
-            startedAt = existing?.startedAt ?: now,
-            finishedAt = if (snapshot.endGame) existing?.finishedAt ?: now else null
-        )
-        if (existing == null) savedGameRepository.insert(saved) else savedGameRepository.update(saved)
-        if (request.recordCompletion) {
-            recordRepository.insert(
-                Record(
-                    board_uid = request.board.uid, type = request.board.type, difficulty = request.board.difficulty,
-                    date = now, time = request.duration.toJavaDuration()
-                )
-            )
-        }
-    }
-
     private fun getAdvancedHint() {
-        if (!state.gamePlaying || !state.settings.advancedHintEnabled) return
-        cancelAdvancedHint()
+        if (!state.gamePlaying || !state.settings.advancedHintEnabled || state.settings.disableHints) return
         val snapshot = state
-        _uiState.update { it.copy(advancedHintMode = true, advancedHintLoading = true, currCell = Cell(-1, -1)) }
+        _uiState.update { it.copy(hint = HintSession()) }
         hintJob = viewModelScope.launch {
             val settings = appSettingsManager.advancedHintSettings.first()
-            val hint = withContext(Dispatchers.Default) {
-                AdvancedHint(
-                    type = snapshot.gameType, board = snapshot.gameBoard.copyCells(),
-                    solvedBoard = snapshot.solvedBoard.copyCells(), notes = snapshot.notes, settings = settings
-                ).getEasiestHint()
+            val session = withContext(Dispatchers.Default) {
+                val hint = hintEngine.find(
+                    type = snapshot.gameType,
+                    board = snapshot.gameBoard,
+                    solution = snapshot.solvedBoard,
+                    notes = snapshot.notes,
+                    settings = settings,
+                    selected = snapshot.currCell,
+                    cages = snapshot.cages,
+                    checkpoint = { ensureActive() }
+                )
+                val cage = inspectCage(
+                    snapshot.gameType, snapshot.gameBoard, snapshot.solvedBoard, snapshot.cages,
+                    snapshot.currCell, hint
+                ) { ensureActive() }
+                HintSession(hint, cage)
             }
-            _uiState.update { it.copy(advancedHintData = hint, advancedHintLoading = false) }
+            _uiState.update { it.copy(hint = session) }
         }
     }
 
     private fun cancelAdvancedHint() {
         hintJob?.cancel()
         hintJob = null
-        _uiState.update { it.copy(advancedHintMode = false, advancedHintLoading = false, advancedHintData = null) }
+        if (state.hint != null) _uiState.update { it.copy(hint = null) }
     }
 
     private fun applyAdvancedHint() {
         if (!state.gamePlaying) return
-        val target = state.advancedHintData?.targetCell ?: return
-        if (target.row !in state.gameBoard.indices || target.col !in state.gameBoard.indices) return
-        _uiState.update { it.copy(currCell = it.gameBoard[target.row][target.col].copy()) }
-        if (selectedCellEditable()) {
-            clearNotesAtCell()
-            setValueCell(if (state.currCell.value == target.value) 0 else target.value)
-            rememberMove()
+        when (val hint = state.hint?.result) {
+            null, is SmartHint.Unavailable -> return
+            is SmartHint.Correction -> applyValue(hint.wrong, erase = true)
+            is SmartHint.Deduction -> if (hint.placement != null) {
+                applyValue(hint.placement)
+            } else {
+                _uiState.update { it.copy(notes = hint.updateNotes(it.notes)) }
+            }
         }
+        rememberMove()
         cancelAdvancedHint()
+    }
+
+    private fun applyValue(target: Candidate, erase: Boolean = false) {
+        val row = target.cell / state.size
+        val col = target.cell % state.size
+        val cell = state.gameBoard[row][col]
+        if (cell.locked || cell.value != (if (erase) target.value else 0)) return
+        _uiState.update { it.copy(currCell = cell.copy()) }
+        clearNotesAtCell()
+        setValueCell(if (erase) 0 else target.value, countMistake = false)
     }
 
     private fun leaveScreen(effect: GameUiSideEffect) {

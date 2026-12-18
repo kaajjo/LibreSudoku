@@ -54,8 +54,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaajjo.libresudoku.R
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.toFormattedString
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.destinations.GameScreenDestination
@@ -81,20 +79,6 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel(), navigator: Destinatio
 
     val lastGame by viewModel.lastSavedGame.collectAsStateWithLifecycle()
     val lastGames by viewModel.lastGames.collectAsStateWithLifecycle(initialValue = emptyMap())
-    val saveSelectedGameDifficultyType by
-            viewModel.saveSelectedGameDifficultyType.collectAsStateWithLifecycle(false)
-    val lastSelectedGameDifficultyType by
-            viewModel.lastSelectedGameDifficultyType.collectAsStateWithLifecycle(
-                    Pair(GameDifficulty.Easy, GameType.Default9x9)
-            )
-
-    LaunchedEffect(saveSelectedGameDifficultyType) {
-        if (saveSelectedGameDifficultyType) {
-            val (difficulty, type) = lastSelectedGameDifficultyType
-            viewModel.selectedDifficulty = difficulty
-            viewModel.selectedType = type
-        }
-    }
 
     val generationState by viewModel.generation.state.collectAsStateWithLifecycle()
     LaunchedEffect(generationState) {

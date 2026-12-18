@@ -159,7 +159,7 @@
     <string name="filter_label">Filtrering</string>
     <string name="pref_tipcards_reset">Tips er tilbakestilt!</string>
     <string name="tip_card_win_streak_summ">En seiersrekke tilbakestilles hvis du taper (når feiltrinnsgrensen), gir opp, eller starter et nytt spill uten å fullføre det forrige.</string>
-    <string name="learn_basic_6">Som resultat står man igjen med én celle (R1C3) som kan inneholde tallet 4.</string>
+    <string name="learn_basic_6">Som resultat står man igjen med én celle (R1C2) som kan inneholde tallet 4.</string>
     <string name="folders_help">Håndter mapper og importer sudoku-er fra en fil her.</string>
     <string name="sudoku_rules_mistakes_explanation">Første feil er to «2» i sjette boks. Det kan ikke være dupliserte verdier i en boks. Andre feil er «6» i rad to, kolonne 8 (R2C8) fordi «6» allerede finnes i den kolonnen (R5C8).</string>
     <string name="naked_pairs_end">Dette hjelper oss ikke hvis det ikke var noen andre 2- eller 3-blyantmerker i den boksen. Siden det er det kan de fjernes. De andre cellene i boksen kan ikke være 2 eller 3.</string>
@@ -180,7 +180,6 @@
         <item quantity="other">Slett %1$d spill\?</item>
     </plurals>
     <string name="delete_record_dialog">Slett %1$d-rekorden for godt\?</string>
-    <string name="pref_crash_reporting_subtitle">Hjelp til å fikse feil. Programmet sender ingen loggføring av seg selv. Forsendelse per e-post vil bli anmodet.</string>
     <string name="saved_game_progress_percentage">Framdrift %1$d%%</string>
     <string name="saved_game_mistakes_limit">Spillet er ikke fullført, og du har overskredet feiltrinnsgrensen.</string>
     <string name="sudoku_rules_mistakes_highlight">Framhev feiltrinn</string>
@@ -210,7 +209,6 @@
     <string name="action_move_selected">Flytt valgte</string>
     <string name="move_games_to_folder_subtitle">Velg mappe å flytte valgte spill til</string>
     <string name="pref_cross_highlight">Korsframheving</string>
-    <string name="pref_crash_reporting">Krasjrapportering</string>
     <string name="history_no_games">Du har ikke spilt enda</string>
     <string name="toolbar_undo_description">Angre. Bare angre.</string>
     <string name="current_streak">Nåværende seiersrekke</string>
@@ -235,7 +233,6 @@
     <string name="learn_basic_2">Sjekk så 8, i rad fire, tredje kolonne (F4C3). Det blokkerer hele kolonnen i vår boks. 8 kan ikke stå der.</string>
     <string name="learn_basic_5">Samme logikk brukes for rader og kolonner. 4 i første rad, kolonne 3 (R7C3) blokkerer tredje kolonne i vår rad. 4 i R3C5 blokkerer to kolonner samtidig (fire go seks), fordi 4 må være unikt for samme boks. R6C7 blokkerer kolonne syv.</string>
     <string name="help_translate">Bistå oversettelsen</string>
-    <string name="dialog_crash_report_text">Oida. LibreSudoku krasjet. Send en rapport til utviklerne\?</string>
     <string name="learn_app_toolbar_desc">Et panel under tastaturet</string>
     <string name="pref_disable_hints_summ">Liker du ikke hint? De kan skrus av!</string>
     <string name="pref_reset_timer">Tilbakestill tidsuret når spillet startes på ny</string>
@@ -310,25 +307,16 @@
     <string name="donation_description">Denne appen er gratis og uten reklame for alltid. Under er noen måter å støtte meg på</string>
     <string name="date_started">Dato startet</string>
     <string name="date_last_played">Dato sist spilt</string>
-    <string name="hint_naked_single_detail">Cellen %1$s har bare en mulig verdi igjen, så du kan plassere %2$s der</string>
-    <string name="advanced_hint_title">Avansert hint</string>
     <string name="hint_wrong_value_title">Feil verdi</string>
-    <string name="hint_wron_value_detail">Verdien %1$s i celle %2$s er feil</string>
-    <string name="advanced_hint_summary">Et eksperimentelt hint-system</string>
     <string name="action_apply">Bruk</string>
-    <string name="advanced_hint_in_development">Flere teknikker er under utvikling…</string>
     <string name="label_beta">Beta</string>
-    <string name="settings_advanced_hint_category_techniques">Teknikker</string>
     <string name="action_retry">Prøv igjen</string>
-    <string name="advanced_hint_no_hint">Kunne ikke få tak i hint. Kanskje det er for hardt for oss i øyeblikket</string>
-    <string name="advanced_hint_no_hint_title">Ingen hint</string>
     <string name="export_empty_cell">Tom celle</string>
     <string name="creating_backup_error">Sikkerhetskopiering feilet</string>
     <string name="onboard_restore_backup_description">Har du allerede en sikkerhetskopi? Gjennopprett den nå</string>
     <string name="hosted_weblate">Du kan hjelpe med oversettelse på Hosted Weblate</string>
     <string name="auto_backup_folder_access_description">For automatiske sikkerhetskopiering må du gi tilgang til en katalog. Appen vil lage sikkerhetskopier i katalogen du velger</string>
     <string name="telegram_link">Bli med oss på Telegram</string>
-    <string name="hint_hidden_single_detail">Cellen %1$s er den eneste cellen i denne gruppen hvor %2$s kan være</string>
     <string name="nav_back">Tilbake</string>
     <string name="auto_backup_folder_access">Tilgang til katalog for automatisk sikkerhetskopiering</string>
     <string name="backup_option_games">Spill og kataloger</string>

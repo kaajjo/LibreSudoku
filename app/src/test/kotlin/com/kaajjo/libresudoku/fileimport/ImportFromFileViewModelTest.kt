@@ -33,8 +33,7 @@ class ImportFromFileViewModelTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         viewModel = ImportFromFileViewModel(
-            insertFolderUseCase = mockk(),
-            boardRepository = mockk(),
+            importPuzzles = mockk(),
             savedStateHandle = SavedStateHandle(mapOf("folderUid" to -1L, "fromDeepLink" to false))
         )
     }

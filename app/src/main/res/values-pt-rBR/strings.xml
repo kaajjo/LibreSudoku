@@ -164,7 +164,7 @@
     <string name="learn_basic_3">Além disso, o número 8 em L7C5 bloqueia toda a linha em nosso bloco</string>
     <string name="learn_basic_4">Ficando apenas com uma célula na qual o número 8 pode ficar</string>
     <string name="learn_basic_5">A mesma lógica se aplica a linhas e colunas, observe a primeira linha. O número 4 em L7C3 bloqueia a terceira coluna em nossa linha. O número 4 em L3C5 bloqueia duas colunas de uma vez (4 e 6), pois não se pode ter outros quatros no mesmo bloco. L6C7 bloqueia a coluna número 7</string>
-    <string name="learn_basic_6">Como resultado, ficamos com apenas uma célula que pode conter o número 4. Esta é a célula L1C3</string>
+    <string name="learn_basic_6">Como resultado, ficamos com apenas uma célula que pode conter o número 4. Esta é a célula L1C2</string>
     <string name="learn_hidden_pairs_title">Esconder pares</string>
     <string name="learn_hidden_pairs_1">Pares ocultos são quase iguais aos pares nus, a única diferença é que estão escondidos entre os outros. Essas duas células têm algo em comum, elas podem conter os números 6 e 9, e esses são os únicos dois quadrados em que podem ficar</string>
     <string name="learn_hidden_pairs_2">Você pode concluir que essas duas células contém apenas esses dois números e não os outros. Assim, você pode remover marcadores desnecessários dessas células. Como com os pares nus, isso funciona do mesmo jeito com colunas e linhas</string>
@@ -257,9 +257,6 @@
     <string name="move_games_to_folder_subtitle">Selecione a pasta que você deseja mover os jogos selecionados</string>
     <string name="pref_cross_highlight">Destaque cruzado</string>
     <string name="pref_cross_highlight_subtitle">Destaque alguns blocos no tabuleiro</string>
-    <string name="dialog_crash_report_text">Oops, o LibreSudoku não está funcionando corretamente. Gostaria de enviar um relatório de bug para os desenvolvedores?</string>
-    <string name="pref_crash_reporting">Relatório de falhas</string>
-    <string name="pref_crash_reporting_subtitle">Ajude-nos a corrigir erros. O aplicativo não envia nenhum log por si só, você será solicitado a enviar um relatório de falha por e-mail</string>
     <string name="pref_fun_keyboard_over_num">Painel de função sobre os números</string>
     <string name="pref_fun_keyboard_over_num_subtitle">Coloca o painel de função acima do teclado numérico</string>
     <string name="pref_date_format">Formato da data</string>

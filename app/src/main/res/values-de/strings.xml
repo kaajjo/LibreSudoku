@@ -178,7 +178,6 @@
     <string name="move_games_to_folder_subtitle">Wähle den Ordner in den du die ausgewählten Spiele verschieben willst</string>
     <string name="pref_cross_highlight_subtitle">Hebe einige Boxen auf dem Brett hervor</string>
     <string name="pref_cross_highlight">Hebe das Kreuz hervor</string>
-    <string name="dialog_crash_report_text">Ups, LibreSudoku ist gerade abgestürzt. Willst du einen Fehlerbericht an die Entwickler senden\?</string>
     <string name="pref_fun_keyboard_over_num">Funktionsleiste über den Zahlen</string>
     <string name="pref_fun_keyboard_over_num_subtitle">Platziere die Funktionsleiste über die Zahlen-Tastatur</string>
     <plurals name="puzzles_in_folder">
@@ -230,7 +229,7 @@
     <string name="sudoku_rules_mistakes_explanation">Der erste Fehler sind 2 Zweien in der sechsten Box. Erinnerst du dich an die Regel, dass es keine doppelten Zahlen in einer Box geben kann? Der zweite Fehler ist die Zahl 6 in Zeile 2, Spalte 8 (R2C8), da dort bereits eine 6 in dieser Spalte ist (R5C8)</string>
     <string name="custom_sudoku_delete_dialog_title">Ausgewählte löschen</string>
     <string name="custom_sudoku_delete_dialog_text">Bist du dir sicher, dass du das ausgewählte Sudoku löschen willst\? Dies kann nicht rückgängig gemacht werden</string>
-    <string name="learn_basic_6">Als Ergebnis bleibt uns nur noch eine Zelle, in der die Zahl 4 stehen kann. Dies ist die Zelle R1C3</string>
+    <string name="learn_basic_6">Als Ergebnis bleibt uns nur noch eine Zelle, in der die Zahl 4 stehen kann. Dies ist die Zelle R1C2</string>
     <string name="create_from_string_text">Gib eine Puzzle in Zeichenkettenform ein. Leere Zellen werden mit . oder 0 markiert</string>
     <plurals name="number_puzzles_to_import">
         <item quantity="one">%1$d Puzzle zum importieren</item>
@@ -247,8 +246,6 @@
 \n.1gsudoku</string>
     <string name="import_saving">Speichert</string>
     <string name="pref_board_theme_title">Sudoku-Brett Design</string>
-    <string name="pref_crash_reporting">Sende Fehlerbericht</string>
-    <string name="pref_crash_reporting_subtitle">Hilf uns Fehler zu beheben. Die App sendet keine Log-Einträge von alleine, du wirst aufgefordert den Fehlerbericht über E-Mail einzureichen</string>
     <string name="naked_pairs_explanation">Es gibt 2 Zellen, die sich die gleichen Bleistiftmarkierungen teilen. Zum jetzigen Zeitpunkt können wir noch nicht sagen in welche Zelle die 2 und in welche die 3 gehört.
 \nDa die Sudoku-Regeln jedoch besagen, dass jede Box nur eine 2 und eine 3 beinhalten kann, können wir davon ausgehen, dass eine der beiden die 2 und die andere die 3 ist</string>
     <string name="naked_pairs_end">Das würde uns nicht weiterhelfen, wenn es nicht noch andere Bleistiftmarkierungen mit den Zahlen 2 oder 3 in dieser Box gäbe. Da es aber welche gibt, können wir sie entfernen! Die anderen Zellen der Box können nicht 2 oder 3 sein</string>

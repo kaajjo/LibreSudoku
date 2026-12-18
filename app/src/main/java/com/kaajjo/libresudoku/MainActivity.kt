@@ -38,6 +38,8 @@ import com.kaajjo.libresudoku.destinations.MoreScreenDestination
 import com.kaajjo.libresudoku.destinations.StatisticsScreenDestination
 import com.kaajjo.libresudoku.destinations.WelcomeScreenDestination
 import com.kaajjo.libresudoku.ui.app_crash.CrashActivity
+import com.kaajjo.libresudoku.ui.components.board.BoardSettings
+import com.kaajjo.libresudoku.ui.components.board.LocalBoardSettings
 import com.kaajjo.libresudoku.ui.components.navigation_bar.NavigationBarComponent
 import com.kaajjo.libresudoku.ui.theme.BoardColors
 import com.kaajjo.libresudoku.ui.theme.LibreSudokuTheme
@@ -50,6 +52,7 @@ import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.combine
 import javax.inject.Inject
 
 val LocalBoardColors = staticCompositionLocalOf { SudokuBoardColorsImpl() }
@@ -137,7 +140,13 @@ class MainActivity : AppCompatActivity() {
                             thinLineColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(0.25f)
                         )
                     }
-                CompositionLocalProvider(LocalBoardColors provides boardColors) {
+                val boardSettings by mainViewModel.boardSettings.collectAsStateWithLifecycle(
+                    initialValue = BoardSettings()
+                )
+                CompositionLocalProvider(
+                    LocalBoardColors provides boardColors,
+                    LocalBoardSettings provides boardSettings
+                ) {
                     Scaffold(
                         bottomBar = {
                             NavigationBarComponent(
@@ -171,6 +180,12 @@ class MainActivityViewModel
     val amoledBlack = themeSettingsManager.amoledBlack
     val firstLaunch = appSettingsManager.firstLaunch
     val monetSudokuBoard = themeSettingsManager.monetSudokuBoard
+    val boardSettings = combine(
+        appSettingsManager.fontSize,
+        themeSettingsManager.boardCrossHighlight,
+        appSettingsManager.positionLines,
+        ::BoardSettings
+    )
     val colorSeed = themeSettingsManager.themeColorSeed
     val paletteStyle = themeSettingsManager.themePaletteStyle
 }

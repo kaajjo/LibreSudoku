@@ -3,7 +3,6 @@ package com.kaajjo.libresudoku.ui.create_edit_sudoku
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.TextUnit
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,10 +18,7 @@ import com.kaajjo.libresudoku.core.utils.SudokuUtils
 import com.kaajjo.libresudoku.core.utils.UndoRedoManager
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
-import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
-import com.kaajjo.libresudoku.domain.usecase.board.GetBoardUseCase
-import com.kaajjo.libresudoku.domain.usecase.board.InsertBoardUseCase
-import com.kaajjo.libresudoku.domain.usecase.board.UpdateBoardUseCase
+import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.navArgs
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -36,10 +32,7 @@ import javax.inject.Inject
 @HiltViewModel
 class CreateSudokuViewModel @Inject constructor(
     appSettingsManager: AppSettingsManager,
-    themeSettingsManager: ThemeSettingsManager,
-    private val getBoardUseCase: GetBoardUseCase,
-    private val updateBoardUseCase: UpdateBoardUseCase,
-    private val insertBoardUseCase: InsertBoardUseCase,
+    private val boardRepository: BoardRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     private val _navArgs: CreateSudokuScreenNavArgs = savedStateHandle.navArgs()
@@ -49,7 +42,7 @@ class CreateSudokuViewModel @Inject constructor(
     init {
         if (gameUid != -1L) {
             viewModelScope.launch(Dispatchers.IO) {
-                val board = getBoardUseCase(gameUid)
+                val board = boardRepository.get(gameUid)
                 withContext(Dispatchers.Default) {
                     val sudokuParser = SudokuParser()
                     val parsedBoard = sudokuParser.parseBoard(
@@ -57,9 +50,8 @@ class CreateSudokuViewModel @Inject constructor(
                         gameType = board.type
                     )
                     withContext(Dispatchers.Main) {
-                        gameBoard = parsedBoard
+                        replaceBoard(board.type, parsedBoard)
                         gameDifficulty = board.difficulty
-                        gameType = board.type
                     }
                 }
             }
@@ -74,11 +66,7 @@ class CreateSudokuViewModel @Inject constructor(
             initialValue = PreferencesConstants.DEFAULT_INPUT_METHOD
         )
 
-    val positionLines = appSettingsManager.positionLines
-    val crossHighlight = themeSettingsManager.boardCrossHighlight
     val funKeyboardOverNum = appSettingsManager.funKeyboardOverNumbers
-
-    val fontSize = appSettingsManager.fontSize
 
     var multipleSolutionsDialog by mutableStateOf(false)
     var noSolutionsDialog by mutableStateOf(false)
@@ -108,9 +96,6 @@ class CreateSudokuViewModel @Inject constructor(
 
     private fun getBoardNoRef(): List<List<Cell>> =
         gameBoard.map { items -> items.map { item -> item.copy() } }
-
-    fun getFontSize(type: GameType = gameType, factor: Int): TextUnit =
-        sudokuUtils.getFontSize(type, factor)
 
     fun processInput(cell: Cell): Boolean {
         currCell =
@@ -282,8 +267,8 @@ class CreateSudokuViewModel @Inject constructor(
                 solvedBoard = sudokuParser.boardToString(solvedBoardList)
             }
             if (gameUid != -1L) {
-                val oldBoard = getBoardUseCase(gameUid)
-                updateBoardUseCase(
+                val oldBoard = boardRepository.get(gameUid)
+                boardRepository.update(
                     oldBoard.copy(
                         initialBoard = initialBoard,
                         solvedBoard = solvedBoard,
@@ -295,7 +280,7 @@ class CreateSudokuViewModel @Inject constructor(
                     )
                 )
             } else {
-                insertBoardUseCase(
+                boardRepository.insert(
                     SudokuBoard(
                         uid = 0,
                         initialBoard = initialBoard,

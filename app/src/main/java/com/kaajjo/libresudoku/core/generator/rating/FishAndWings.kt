@@ -10,19 +10,18 @@ internal object FishTechniques {
      */
     fun basic(s: LogicalState, k: Int): LogicalStep? {
         val n = s.n
+        val scratch = s.scratch()
+        val pos = scratch.masks
+        val bases = scratch.pool
         for (orientation in 0..1) {
             for (digit in 1..n) {
                 s.control.check()
-                val pos = IntArray(n)
+                var count = 0
                 for (base in 0 until n) {
-                    for (cover in 0 until n) {
-                        val c = if (orientation == 0) base * n + cover else cover * n + base
-                        if (s.has(c, digit)) pos[base] = pos[base] or (1 shl cover)
-                    }
+                    pos[base] = s.positionMask(orientation * n + base, digit)
+                    if (population(pos[base]) in 2..k) bases[count++] = base
                 }
-                val bases = (0 until n).filter { population(pos[it]) in 2..k }.toIntArray()
-                var result: LogicalStep? = null
-                combinations(bases.size, k, s.control) { combo ->
+                combinations(count, k, s.control, scratch.combinations[k]) { combo ->
                     var covers = 0
                     var baseMask = 0
                     for (i in combo) {
@@ -30,18 +29,18 @@ internal object FishTechniques {
                         baseMask = baseMask or (1 shl bases[i])
                     }
                     if (population(covers) != k) return@combinations false
-                    val changes = ArrayList<Candidate>()
+                    var changes: ArrayList<Candidate>? = null
                     for (b in 0 until n) {
-                        if (baseMask and (1 shl b) == 0) {
-                            for (c in 0 until n) {
-                                if (covers and (1 shl c) != 0) {
-                                    val cell = if (orientation == 0) b * n + c else c * n + b
-                                    if (s.has(cell, digit)) changes += Candidate(cell, digit)
-                                }
-                            }
+                        if (baseMask and (1 shl b) != 0) continue
+                        var targets = pos[b] and covers
+                        while (targets != 0) {
+                            if (changes == null) changes = ArrayList()
+                            val cell = s.topology.firstCell(orientation * n + b, targets)
+                            changes.add(Candidate(cell, digit))
+                            targets = targets and (targets - 1)
                         }
                     }
-                    if (changes.isEmpty()) return@combinations false
+                    if (changes == null) return@combinations false
                     val support = ArrayList<Int>()
                     for (i in combo) {
                         for (c in 0 until n) {
@@ -52,7 +51,7 @@ internal object FishTechniques {
                     }
                     val units = combo.map { orientation * n + bases[it] } +
                         (0 until n).filter { covers and (1 shl it) != 0 }.map { (1 - orientation) * n + it }
-                    result = s.eliminate(
+                    return s.eliminate(
                         when (k) {
                             2 -> Technique.X_WING
                             3 -> Technique.SWORDFISH
@@ -63,9 +62,7 @@ internal object FishTechniques {
                         listOf(digit),
                         units
                     )
-                    true
                 }
-                if (result != null) return result
             }
         }
         return null
@@ -83,17 +80,13 @@ internal object FishTechniques {
             val rows = orientation == 0
             val baseSpan = if (rows) t.geometry.boxHeight else t.geometry.boxWidth
             val coverSpan = if (rows) t.geometry.boxWidth else t.geometry.boxHeight
-            val pos = IntArray(n)
+            val pos = s.scratch().masks
 
             fun cell(b: Int, c: Int) = if (rows) b * n + c else c * n + b
 
             for (digit in 1..n) {
                 for (b in 0 until n) {
-                    var mask = 0
-                    for (c in 0 until n) {
-                        if (s.has(cell(b, c), digit)) mask = mask or (1 shl c)
-                    }
-                    pos[b] = mask
+                    pos[b] = s.positionMask(orientation * n + b, digit)
                 }
                 for (b1 in 0 until n) {
                     for (b2 in b1 + 1 until n) {
@@ -108,7 +101,7 @@ internal object FishTechniques {
                             (bothHaveFins && b1 / baseSpan != b2 / baseSpan)
                         ) {
                             // Charge skipped pairs too, preserving budgets and checkpoint boundaries
-                            repeat(count * (count - 1) / 2) { s.control.tick() }
+                            s.control.tick(count * (count - 1) / 2)
                             continue
                         }
 
@@ -182,12 +175,16 @@ internal object WingTechniques {
      */
     fun xyOrXyz(s: LogicalState, xyz: Boolean): LogicalStep? {
         val t = s.topology
+        val wings = s.scratch().cells
         for (pivot in s.board.indices) {
             s.control.check()
             if (population(s.masks[pivot]) != if (xyz) 3 else 2) continue
-            val wings = t.peers[pivot].filter { population(s.masks[it]) == 2 }.toIntArray()
-            for (i in wings.indices) {
-                for (j in i + 1 until wings.size) {
+            var count = 0
+            for (c in t.peers[pivot]) {
+                if (population(s.masks[c]) == 2) wings[count++] = c
+            }
+            for (i in 0 until count) {
+                for (j in i + 1 until count) {
                     s.control.tick()
                     val a = wings[i]
                     val b = wings[j]
@@ -202,14 +199,18 @@ internal object WingTechniques {
                         if (pm and common != 0 || population(pm and am) != 1 || population(pm and bm) != 1) continue
                     }
                     val digit = firstValue(common)
-                    val seenBy = if (xyz) intArrayOf(pivot, a, b) else intArrayOf(a, b)
-                    val changes = s.commonEliminations(digit, seenBy, intArrayOf(pivot, a, b))
-                    s.eliminate(
+                    val changes = if (xyz) {
+                        s.commonEliminations(digit, intArrayOf(pivot, a, b))
+                    } else {
+                        s.commonEliminations(digit, a, b, pivot)
+                    }
+                    if (changes.isEmpty()) continue
+                    return s.eliminate(
                         if (xyz) Technique.XYZ_WING else Technique.XY_WING,
                         changes,
                         listOf(pivot, a, b),
                         values(pm or common)
-                    )?.let { return it }
+                    )
                 }
             }
         }
@@ -223,32 +224,43 @@ internal object WingTechniques {
      */
     fun wWing(s: LogicalState): LogicalStep? {
         val t = s.topology
-        val bivalue = s.board.indices.filter { population(s.masks[it]) == 2 }.toIntArray()
-        for (i in bivalue.indices) {
-            for (j in i + 1 until bivalue.size) {
+        val bivalue = s.scratch().cells
+        var count = 0
+        for (c in s.board.indices) {
+            if (population(s.masks[c]) == 2) bivalue[count++] = c
+        }
+        for (i in 0 until count) {
+            for (j in i + 1 until count) {
                 s.control.check()
                 val a = bivalue[i]
                 val b = bivalue[j]
                 if (s.masks[a] != s.masks[b] || t.sees(a, b)) continue
-                for (x in values(s.masks[a])) {
+                var digits = s.masks[a]
+                while (digits != 0) {
+                    val x = firstValue(digits)
+                    digits = digits and (digits - 1)
                     val z = firstValue(s.masks[a] and bit(x).inv())
                     for (u in t.units.indices) {
                         s.control.tick()
-                        val pair = s.positions(u, x)
-                        if (pair.size != 2 || a in pair || b in pair) continue
+                        val pair = s.positionMask(u, x)
+                        if (population(pair) != 2) continue
+                        val left = t.firstCell(u, pair)
+                        val right = t.lastCell(u, pair)
+                        if (left == a || right == a || left == b || right == b) continue
                         for (o in 0..1) {
-                            val p = pair[o]
-                            val q = pair[1 - o]
+                            val p = if (o == 0) left else right
+                            val q = if (o == 0) right else left
                             if (!t.sees(a, p) || !t.sees(b, q)) continue
-                            val changes = s.commonEliminations(z, intArrayOf(a, b), intArrayOf(a, b, p, q))
-                            s.eliminate(
+                            val changes = s.commonEliminations(z, a, b, p, q)
+                            if (changes.isEmpty()) continue
+                            return s.eliminate(
                                 Technique.W_WING,
                                 changes,
                                 listOf(a, p, q, b),
                                 listOf(x, z),
                                 listOf(u),
                                 listOf(InferenceLink(Candidate(p, x), Candidate(q, x), LinkKind.STRONG, u))
-                            )?.let { return it }
+                            )
                         }
                     }
                 }

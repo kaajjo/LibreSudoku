@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +25,7 @@ import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.board.Board
+import com.kaajjo.libresudoku.ui.components.board.rememberSelectedCell
 import com.kaajjo.libresudoku.ui.learn.components.TutorialBase
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
@@ -44,8 +46,8 @@ fun LearnSudokuRules(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            var selectedCell by remember { mutableStateOf(Cell(-1, -1, 0)) }
-            var secondSelectedCell by remember { mutableStateOf(Cell(-1, -1, 0)) }
+            var selectedCell by rememberSelectedCell()
+            var secondSelectedCell by rememberSelectedCell()
 
             val previewBoard by remember {
                 mutableStateOf(
@@ -164,7 +166,7 @@ fun LearnSudokuRules(
             Spacer(modifier = Modifier.height(8.dp))
             Text(stringResource(R.string.sudoku_rules_mistakes))
 
-            var highlightError by remember { mutableStateOf(false) }
+            var highlightError by rememberSaveable { mutableStateOf(false) }
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {

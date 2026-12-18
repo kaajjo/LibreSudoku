@@ -86,6 +86,13 @@ data class ColoredCandidate(val candidate: Candidate, val color: Int)
 
 internal fun <T> frozen(items: Collection<T>): List<T> = Collections.unmodifiableList(ArrayList(items))
 
+/** Effects shared by rated techniques and proofs requested only during play */
+sealed interface LogicalMove {
+    val boardSize: Int
+    val placements: List<Candidate>
+    val eliminations: List<Candidate>
+}
+
 /**
  * A replayable logical operation. Evidence is a structured witness, not a localized UI sentence.
  * Eliminations includes the direct peer propagation of a placement; solved cells have mask zero.
@@ -105,7 +112,7 @@ internal fun <T> frozen(items: Collection<T>): List<T> = Collections.unmodifiabl
  */
 class LogicalStep internal constructor(
     val technique: Technique,
-    val boardSize: Int,
+    override val boardSize: Int,
     placements: Collection<Candidate> = emptyList(),
     eliminations: Collection<Candidate> = emptyList(),
     supportCells: Collection<Int> = emptyList(),
@@ -116,9 +123,9 @@ class LogicalStep internal constructor(
     val explanationKey: String = technique.name,
     /** ALS split point; other techniques leave this zero. */
     val supportSplit: Int = 0
-) {
-    val placements = frozen(placements)
-    val eliminations = frozen(eliminations.distinct())
+) : LogicalMove {
+    override val placements = frozen(placements)
+    override val eliminations = frozen(eliminations.distinct())
     val supportCells = frozen(supportCells)
     val symbols = frozen(symbols)
     val units = frozen(units)
@@ -164,13 +171,41 @@ data class EvaluationLimits(
 internal class EvaluationControl(val limits: EvaluationLimits, private val checkpoint: () -> Unit) {
     var operations: Long = 0L
         private set
+    var checks: Long = 0L
+        private set
 
-    fun check() = checkpoint()
+    fun check() {
+        checks++
+        checkpoint()
+    }
 
     fun tick() {
         if (operations >= limits.maxOperations) throw EvaluationBudgetExceeded(operations)
         operations++
         if (operations and 127L == 0L) checkpoint()
+    }
+
+    // Charge a scan answered by an index at exactly the same budget and cancellation boundaries
+    fun tick(count: Int) = charge(count.toLong())
+
+    private fun charge(count: Long) {
+        val charge = minOf(limits.maxOperations - operations, count)
+        val end = operations + charge
+        while (operations ushr 7 != end ushr 7) {
+            operations = (operations or 127L) + 1
+            checkpoint()
+        }
+        operations = end
+        if (charge != count) throw EvaluationBudgetExceeded(operations)
+    }
+
+    // Recompute if the cap falls inside the prefix so cancellation and exhaustion keep their order
+    fun replay(prefixOperations: Long, prefixChecks: Long): Boolean {
+        if (prefixOperations > limits.maxOperations - operations) return false
+        charge(prefixOperations)
+        var left = prefixChecks
+        while (left-- > 0) check()
+        return true
     }
 }
 
@@ -247,6 +282,7 @@ internal class Topology(val geometry: SudokuGeometry) {
     val row = IntArray(cells) { it / n }
     val col = IntArray(cells) { it % n }
     val box = IntArray(cells) { row[it] / geometry.boxHeight * (n / geometry.boxWidth) + col[it] / geometry.boxWidth }
+    val boxPosition = IntArray(cells) { row[it] % geometry.boxHeight * geometry.boxWidth + col[it] % geometry.boxWidth }
     val units = Array(3 * n) { u ->
         when {
             u < n -> IntArray(n) { u * n + it }
@@ -273,6 +309,10 @@ internal class Topology(val geometry: SudokuGeometry) {
     fun sees(a: Int, b: Int): Boolean = a != b && (row[a] == row[b] || col[a] == col[b] || box[a] == box[b])
 
     val peers = Array(cells) { a -> (0 until cells).filter { sees(a, it) }.toIntArray() }
+
+    fun firstCell(unit: Int, positions: Int): Int = units[unit][Integer.numberOfTrailingZeros(positions)]
+
+    fun lastCell(unit: Int, positions: Int): Int = units[unit][31 - Integer.numberOfLeadingZeros(positions)]
 
     fun sharedUnit(a: Int, b: Int): Int = when {
         row[a] == row[b] -> row[a]
@@ -313,16 +353,20 @@ internal fun values(mask: Int): List<Int> {
  * @param count Number of available elements, indexed from zero.
  * @param k Number of distinct indices in each combination.
  * @param control Operation budget and cooperative cancellation checks shared by this evaluation.
+ * @param buffer Optional caller-owned array of exactly [k] entries
  * @param visit Receives a reused index buffer; return true to stop enumeration. Copy it before retaining it.
+ * @return True if [visit] stopped enumeration early
  */
 internal inline fun combinations(
     count: Int,
     k: Int,
     control: EvaluationControl,
+    buffer: IntArray? = null,
     visit: (IntArray) -> Boolean
 ): Boolean {
     if (k > count || k <= 0) return false
-    val indices = IntArray(k) { it }
+    val indices = buffer ?: IntArray(k)
+    for (i in 0 until k) indices[i] = i
     while (true) {
         control.tick()
         if (visit(indices)) return true

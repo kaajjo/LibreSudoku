@@ -3,11 +3,10 @@ package com.kaajjo.libresudoku.ui.learn.learnsudoku
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -32,16 +31,6 @@ fun LearnBasic(
         title = stringResource(R.string.learn_basic_title),
         navigator = navigator
     ) {
-        val sudokuParser = SudokuParser()
-        var board by remember {
-            mutableStateOf(
-                sudokuParser.parseBoard(
-                    board = "2...7..38.....6.7.3...4.6....8.2.7..1.......6..7.3.4....4.8...9.6.4.....91..6...2",
-                    gameType = GameType.Default9x9,
-                    emptySeparator = '.'
-                ).toList()
-            )
-        }
         val steps = listOf(
             stringResource(R.string.learn_basic_1),
             stringResource(R.string.learn_basic_2),
@@ -76,27 +65,14 @@ fun LearnBasic(
             ),
             listOf(Cell(0, 1))
         )
-        var step by remember { mutableIntStateOf(0) }
-        LaunchedEffect(key1 = step) {
-            when (step) {
-                0 -> board = sudokuParser.parseBoard(
-                    "2...7..38.....6.7.3...4.6....8.2.7..1.......6..7.3.4....4.8...9.6.4.....91..6...2",
-                    GameType.Default9x9,
-                    emptySeparator = '.'
-                )
-
-                3 -> board = sudokuParser.parseBoard(
-                    "2...7..38.....6.7.3...4.6....8.2.7..1.......6..7.3.4....4.8...986.4.....91..6...2",
-                    GameType.Default9x9,
-                    emptySeparator = '.'
-                )
-
-                5 -> board = sudokuParser.parseBoard(
-                    "24..7..38.....6.7.3...4.6....8.2.7..1.......6..7.3.4....4.8...986.4.....91..6...2",
-                    GameType.Default9x9,
-                    emptySeparator = '.'
-                )
+        var step by rememberSaveable { mutableIntStateOf(0) }
+        val board = remember(step) {
+            val puzzle = when (step) {
+                in 0..2 -> "2...7..38.....6.7.3...4.6....8.2.7..1.......6..7.3.4....4.8...9.6.4.....91..6...2"
+                in 3..4 -> "2...7..38.....6.7.3...4.6....8.2.7..1.......6..7.3.4....4.8...986.4.....91..6...2"
+                else -> "24..7..38.....6.7.3...4.6....8.2.7..1.......6..7.3.4....4.8...986.4.....91..6...2"
             }
+            SudokuParser().parseBoard(puzzle, GameType.Default9x9, emptySeparator = '.')
         }
 
         Column(

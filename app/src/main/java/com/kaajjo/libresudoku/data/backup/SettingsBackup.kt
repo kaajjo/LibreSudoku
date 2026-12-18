@@ -3,10 +3,10 @@ package com.kaajjo.libresudoku.data.backup
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.kaajjo.libresudoku.core.PreferencesConstants
+import com.kaajjo.libresudoku.core.hint.HintSettings
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -35,7 +35,8 @@ data class SettingsBackup(
     val currentThemeSeedColor: Int = PreferencesConstants.DEFAULT_THEME_SEED_COLOR,
     val paletteStyle: Int = PreferencesConstants.DEFAULT_PALETTE_STYLE,
     val isUserDefinedSeedColor: Boolean = false,
-    val advancedHint: Boolean = PreferencesConstants.DEFAULT_ADVANCED_HINT
+    val advancedHint: Boolean = PreferencesConstants.DEFAULT_ADVANCED_HINT,
+    val hintSettings: HintSettings? = null
 ) {
     suspend fun setSettings(settings: AppSettingsManager, themeSettings: ThemeSettingsManager) {
         settings.setInputMethod(inputMethod)
@@ -56,6 +57,7 @@ data class SettingsBackup(
         settings.setAutoBackupInterval(autoBackupInterval)
         settings.setAutoBackupsNumber(maxAutoBackups)
         settings.setAdvancedHint(advancedHint)
+        hintSettings?.let { settings.updateAdvancedHintSettings(it) }
 
         themeSettings.setDynamicColors(dynamicColors)
         themeSettings.setDarkTheme(darkTheme)
@@ -67,36 +69,37 @@ data class SettingsBackup(
     }
 
     companion object {
-        fun getSettings(
+        suspend fun getSettings(
             settings: AppSettingsManager,
             themeSettings: ThemeSettingsManager
         ): SettingsBackup {
             return SettingsBackup(
-                inputMethod = runBlocking { settings.inputMethod.first() },
-                mistakesLimit = runBlocking { settings.mistakesLimit.first() },
-                hintDisabled = runBlocking { settings.hintsDisabled.first() },
-                timer = runBlocking { settings.timerEnabled.first() },
-                resetTimer = runBlocking { settings.resetTimerEnabled.first() },
-                highlightMistakes = runBlocking { settings.highlightMistakes.first() },
-                highlightIdentical = runBlocking { settings.highlightIdentical.first() },
-                remainingUses = runBlocking { settings.remainingUse.first() },
-                positionLines = runBlocking { settings.positionLines.first() },
-                autoEraseNotes = runBlocking { settings.autoEraseNotes.first() },
-                fontSize = runBlocking { settings.fontSize.first() },
-                keepScreenOn = runBlocking { settings.keepScreenOn.first() },
-                funKeyboardOverNum = runBlocking { settings.funKeyboardOverNumbers.first() },
-                dateFormat = runBlocking { settings.dateFormat.first() },
-                saveSelectedGameDifficulty = runBlocking { settings.saveSelectedGameDifficultyType.first() },
-                autoBackupInterval = runBlocking { settings.autoBackupInterval.first() },
-                maxAutoBackups = runBlocking { settings.autoBackupsNumber.first() },
-                dynamicColors = runBlocking { themeSettings.dynamicColors.first() },
-                darkTheme = runBlocking { themeSettings.darkTheme.first() },
-                monetSudokuBoard = runBlocking { themeSettings.monetSudokuBoard.first() },
-                boardCrossHighlight = runBlocking { themeSettings.boardCrossHighlight.first() },
-                currentThemeSeedColor = runBlocking { themeSettings.themeColorSeed.first().toArgb() },
-                paletteStyle = runBlocking { ThemeSettingsManager.getPaletteIndex(themeSettings.themePaletteStyle.first()) },
-                isUserDefinedSeedColor = runBlocking { themeSettings.isUserDefinedSeedColor.first() },
-                advancedHint = runBlocking { settings.advancedHintEnabled.first() }
+                inputMethod = settings.inputMethod.first(),
+                mistakesLimit = settings.mistakesLimit.first(),
+                hintDisabled = settings.hintsDisabled.first(),
+                timer = settings.timerEnabled.first(),
+                resetTimer = settings.resetTimerEnabled.first(),
+                highlightMistakes = settings.highlightMistakes.first(),
+                highlightIdentical = settings.highlightIdentical.first(),
+                remainingUses = settings.remainingUse.first(),
+                positionLines = settings.positionLines.first(),
+                autoEraseNotes = settings.autoEraseNotes.first(),
+                fontSize = settings.fontSize.first(),
+                keepScreenOn = settings.keepScreenOn.first(),
+                funKeyboardOverNum = settings.funKeyboardOverNumbers.first(),
+                dateFormat = settings.dateFormat.first(),
+                saveSelectedGameDifficulty = settings.saveSelectedGameDifficultyType.first(),
+                autoBackupInterval = settings.autoBackupInterval.first(),
+                maxAutoBackups = settings.autoBackupsNumber.first(),
+                dynamicColors = themeSettings.dynamicColors.first(),
+                darkTheme = themeSettings.darkTheme.first(),
+                monetSudokuBoard = themeSettings.monetSudokuBoard.first(),
+                boardCrossHighlight = themeSettings.boardCrossHighlight.first(),
+                currentThemeSeedColor = themeSettings.themeColorSeed.first().toArgb(),
+                paletteStyle = ThemeSettingsManager.getPaletteIndex(themeSettings.themePaletteStyle.first()),
+                isUserDefinedSeedColor = themeSettings.isUserDefinedSeedColor.first(),
+                advancedHint = settings.advancedHintEnabled.first(),
+                hintSettings = settings.advancedHintSettings.first()
             )
         }
     }

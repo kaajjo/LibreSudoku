@@ -7,13 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.core.parser.SdmParser
 import com.kaajjo.libresudoku.data.database.model.Folder
-import com.kaajjo.libresudoku.domain.usecase.board.GetGamesInFolderUseCase
-import com.kaajjo.libresudoku.domain.usecase.folder.CountPuzzlesFolderUseCase
-import com.kaajjo.libresudoku.domain.usecase.folder.DeleteFolderUseCase
-import com.kaajjo.libresudoku.domain.usecase.folder.GetFoldersUseCase
-import com.kaajjo.libresudoku.domain.usecase.folder.GetLastSavedGamesAnyFolderUseCase
-import com.kaajjo.libresudoku.domain.usecase.folder.InsertFolderUseCase
-import com.kaajjo.libresudoku.domain.usecase.folder.UpdateFolderUseCase
+import com.kaajjo.libresudoku.domain.repository.BoardRepository
+import com.kaajjo.libresudoku.domain.repository.FolderRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,15 +19,10 @@ import javax.inject.Inject
 
 @HiltViewModel
 class FoldersViewModel @Inject constructor(
-    getFoldersUseCase: GetFoldersUseCase,
-    private val insertFolderUseCase: InsertFolderUseCase,
-    private val updateFolderUseCase: UpdateFolderUseCase,
-    private val deleteFolderUseCase: DeleteFolderUseCase,
-    private val getGamesInFolderUseCase: GetGamesInFolderUseCase,
-    private val countPuzzlesFolderUseCase: CountPuzzlesFolderUseCase,
-    getLastSavedGamesAnyFolderUseCase: GetLastSavedGamesAnyFolderUseCase
+    private val boardRepository: BoardRepository,
+    private val folderRepository: FolderRepository
 ) : ViewModel() {
-    val folders = getFoldersUseCase()
+    val folders = folderRepository.getAll()
 
     var selectedFolder: Folder? by mutableStateOf(null)
 
@@ -41,11 +31,11 @@ class FoldersViewModel @Inject constructor(
 
     var puzzlesCountInFolder by mutableStateOf(emptyList<Pair<Long, Int>>())
 
-    val lastSavedGames = getLastSavedGamesAnyFolderUseCase(gamesCount = 10)
+    val lastSavedGames = folderRepository.getLastSavedGamesAnyFolder(gamesCount = 10)
 
     fun createFolder(name: String) {
         viewModelScope.launch {
-            insertFolderUseCase(
+            folderRepository.insert(
                 Folder(
                     uid = 0,
                     name = name.trim(),
@@ -60,7 +50,7 @@ class FoldersViewModel @Inject constructor(
             val numberPuzzles = mutableListOf<Pair<Long, Int>>()
             folders.forEach {
                 numberPuzzles.add(
-                    Pair(it.uid, countPuzzlesFolderUseCase(it.uid).toInt())
+                    Pair(it.uid, folderRepository.countPuzzlesFolder(it.uid).toInt())
                 )
             }
             puzzlesCountInFolder = numberPuzzles
@@ -70,7 +60,7 @@ class FoldersViewModel @Inject constructor(
     fun renameFolder(newName: String) {
         selectedFolder?.let {
             viewModelScope.launch {
-                updateFolderUseCase(
+                folderRepository.update(
                     it.copy(name = newName.trim())
                 )
             }
@@ -80,13 +70,13 @@ class FoldersViewModel @Inject constructor(
     fun deleteFolder() {
         selectedFolder?.let {
             viewModelScope.launch {
-                deleteFolderUseCase(it)
+                folderRepository.delete(it)
             }
         }
     }
 
     fun generateFolderExportData(): ByteArray {
-        val gamesInFolder = getGamesInFolderUseCase(selectedFolder!!.uid)
+        val gamesInFolder = boardRepository.getAllInFolderList(selectedFolder!!.uid)
 
         val sdmParser = SdmParser()
         return sdmParser.boardsToSdm(gamesInFolder).toByteArray()

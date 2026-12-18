@@ -77,13 +77,15 @@ fun Modifier.drawHorizontalScrollbar(
 
 fun Modifier.drawVerticalScrollbar(
     state: ScrollState,
-    reverseScrolling: Boolean = false
-): Modifier = drawScrollbar(state, Orientation.Vertical, reverseScrolling)
+    reverseScrolling: Boolean = false,
+    minAlpha: Float = 0f
+): Modifier = drawScrollbar(state, Orientation.Vertical, reverseScrolling, minAlpha)
 
 private fun Modifier.drawScrollbar(
     state: ScrollState,
     orientation: Orientation,
-    reverseScrolling: Boolean
+    reverseScrolling: Boolean,
+    minAlpha: Float = 0f
 ): Modifier = drawScrollbar(
     orientation, reverseScrolling
 ) { reverseDirection, atEnd, color, alpha ->
@@ -93,7 +95,7 @@ private fun Modifier.drawScrollbar(
         val thumbSize = canvasSize / totalSize * canvasSize
         val startOffset = state.value / totalSize * canvasSize
         drawScrollbar(
-            orientation, reverseDirection, atEnd, color, alpha, thumbSize, startOffset
+            orientation, reverseDirection, atEnd, color, { maxOf(minAlpha, alpha()) }, thumbSize, startOffset
         )
     }
 }
