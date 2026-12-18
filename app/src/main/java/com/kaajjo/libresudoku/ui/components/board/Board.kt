@@ -134,12 +134,10 @@ fun Board(
 
         val fontSizePx = LocalDensity.current.boardFontSizePx(size, cellSize, settings.fontSizeFactor)
         val noteSizePx = cellSizeDivWidth * 0.8f
-        val killerSumSizePx = noteSizePx * 1.1f
+        val killerSumSizePx = cellSize * .22f
 
         val thinLineWidth = with(LocalDensity.current) { 1.3.dp.toPx() }
         val thickLineWidth = with(LocalDensity.current) { 1.3.dp.toPx() }
-
-        val killerSumBounds by remember { mutableStateOf(android.graphics.Rect()) }
 
         val textPaint = rememberTextPaint(fontSizePx, foregroundColor)
         val errorTextPaint = rememberTextPaint(fontSizePx, errorColor)
@@ -158,7 +156,19 @@ fun Board(
         val notePaint = rememberTextPaint(noteSizePx, notesColor)
         val hintColors = MaterialTheme.colorScheme
         val hintPaint = if (hint != null) remember { Paint(Paint.ANTI_ALIAS_FLAG) } else null
-        val killerSumPaint = rememberTextPaint(killerSumSizePx, notesColor)
+        val killerSumPaint = remember(killerSumSizePx, notesColor) {
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = notesColor.toArgb()
+                textSize = killerSumSizePx
+                typeface = Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+            }
+        }
+        val killerSumHeight = if (cages.isEmpty()) 0f else remember(killerSumPaint) {
+            val digits = "0123456789"
+            val bounds = android.graphics.Rect()
+            killerSumPaint.getTextBounds(digits, 0, digits.length, bounds)
+            bounds.height().toFloat()
+        }
         val noteHighlightPaint = remember(highlightColor) {
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = highlightColor.copy(alpha = 0.3f).toArgb()
@@ -315,7 +325,7 @@ fun Board(
                 )
             }
 
-            if (hint != null) drawHintCells(hint, size, cellSize, hintColors)
+            if (hint != null) drawHintCells(hint, size, cellSize, hintColors, cages, killerSumPaint)
 
             drawBoardFrame(
                 thickLineColor = thickLineColor,
@@ -371,7 +381,7 @@ fun Board(
                     notesToHighlight = notesToHighlight,
                     cellSize = cellSize,
                     cellSizeDivWidth = cellSizeDivWidth,
-                    killerSumBounds = killerSumBounds
+                    killerSumHeight = killerSumHeight
                 )
             }
 
@@ -387,15 +397,16 @@ fun Board(
             }
 
             if (cages.isNotEmpty()) {
+                val killerSumBounds = android.graphics.Rect()
                 cages.forEach { cage ->
                     val textToDraw = if (questions) "?" else cage.sum.toString()
                     killerSumPaint.getTextBounds(textToDraw, 0, textToDraw.length, killerSumBounds)
-                    val cellWithSum = cage.cells.first()
+                    val cellWithSum = cage.cells.firstOrNull() ?: return@forEach
                     drawIntoCanvas { canvas ->
                         canvas.nativeCanvas.drawText(
                             textToDraw,
-                            cellWithSum.col * cellSize + (cellSize * 0.05f),
-                            cellWithSum.row * cellSize + killerSumBounds.height() + (cellSize * 0.05f),
+                            (cellWithSum.col + .05f) * cellSize - killerSumBounds.left,
+                            (cellWithSum.row + .05f) * cellSize - killerSumBounds.top,
                             killerSumPaint
                         )
                     }

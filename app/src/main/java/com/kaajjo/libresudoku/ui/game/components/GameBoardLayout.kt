@@ -14,13 +14,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 
 /** The grid keeps its position when the walkthrough replaces the keyboard */
 @Composable
@@ -52,6 +53,9 @@ internal fun GameBoardLayout(
         } else {
             val width = minOf(maxWidth, 580.dp)
             val compact = maxHeight < width + 288.dp
+            // With nonlinear font scaling, converting the line height from sp can underestimate the timer
+            val timer = rememberTextMeasurer().measure("00:00", style = LocalTextStyle.current)
+            val headerHeight = with(LocalDensity.current) { timer.size.height.toDp() }
             val panelSpace = when {
                 boardSize == 12 -> 216.dp
                 LocalDensity.current.fontScale > 1.15f -> 196.dp
@@ -64,7 +68,7 @@ internal fun GameBoardLayout(
                 Box(
                     Modifier.fillMaxWidth()
                         .padding(top = if (compact) 2.dp else 24.dp, bottom = if (compact) 6.dp else 12.dp)
-                        .heightIn(min = with(LocalDensity.current) { 24.sp.toDp() }),
+                        .heightIn(min = headerHeight),
                     contentAlignment = Alignment.Center
                 ) { header() }
                 BoxWithConstraints(Modifier.fillMaxSize()) {

@@ -10,12 +10,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,6 +26,7 @@ import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.hint.SmartHintEngine
+import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
@@ -82,6 +86,43 @@ class SmartHintScreenTest {
 
     private fun assertEvents(vararg expected: GameUiEvent) = compose.runOnIdle {
         assertEquals(expected.toList(), events)
+    }
+
+    @Test
+    fun cageErrorKeepsTheEquationsTogetherAndOnlyErasesOnRequest() {
+        val killer = GameType.Killer6x6
+        val board = List(6) { r -> List(6) { c -> Cell(r, c) } }
+        val solved = SudokuParser().parseBoard("123456456123234561561234345612612345", killer)
+        val cages = listOf(Cage(sum = 15, cells = board[0].drop(3)))
+        board[0][3].value = 1
+        session = HintSession(SmartHintEngine().find(killer, board, solved, cages = cages))
+        val state = GameUiState(
+            gameType = killer, gameBoard = board, solvedBoard = solved, cages = cages, hint = session,
+            isLoading = false, gamePlaying = true
+        )
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.sizeIn(maxWidth = 320.dp, maxHeight = 640.dp)) {
+                    SmartHintScreen(state, session) { events.add(it) }
+                }
+            }
+        }
+        label(R.string.hint_erase).assertDoesNotExist()
+        label(R.string.hint_explain).performClick()
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText("R1C4", substring = true, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        val body = layout.layoutInput.text.text.replace('\u00A0', ' ')
+        for (sum in listOf("15 − 1 = 14", "5 + 6 = 11")) {
+            val start = body.indexOf(sum)
+            check(start >= 0) { body }
+            assertEquals(layout.getLineForOffset(start), layout.getLineForOffset(start + sum.lastIndex))
+        }
+        label(R.string.hint_show_move).performClick()
+        assertEvents()
+        label(R.string.hint_erase).assertIsDisplayed().performClick()
+        assertEvents(GameUiEvent.ApplyAdvancedHint)
     }
 
     @Test

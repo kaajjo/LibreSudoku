@@ -271,6 +271,7 @@ private data class PageText(
 )
 
 private val numbers = Regex("""\b(R\d+C\d+|\d+|[ABC])\b""")
+private val shortSum = Regex("""\d+(?: [+−] \d+){0,2} = -?\d+""")
 
 @Composable
 private fun Walkthrough(
@@ -400,7 +401,7 @@ private fun Explanation(content: PageText, short: Boolean, onOpen: (Section) -> 
         Text(
             text = remember(content.body, accent) {
                 buildAnnotatedString {
-                    append(content.body)
+                    append(shortSum.replace(content.body) { it.value.replace(' ', '\u00A0') })
                     for (match in numbers.findAll(content.body)) {
                         addStyle(
                             SpanStyle(accent, fontWeight = FontWeight.SemiBold),

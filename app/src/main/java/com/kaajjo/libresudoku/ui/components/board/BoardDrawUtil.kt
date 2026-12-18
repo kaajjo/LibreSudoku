@@ -50,12 +50,13 @@ fun DrawScope.drawNotes(
     notesToHighlight: List<Note>,
     cellSize: Float,
     cellSizeDivWidth: Float,
-    killerSumBounds: android.graphics.Rect,
+    killerSumHeight: Float,
 ) {
     val noteBounds = android.graphics.Rect()
 
     paint.getTextBounds("1", 0, 1, noteBounds)
-    val cellDivHeight = (cellSize - killerSumBounds.height() * 1.5f) / floor(sqrt(size.toFloat()))
+    val noteHeight = noteBounds.height()
+    val cellDivHeight = (cellSize - killerSumHeight * 1.5f) / floor(sqrt(size.toFloat()))
 
     drawIntoCanvas { canvas ->
         notes.forEach { note ->
@@ -65,32 +66,32 @@ fun DrawScope.drawNotes(
             val noteCol = getNoteColumnNumber(note.value, size)
             val noteRow = getNoteRowNumber(note.value, size)
 
-
-
             val horizontalPadding =
                 if (noteRow == 0) noteTextMeasure / 3f
                 else if (noteRow == 1) 0f
                 else if (noteRow == 2 && note.value > 9) 0f
                 else -(noteTextMeasure / 3f)
 
-
-            if (notesToHighlight.contains(note)) {
-                canvas.nativeCanvas.drawCircle(
-                    note.col * cellSize + cellSizeDivWidth / 2f + (cellSizeDivWidth * noteRow) + horizontalPadding,
-                    note.row * cellSize + noteBounds.height() * 1.5f + killerSumBounds.height() + (cellDivHeight * noteCol) - (noteBounds.height() * 0.5f),
-                    noteTextMeasure * 1.1f,
-                    highlightPaint
-                )
-            }
-
-            canvas.nativeCanvas.drawText(
-                textToDraw,
-                note.col * cellSize + cellSizeDivWidth / 2f + (cellSizeDivWidth * noteRow) - noteTextMeasure / 2f + horizontalPadding,
-                note.row * cellSize + noteBounds.height() * 1.5f + killerSumBounds.height() + (cellDivHeight * noteCol),
-                paint
+            val center = Offset(
+                note.col * cellSize + (noteRow + .5f) * cellSizeDivWidth + horizontalPadding,
+                note.row * cellSize + killerSumHeight + noteHeight + cellDivHeight * noteCol
             )
+            if (note in notesToHighlight) {
+                canvas.nativeCanvas.drawCircle(center.x, center.y, noteTextMeasure * 1.1f, highlightPaint)
+            }
+            canvas.nativeCanvas.drawCenteredDigit(textToDraw, center, paint, noteBounds)
         }
     }
+}
+
+internal fun android.graphics.Canvas.drawCenteredDigit(
+    label: String,
+    center: Offset,
+    paint: Paint,
+    bounds: android.graphics.Rect
+) {
+    paint.getTextBounds(label, 0, label.length, bounds)
+    drawText(label, center.x - bounds.exactCenterX(), center.y - bounds.exactCenterY(), paint)
 }
 
 fun DrawScope.drawNumbers(
@@ -103,29 +104,23 @@ fun DrawScope.drawNumbers(
     questions: Boolean,
     cellSize: Float
 ) {
+    val bounds = android.graphics.Rect()
     drawIntoCanvas { canvas ->
         for (i in 0 until size) {
             for (j in 0 until size) {
-                if (board[i][j].value != 0) {
-                    val paint = when {
-                        board[i][j].error && highlightErrors -> errorTextPaint
-                        board[i][j].locked -> lockedTextPaint
-                        else -> textPaint
-                    }
-
-                    val textToDraw =
-                        if (questions) "?" else board[i][j].value.toString(16).uppercase()
-                    val textBounds = android.graphics.Rect()
-                    textPaint.getTextBounds(textToDraw, 0, 1, textBounds)
-                    val textWidth = paint.measureText(textToDraw)
-
-                    canvas.nativeCanvas.drawText(
-                        textToDraw,
-                        board[i][j].col * cellSize + (cellSize - textWidth) / 2f,
-                        board[i][j].row * cellSize + (cellSize + textBounds.height()) / 2f,
-                        paint
-                    )
+                val cell = board[i][j]
+                if (cell.value == 0) continue
+                val paint = when {
+                    cell.error && highlightErrors -> errorTextPaint
+                    cell.locked -> lockedTextPaint
+                    else -> textPaint
                 }
+                canvas.nativeCanvas.drawCenteredDigit(
+                    if (questions) "?" else cell.value.toString(16).uppercase(),
+                    Offset((cell.col + .5f) * cellSize, (cell.row + .5f) * cellSize),
+                    paint,
+                    bounds
+                )
             }
         }
     }

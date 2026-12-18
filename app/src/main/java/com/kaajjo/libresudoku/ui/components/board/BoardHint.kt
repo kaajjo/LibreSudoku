@@ -6,17 +6,20 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.generator.rating.InferenceLink
 import com.kaajjo.libresudoku.core.generator.rating.LinkKind
+import com.kaajjo.libresudoku.core.qqwing.Cage
 
 /** Transient annotations in board coordinates, independent of the player's pencil marks */
 data class BoardHint(
@@ -35,13 +38,39 @@ data class BoardHint(
     val mistake: Int? = null
 )
 
-internal fun DrawScope.drawHintCells(hint: BoardHint, n: Int, side: Float, colors: ColorScheme) {
+internal fun DrawScope.drawHintCells(
+    hint: BoardHint,
+    n: Int,
+    side: Float,
+    colors: ColorScheme,
+    cages: List<Cage>,
+    sumPaint: Paint
+) {
     val inset = side * 0.06f
     val inner = Size(side - inset * 2, side - inset * 2)
     val radius = CornerRadius(side * .18f)
     val stroke = Stroke(width = 1.8.dp.toPx())
 
     fun corner(cell: Int) = Offset(cell % n * side + inset, cell / n * side + inset)
+    fun outline(cell: Int, color: Color) {
+        val label = cages.firstOrNull { cage ->
+            cage.cells.firstOrNull()?.let { it.row * n + it.col } == cell
+        }?.sum
+        if (label == null) {
+            drawRoundRect(color, corner(cell), inner, radius, style = stroke)
+            return
+        }
+        val x = cell % n * side
+        val y = cell / n * side
+        val padding = side * .1f
+        clipRect(
+            x, y, x + sumPaint.measureText(label.toString()) + padding,
+            y - sumPaint.ascent() + padding, ClipOp.Difference
+        ) {
+            drawRoundRect(color, corner(cell), inner, radius, style = stroke)
+        }
+    }
+
     for (cell in hint.region) {
         drawRect(colors.primary.copy(alpha = .085f), Offset(cell % n * side, cell / n * side), Size(side, side))
     }
@@ -49,11 +78,11 @@ internal fun DrawScope.drawHintCells(hint: BoardHint, n: Int, side: Float, color
         drawRoundRect(colors.primary.copy(alpha = .19f), corner(cell), inner, radius)
     }
     for (cell in hint.focus) {
-        drawRoundRect(colors.primary, corner(cell), inner, radius, style = stroke)
+        outline(cell, colors.primary)
     }
     hint.mistake?.let {
         drawRoundRect(colors.error.copy(alpha = .12f), corner(it), inner, radius)
-        drawRoundRect(colors.error, corner(it), inner, radius, style = stroke)
+        outline(it, colors.error)
     }
     for (cell in hint.blocked) {
         val center = corner(cell) + Offset(inner.width / 2, inner.height / 2)
@@ -76,8 +105,9 @@ internal fun DrawScope.drawHintCandidates(
 ) {
     val columns = getSectionWidthForSize(n)
     val rows = getSectionHeightForSize(n)
-    val inset = side * if (killer) .13f else .07f
+    val bounds = android.graphics.Rect()
     val top = if (killer) side * .18f else 0f
+    val inset = side * if (killer) .13f else .07f
     val width = (side - 2 * inset) / columns
     val height = (side - 2 * inset - top) / rows
     val pair = hint.links.singleOrNull()?.takeIf { it.from.cell == it.to.cell && hint.candidates.size == 2 }
@@ -95,7 +125,7 @@ internal fun DrawScope.drawHintCandidates(
                 c == pair.from -> -radius * 1.1f
                 else -> radius * 1.1f
             }
-            return Offset((c.cell % n + .5f) * side + dx, (c.cell / n + .5f) * side + top * .4f)
+            return Offset((c.cell % n + .5f) * side + dx, (c.cell / n + .5f) * side)
         }
         val x = c.cell % n * side + inset + ((c.value - 1) % columns + .5f) * width
         val y = c.cell / n * side + inset + top + ((c.value - 1) / columns + .5f) * height
@@ -105,10 +135,8 @@ internal fun DrawScope.drawHintCandidates(
     fun digit(value: Int, at: Offset, size: Float, color: Color, bold: Boolean) {
         paint.color = color.toArgb()
         paint.textSize = size
-        paint.textAlign = Paint.Align.CENTER
         paint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-        val baseline = at.y - (paint.ascent() + paint.descent()) / 2f
-        drawContext.canvas.nativeCanvas.drawText(value.toString(16).uppercase(), at.x, baseline, paint)
+        drawContext.canvas.nativeCanvas.drawCenteredDigit(value.toString(16).uppercase(), at, paint, bounds)
     }
 
     if (hint.links.isNotEmpty()) {
@@ -170,8 +198,8 @@ internal fun DrawScope.drawHintCandidates(
         }
     }
     hint.placement?.let { (cell, value) ->
-        val point = Offset((cell % n + .5f) * side, (cell / n + .5f) * side + top * .22f)
-        val r = side * if (killer) .32f else .4f
+        val point = Offset((cell % n + .5f) * side, (cell / n + .5f) * side)
+        val r = side * if (killer) .30f else .4f
         drawCircle(colors.primary, r, point)
         digit(value, point, r * 1.6f, colors.onPrimary, true)
     }
