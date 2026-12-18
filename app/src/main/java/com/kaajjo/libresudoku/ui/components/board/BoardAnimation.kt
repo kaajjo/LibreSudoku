@@ -163,7 +163,7 @@ class AnimatedSet<K : Any>(
     class Entry constructor(
         val timeline: Timeline?,
         private val delayMillis: Int,
-        private val from: Float,
+        internal val from: Float,
         val isEntering: Boolean
     ) {
         /**

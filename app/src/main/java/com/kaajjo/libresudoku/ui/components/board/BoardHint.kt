@@ -5,6 +5,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -12,7 +13,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.generator.rating.InferenceLink
 import com.kaajjo.libresudoku.core.generator.rating.LinkKind
@@ -35,8 +39,16 @@ data class BoardHint(
     val mistake: Int? = null
 )
 
+// On exit, fade the part of the stroke that has already been drawn
+private val AnimatedSet.Entry.strokeProgress get() = if (isEntering) fraction else from
+private val AnimatedSet.Entry.strokeAlpha get() = when {
+    isEntering -> 1f
+    from <= 0f -> 0f
+    else -> fraction / from
+}
+
 internal fun DrawScope.drawHintCells(
-    hint: BoardHint,
+    animations: HintAnimations,
     n: Int,
     side: Float,
     colors: ColorScheme,
@@ -69,32 +81,38 @@ internal fun DrawScope.drawHintCells(
         }
     }
 
-    for (cell in hint.region) {
-        drawRect(colors.primary.copy(alpha = .085f), Offset(cell % n * side, cell / n * side), Size(side, side))
+    animations.region.forEach { cell, entry ->
+        drawRect(colors.primary.copy(alpha = .085f * entry.fraction),
+            Offset(cell % n * side, cell / n * side), Size(side, side))
     }
-    for (cell in hint.support) {
-        drawRoundRect(colors.primary.copy(alpha = .19f), corner(cell), inner, radius)
+    animations.support.forEach { cell, entry ->
+        drawRoundRect(colors.primary.copy(alpha = .19f * entry.fraction), corner(cell), inner, radius)
     }
-    for (cell in hint.focus) {
-        outline(cell, colors.primary)
+    animations.focus.forEach { cell, entry ->
+        outline(cell, colors.primary.copy(alpha = entry.fraction))
     }
-    hint.mistake?.let {
-        drawRoundRect(colors.error.copy(alpha = .12f), corner(it), inner, radius)
-        outline(it, colors.error)
+    animations.mistakes.forEach { cell, entry ->
+        drawRoundRect(colors.error.copy(alpha = .12f * entry.fraction), corner(cell), inner, radius)
+        outline(cell, colors.error.copy(alpha = entry.fraction))
     }
-    for (cell in hint.blocked) {
+    animations.crosses.forEach { cell, entry ->
         val center = corner(cell) + Offset(inner.width / 2, inner.height / 2)
         val r = side * .11f
-        for (dy in listOf(-r, r)) {
-            val delta = Offset(r, dy)
-            drawLine(colors.onSurfaceVariant.copy(alpha = .58f), center - delta, center + delta,
+        val progress = entry.strokeProgress
+        val alpha = entry.strokeAlpha
+        fun strokeTo(delta: Offset, fraction: Float) {
+            if (fraction <= 0f) return
+            drawLine(colors.onSurfaceVariant.copy(alpha = .58f * alpha),
+                center - delta, lerp(center - delta, center + delta, fraction.coerceAtMost(1f)),
                 1.6.dp.toPx(), cap = StrokeCap.Round)
         }
+        strokeTo(Offset(r, r), progress * 2)
+        strokeTo(Offset(r, -r), progress * 2 - 1)
     }
 }
 
-internal fun hintCandidateLayer(
-    hint: BoardHint,
+internal fun Density.hintCandidateLayer(
+    animations: HintAnimations,
     n: Int,
     side: Float,
     killer: Boolean,
@@ -106,97 +124,105 @@ internal fun hintCandidateLayer(
     val inset = side * if (killer) .13f else .07f
     val width = (side - 2 * inset) / columns
     val height = (side - 2 * inset - top) / rows
-    val pair = hint.links.singleOrNull()?.takeIf { it.from.cell == it.to.cell && hint.candidates.size == 2 }
-    val centered = hint.isolatedDigit != null || hint.hypothetical
-    val radius = when {
-        centered -> side * .26f
-        pair != null -> side * if (killer) .16f else .2f
-        else -> minOf(width, height) * .49f
-    }
+    val pairRadius = side * if (killer) .16f else .2f
 
-    fun center(c: Candidate): Offset {
-        if (centered || pair != null) {
-            val dx = when {
-                pair == null -> 0f
-                c == pair.from -> -radius * 1.1f
-                else -> radius * 1.1f
-            }
-            return Offset((c.cell % n + .5f) * side + dx, (c.cell / n + .5f) * side)
+    fun center(point: HintPoint): Offset {
+        val (cell, value) = point.candidate
+        val x = cell % n * side
+        val y = cell / n * side
+        return when (point.slot) {
+            HintSlot.GRID -> Offset(
+                x + inset + ((value - 1) % columns + .5f) * width,
+                y + inset + top + ((value - 1) / columns + .5f) * height
+            )
+            HintSlot.CENTER -> Offset(x + side / 2, y + side / 2)
+            HintSlot.LEFT -> Offset(x + side / 2 - pairRadius * 1.1f, y + side / 2)
+            HintSlot.RIGHT -> Offset(x + side / 2 + pairRadius * 1.1f, y + side / 2)
         }
-        val x = c.cell % n * side + inset + ((c.value - 1) % columns + .5f) * width
-        val y = c.cell / n * side + inset + top + ((c.value - 1) / columns + .5f) * height
-        return Offset(x, y)
     }
 
-    val textSize = radius * if (centered || pair != null) 1.35f else 1.7f
-    val regular = GlyphPainter(textSize)
-    val bold = GlyphPainter(textSize, Typeface.DEFAULT_BOLD)
+    class MarkSize(val radius: Float, factor: Float) {
+        val regular = GlyphPainter(radius * factor)
+        val bold = GlyphPainter(radius * factor, Typeface.DEFAULT_BOLD)
+    }
+    val grid = MarkSize(minOf(width, height) * .49f, 1.7f)
+    val centered = MarkSize(side * .26f, 1.35f)
+    val pair = MarkSize(pairRadius, 1.35f)
+    fun sizeOf(point: HintPoint) = when (point.slot) {
+        HintSlot.GRID -> grid
+        HintSlot.CENTER -> centered
+        else -> pair
+    }
     val placementRadius = side * if (killer) .30f else .4f
     val placement = GlyphPainter(placementRadius * 1.6f, Typeface.DEFAULT_BOLD)
 
+    val dashed = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
     return {
-        if (hint.links.isNotEmpty()) {
-            val dashed = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
-            for (link in hint.links) {
-                val strong = link.kind == LinkKind.STRONG
-                val start = center(link.from)
-                val end = center(link.to)
-                drawLine(
-                    color = colors.surface,
-                    start = start,
-                    end = end,
-                    strokeWidth = 3.2.dp.toPx(),
-                    pathEffect = if (strong) null else dashed
-                )
-                drawLine(
-                    color = colors.primary.copy(alpha = if (strong) .72f else .55f),
-                    start = start,
-                    end = end,
-                    strokeWidth = if (strong) 1.8.dp.toPx() else 1.4.dp.toPx(),
-                    pathEffect = if (strong) null else dashed
-                )
-            }
+        animations.lines.forEach { link, entry ->
+            val fraction = entry.fraction
+            if (fraction <= 0f) return@forEach
+            val strong = link.kind == LinkKind.STRONG
+            val start = center(link.from)
+            val end = lerp(start, center(link.to), entry.strokeProgress)
+            val alpha = entry.strokeAlpha
+            val effect = if (strong) null else dashed
+            drawLine(colors.surface.copy(alpha = alpha), start, end, 3.2.dp.toPx(), pathEffect = effect)
+            drawLine(
+                colors.primary.copy(alpha = alpha * if (strong) .72f else .55f), start, end,
+                if (strong) 1.8.dp.toPx() else 1.4.dp.toPx(), pathEffect = effect
+            )
         }
 
-        for (candidate in hint.candidates) {
-            if (hint.isolatedDigit != null && candidate.value != hint.isolatedDigit) continue
-            if (hint.placement?.cell == candidate.cell) continue
-            val point = center(candidate)
-            val removed = candidate in hint.removals
-            val primary = candidate in hint.primary
-            val secondary = candidate in hint.secondary
-            if (removed || primary || secondary) {
-                val fill = when {
-                    removed -> colors.errorContainer
-                    secondary -> colors.tertiary
-                    else -> colors.primary
+        animations.marks.forEach { mark, entry ->
+            val (point, style) = mark
+            val at = center(point)
+            val size = sizeOf(point)
+            val radius = size.radius
+            val fraction = entry.fraction
+            val alpha = fraction.coerceIn(0f, 1f)
+            val removed = style == HintStyle.REMOVED || style == HintStyle.REMOVED_SQUARE
+            val plain = style == HintStyle.PLAIN
+            scale(lerp(BoardMotion.NoteEnterFromScale, 1f, fraction), pivot = at) {
+                if (!plain) {
+                    val fill = when {
+                        removed -> colors.errorContainer
+                        style == HintStyle.SQUARE -> colors.tertiary
+                        else -> colors.primary
+                    }.copy(alpha = alpha)
+                    if (style == HintStyle.SQUARE || style == HintStyle.REMOVED_SQUARE) {
+                        drawRoundRect(fill, at - Offset(radius, radius), Size(radius * 2, radius * 2), CornerRadius(radius / 3))
+                    } else {
+                        drawCircle(fill, radius, at)
+                    }
+                } else if (point.slot == HintSlot.CENTER) {
+                    drawCircle(colors.outline.copy(alpha = alpha), radius, at, style = Stroke(width = 1.dp.toPx()))
                 }
-                if (secondary) {
-                    val offset = Offset(radius, radius)
-                    drawRoundRect(fill, point - offset, Size(radius * 2, radius * 2), CornerRadius(radius / 3))
-                } else {
-                    drawCircle(fill, radius, point)
+                val ink = when {
+                    removed -> colors.onErrorContainer
+                    style == HintStyle.SQUARE -> colors.onTertiary
+                    plain -> colors.onSurfaceVariant
+                    else -> colors.onPrimary
                 }
-            } else if (centered) {
-                drawCircle(colors.outline, radius, point, style = Stroke(width = 1.dp.toPx()))
-            }
-            val ink = when {
-                removed -> colors.onErrorContainer
-                secondary -> colors.onTertiary
-                primary -> colors.onPrimary
-                else -> colors.onSurfaceVariant
-            }
-            val painter = if (primary || secondary || removed) bold else regular
-            drawGlyph(painter, digitLabel(candidate.value), point, ink)
-            if (removed) {
-                val diagonal = Offset(radius * .8f, -radius * .8f)
-                drawLine(colors.error, point - diagonal, point + diagonal, 1.5.dp.toPx(), cap = StrokeCap.Round)
+                drawGlyph(if (plain) size.regular else size.bold, digitLabel(point.candidate.value), at, ink.copy(alpha = alpha))
             }
         }
-        hint.placement?.let { (cell, value) ->
-            val point = Offset((cell % n + .5f) * side, (cell / n + .5f) * side)
-            drawCircle(colors.primary, placementRadius, point)
-            drawGlyph(placement, digitLabel(value), point, colors.onPrimary)
+        animations.strikes.forEach { point, entry ->
+            if (entry.fraction <= 0f) return@forEach
+            val at = center(point)
+            val r = sizeOf(point).radius * .8f
+            val delta = Offset(r, -r)
+            val end = lerp(at - delta, at + delta, entry.strokeProgress)
+            val alpha = entry.strokeAlpha
+            drawLine(colors.error.copy(alpha = alpha), at - delta, end, 1.5.dp.toPx(), cap = StrokeCap.Round)
+        }
+        animations.placements.forEach { candidate, entry ->
+            val at = center(HintPoint(candidate, HintSlot.CENTER))
+            val fraction = entry.fraction
+            val alpha = fraction.coerceIn(0f, 1f)
+            scale(lerp(BoardMotion.DigitEnterFromScale, 1f, fraction), pivot = at) {
+                drawCircle(colors.primary.copy(alpha = alpha), placementRadius, at)
+                drawGlyph(placement, digitLabel(candidate.value), at, colors.onPrimary.copy(alpha = alpha))
+            }
         }
     }
 }

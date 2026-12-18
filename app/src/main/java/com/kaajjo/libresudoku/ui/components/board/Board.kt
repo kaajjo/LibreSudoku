@@ -118,6 +118,7 @@ fun Board(
     )
 
     val animations = rememberBoardAnimations()
+    val hintAnimations = hint?.let { rememberHintAnimations(it, gameSize) }
 
     // Runs after composition but before the frame is drawn
     SideEffect { animations.update(content) }
@@ -193,14 +194,14 @@ fun Board(
                 val lineWidth = BoardLineWidth.toPx()
                 val highlight = boardColors.highlightColor
 
-                val candidates = hint?.let {
+                val candidates = hintAnimations?.let {
                     hintCandidateLayer(it, gameSize, geometry.cellSize, cages.isNotEmpty(), hintColors)
                 }
 
                 onDrawBehind {
                     clipPath(outline) {
-                        if (hint != null) {
-                            drawHintCells(hint, gameSize, geometry.cellSize, hintColors, cages, cageSumGlyphs)
+                        if (hintAnimations != null) {
+                            drawHintCells(hintAnimations, gameSize, geometry.cellSize, hintColors, cages, cageSumGlyphs)
                         } else {
                             drawCrossHighlight(
                                 geometry = geometry,
