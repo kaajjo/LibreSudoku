@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.rounded.QrCode
 import androidx.compose.material.icons.rounded.SettingsBackupRestore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,7 @@ import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.destinations.AboutScreenDestination
 import com.kaajjo.libresudoku.destinations.BackupScreenDestination
 import com.kaajjo.libresudoku.destinations.FoldersScreenDestination
+import com.kaajjo.libresudoku.destinations.ImportPuzzleScreenDestination
 import com.kaajjo.libresudoku.destinations.LearnScreenDestination
 import com.kaajjo.libresudoku.destinations.SettingsCategoriesScreenDestination
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
@@ -79,6 +81,11 @@ fun MoreScreen(
                 title = stringResource(R.string.title_folders),
                 painter = rememberVectorPainter(Icons.Outlined.Folder),
                 onClick = { navigator.navigate(FoldersScreenDestination()) }
+            )
+            PreferenceRow(
+                title = stringResource(R.string.puzzle_import),
+                painter = rememberVectorPainter(Icons.Rounded.QrCode),
+                onClick = { navigator.navigate(ImportPuzzleScreenDestination()) }
             )
             PreferenceRow(
                 title = stringResource(R.string.learn_screen_title),

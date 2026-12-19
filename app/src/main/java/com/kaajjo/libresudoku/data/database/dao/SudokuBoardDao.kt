@@ -4,8 +4,12 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
+import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.data.database.model.Folder
+import com.kaajjo.libresudoku.data.database.model.PuzzleMatch
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import kotlinx.coroutines.flow.Flow
@@ -60,6 +64,25 @@ interface BoardDao {
 
     @Query("SELECT * FROM board WHERE uid == :uid")
     suspend fun get(uid: Long): SudokuBoard
+
+    @Query(
+        "SELECT b.uid, b.folder_id AS folderId, b.killer_cages AS killerCages, " +
+                "IFNULL(s.can_continue, 0) AS canContinue FROM board b " +
+                "LEFT JOIN saved_game s ON b.uid = s.board_uid " +
+                "WHERE b.type = :type AND b.initial_board = :givens COLLATE NOCASE " +
+                "ORDER BY s.last_played DESC"
+    )
+    suspend fun findPuzzleMatches(type: GameType, givens: String): List<PuzzleMatch>
+
+    @Insert
+    suspend fun insertFolder(folder: Folder): Long
+
+    @Transaction
+    suspend fun insertInNewFolder(board: SudokuBoard, folder: Folder): Long {
+        val folderId = insertFolder(folder)
+        insert(board.copy(folderId = folderId))
+        return folderId
+    }
 
     @Insert
     suspend fun insert(boards: List<SudokuBoard>): List<Long>

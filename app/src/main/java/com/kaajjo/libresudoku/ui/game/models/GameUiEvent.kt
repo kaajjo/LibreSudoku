@@ -170,6 +170,11 @@ sealed interface GameUiEvent {
     data object ExportBoard : GameUiEvent
 
     /**
+     * Pauses gameplay while sharing the original puzzle
+     */
+    data class SetShareSheetVisible(val visible: Boolean) : GameUiEvent
+
+    /**
      * Retries loading the game after a previous loading failure
      */
     data object RetryLoading : GameUiEvent

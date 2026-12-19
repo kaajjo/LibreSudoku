@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.QrCode
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -86,6 +87,7 @@ import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import com.kaajjo.libresudoku.ui.game.models.GameUiSideEffect
 import com.kaajjo.libresudoku.ui.game.models.GameUiState
 import com.kaajjo.libresudoku.ui.onboarding.FirstGameDialog
+import com.kaajjo.libresudoku.ui.sharing.SharePuzzleSheet
 import com.kaajjo.libresudoku.ui.util.ReverseArrangement
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
@@ -257,14 +259,23 @@ private fun GameScreenContent(
                                 IconButton(onClick = {
                                     onEvent(GameUiEvent.SetMenuVisible(!uiState.showMenu))
                                 }) {
-                                    Icon(Icons.Default.MoreVert, contentDescription = null)
+                                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.more_title))
                                 }
                                 GameMenu(
                                     expanded = uiState.showMenu,
                                     onDismiss = { onEvent(GameUiEvent.SetMenuVisible(false)) },
                                     onGiveUpClick = { onEvent(GameUiEvent.ShowGiveUpDialog) },
                                     onSettingsClick = { onEvent(GameUiEvent.OpenSettings) },
-                                    onExportClick = { onEvent(GameUiEvent.ExportBoard) }
+                                    onExportClick = { onEvent(GameUiEvent.ExportBoard) },
+                                    onShareClick = { onEvent(GameUiEvent.SetShareSheetVisible(true)) }
+                                )
+                            }
+                        }
+                        AnimatedVisibility(visible = uiState.endGame) {
+                            IconButton(onClick = { onEvent(GameUiEvent.SetShareSheetVisible(true)) }) {
+                                Icon(
+                                    Icons.Rounded.QrCode,
+                                    contentDescription = stringResource(R.string.share_qr_code)
                                 )
                             }
                         }
@@ -395,6 +406,9 @@ private fun GameScreenContent(
             showHints = !settings.disableHints,
             smartHints = settings.advancedHintEnabled
         )
+    }
+    uiState.boardToShare?.let { board ->
+        SharePuzzleSheet(board = board, onDismiss = { onEvent(GameUiEvent.SetShareSheetVisible(false)) })
     }
     if (uiState.restartDialog) {
         AlertDialog(

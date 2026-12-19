@@ -49,6 +49,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -249,6 +250,44 @@ class GameViewModelTest {
         advanceTimeBy(750)
         runCurrent()
         assertEquals("00:05", viewModel.uiState.value.timeText)
+    }
+
+    @Test
+    fun `QR sharing uses the original puzzle and excludes time in the system share sheet`() = runGameTest {
+        val viewModel = loadedGame()
+        viewModel.sendEvent(GameUiEvent.CellTapped(0, 0))
+        viewModel.sendEvent(GameUiEvent.NumberTapped(5))
+        advanceTimeBy(600)
+        viewModel.sendEvent(GameUiEvent.SetMenuVisible(true))
+        viewModel.sendEvent(GameUiEvent.SetShareSheetVisible(true))
+
+        val sharing = viewModel.uiState.value
+        assertEquals(5, sharing.gameBoard[0][0].value)
+        assertEquals(board(), sharing.boardToShare)
+        assertFalse(sharing.showMenu)
+        assertFalse(sharing.gamePlaying)
+        viewModel.sendEvent(GameUiEvent.ScreenPaused)
+        advanceTimeBy(5_000)
+        viewModel.sendEvent(GameUiEvent.ScreenResumed)
+        advanceTimeBy(5_000)
+        assertFalse(viewModel.uiState.value.gamePlaying)
+
+        viewModel.sendEvent(GameUiEvent.SetShareSheetVisible(false))
+        advanceTimeBy(400)
+        runCurrent()
+        assertNull(viewModel.uiState.value.boardToShare)
+        assertTrue(viewModel.uiState.value.gamePlaying)
+        assertEquals("00:01", viewModel.uiState.value.timeText)
+    }
+
+    @Test
+    fun `closing QR sharing preserves a manual pause`() = runGameTest {
+        val viewModel = loadedGame()
+        viewModel.sendEvent(GameUiEvent.TogglePause)
+        viewModel.sendEvent(GameUiEvent.SetShareSheetVisible(true))
+        assertEquals(board(), viewModel.uiState.value.boardToShare)
+        viewModel.sendEvent(GameUiEvent.SetShareSheetVisible(false))
+        assertFalse(viewModel.uiState.value.gamePlaying)
     }
 
     @Test

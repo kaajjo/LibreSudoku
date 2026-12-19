@@ -73,6 +73,7 @@ import com.kaajjo.libresudoku.destinations.GameScreenDestination
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.EmptyScreen
 import com.kaajjo.libresudoku.ui.components.board.Board
+import com.kaajjo.libresudoku.ui.sharing.SharePuzzleSheet
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.launch
@@ -94,6 +95,7 @@ fun SavedGameScreen(
 ) {
     val context = LocalContext.current
     val clipboardManager = LocalClipboardManager.current
+    var showShareSheet by rememberSaveable(viewModel.boardUid) { mutableStateOf(false) }
 
     val dateFormat by viewModel.dateFormat.collectAsStateWithLifecycle(
         initialValue = ""
@@ -121,7 +123,7 @@ fun SavedGameScreen(
                         IconButton(onClick = { showMenu = !showMenu }) {
                             Icon(
                                 Icons.Default.MoreVert,
-                                contentDescription = null
+                                contentDescription = stringResource(R.string.more_title)
                             )
                         }
                         MaterialTheme(shapes = MaterialTheme.shapes.copy(extraSmall = MaterialTheme.shapes.large)) {
@@ -136,6 +138,14 @@ fun SavedGameScreen(
                                     onClick = {
                                         viewModel.exportDialog = true
                                         showMenu = false
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.share_qr_code)) },
+                                    enabled = viewModel.boardEntity != null,
+                                    onClick = {
+                                        showMenu = false
+                                        showShareSheet = true
                                     }
                                 )
                             }
@@ -334,6 +344,11 @@ fun SavedGameScreen(
             EmptyScreen(stringResource(R.string.empty_screen_something_went_wrong))
         }
 
+        if (showShareSheet) {
+            viewModel.boardEntity?.let { board ->
+                SharePuzzleSheet(board = board, onDismiss = { showShareSheet = false })
+            }
+        }
         if (viewModel.exportDialog) {
             ModalBottomSheet(
                 onDismissRequest = { viewModel.exportDialog = false },
