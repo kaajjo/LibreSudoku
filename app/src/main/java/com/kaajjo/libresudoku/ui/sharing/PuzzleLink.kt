@@ -3,14 +3,13 @@ package com.kaajjo.libresudoku.ui.sharing
 import android.content.Intent
 import com.kaajjo.libresudoku.core.sharing.PuzzleShareCodec
 
-// Keep unrelated shared text out of navigation arguments and saved state
+// Keep unrelated clipboard text out of saved state
 private const val INVALID_LINK = "invalid"
 private val puzzleLink = Regex("""libresudoku://p/[a-zA-Z0-9_/-]+""")
 
-internal fun Intent.sharedPuzzleLink(): String? = when {
-    action == Intent.ACTION_VIEW && data?.scheme == "libresudoku" -> puzzleLinkFromText(dataString)
-    action == Intent.ACTION_SEND && type == "text/plain" -> puzzleLinkFromText(getCharSequenceExtra(Intent.EXTRA_TEXT))
-    else -> null
+internal fun Intent.sharedPuzzleLink(): String? {
+    if (action != Intent.ACTION_VIEW || data?.scheme != "libresudoku") return null
+    return puzzleLinkFromText(dataString)
 }
 
 internal fun puzzleLinkFromText(text: CharSequence?): String {
