@@ -1,6 +1,5 @@
 package com.kaajjo.libresudoku.ui.sharing
 
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -53,7 +52,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.kaajjo.libresudoku.MainActivity
 import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.sharing.PuzzleCheckLimitException
 import com.kaajjo.libresudoku.core.sharing.PuzzleShareCodec
@@ -153,10 +151,7 @@ fun SharePuzzleSheet(board: SudokuBoard, onDismiss: () -> Unit) {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, shared?.link)
                     }
-                    val chooser = Intent.createChooser(intent, null).apply {
-                        putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(context, MainActivity::class.java)))
-                    }
-                    context.startActivity(chooser)
+                    context.startActivity(Intent.createChooser(intent, null))
                 }
                 QrAction(Modifier.weight(1f), Icons.Rounded.ContentCopy, R.string.qr_copy_link, shared != null) {
                     clipboard.setText(AnnotatedString(shared?.link ?: return@QrAction))
