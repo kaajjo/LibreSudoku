@@ -1,7 +1,6 @@
 package com.kaajjo.libresudoku.ui.settings.assistance
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Adjust
 import androidx.compose.material.icons.outlined.AutoFixHigh
@@ -50,9 +49,9 @@ fun SettingsAssistanceScreen(
         navigator = navigator
     ) { paddingValues ->
         ScrollbarLazyColumn(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            scaffoldPadding = paddingValues,
+            blurTopEdge = true
         ) {
             item {
                 PreferenceRow(

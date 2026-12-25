@@ -59,7 +59,7 @@ fun FirstGameDialog(
                     text = stringResource(R.string.first_game_dialog_title),
                     style = MaterialTheme.typography.titleMedium
                 )
-                Box(Modifier.weight(1f, fill = false)) {
+                Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     FirstGameScreen(showHints, smartHints)
                 }
                 FilledTonalButton(
@@ -77,7 +77,6 @@ fun FirstGameDialog(
 fun FirstGameScreen(showHints: Boolean = true, smartHints: Boolean = true) {
     Column(
         modifier = Modifier
-            .verticalScroll(rememberScrollState())
             .padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

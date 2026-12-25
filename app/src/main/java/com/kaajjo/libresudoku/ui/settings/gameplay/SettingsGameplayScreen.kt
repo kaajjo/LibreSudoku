@@ -1,7 +1,6 @@
 package com.kaajjo.libresudoku.ui.settings.gameplay
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.EditNote
@@ -52,9 +51,9 @@ fun SettingsGameplayScreen(
         navigator = navigator
     ) {  paddingValues ->
         ScrollbarLazyColumn(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            scaffoldPadding = paddingValues,
+            blurTopEdge = true
         ) {
             item {
                 PreferenceRow(

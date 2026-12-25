@@ -66,9 +66,9 @@ fun SettingsCategoriesScreen(
         navigator = navigator
     ) { paddingValues ->
         ScrollbarLazyColumn(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            scaffoldPadding = paddingValues,
+            blurTopEdge = true
         ) {
             item {
                 PreferenceRow(
@@ -210,6 +210,8 @@ fun SettingsScaffoldLazyColumn(
         topBar = {
             CollapsingTopAppBar(
                 collapsingTitle = CollapsingTitle.medium(titleText = titleText),
+                surfaceColor = Color.Transparent,
+                elevatedColor = Color.Transparent,
                 navigationIcon = {
                     IconButton(onClick = { navigator.popBackStack() }) {
                         Icon(

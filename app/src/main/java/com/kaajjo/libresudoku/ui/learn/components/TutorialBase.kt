@@ -8,10 +8,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import com.kaajjo.libresudoku.R
+import com.kaajjo.libresudoku.ui.components.scrollUnderTopBar
+import com.kaajjo.libresudoku.ui.components.transparentTopBarColors
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -20,6 +23,7 @@ fun TutorialBase(
     title: String,
     navigator: DestinationsNavigator,
     modifier: Modifier = Modifier,
+    scrollContent: Boolean = false,
     navigationIcon: @Composable () -> Unit = {
         IconButton(onClick = {
             navigator.popBackStack()
@@ -35,13 +39,18 @@ fun TutorialBase(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = if (scrollContent) transparentTopBarColors() else TopAppBarDefaults.topAppBarColors(),
                 title = { Text(title) },
                 navigationIcon = navigationIcon
             )
         }
     ) { innerPadding ->
         Column(
-            modifier = modifier.padding(innerPadding)
+            modifier = if (scrollContent) {
+                modifier.scrollUnderTopBar(innerPadding)
+            } else {
+                modifier.padding(innerPadding)
+            }
         ) {
             content()
         }

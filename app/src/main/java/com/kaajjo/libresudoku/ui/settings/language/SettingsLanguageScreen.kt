@@ -67,9 +67,9 @@ fun SettingsLanguageScreen(
         navigator = navigator
     ) { paddingValues ->
         ScrollbarLazyColumn(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
+            scaffoldPadding = paddingValues,
+            blurTopEdge = true,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {

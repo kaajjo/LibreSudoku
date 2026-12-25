@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -75,7 +76,9 @@ fun SettingsAdvancedHintScreen(
 
     SettingsScaffoldLazyColumn(navigator = navigator, titleText = stringResource(R.string.hint_title)) { padding ->
         ScrollbarLazyColumn(
-            modifier = Modifier.padding(padding).fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
+            scaffoldPadding = padding,
+            blurTopEdge = true,
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item {
@@ -90,6 +93,9 @@ fun SettingsAdvancedHintScreen(
                 ) {
                     PreferenceRowSwitch(
                         title = stringResource(R.string.hint_enable),
+                        titleColor = with(MaterialTheme.colorScheme) {
+                            if (!disabled && surface.luminance() <= 0.5f) onPrimaryContainer else onSurface
+                        },
                         painter = rememberVectorPainter(Icons.Outlined.Lightbulb),
                         checked = !disabled,
                         onClick = { viewModel.setHintsDisabled(!disabled) }

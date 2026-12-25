@@ -82,6 +82,7 @@ import com.kaajjo.libresudoku.destinations.SavedGameScreenDestination
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.ScrollbarLazyColumn
 import com.kaajjo.libresudoku.ui.components.board.BoardPreview
+import com.kaajjo.libresudoku.ui.components.transparentTopBarColors
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.Dispatchers
@@ -136,6 +137,7 @@ fun FoldersScreen(
         topBar = {
             if (gamesToImport.isEmpty()) {
                 TopAppBar(
+                    colors = transparentTopBarColors(),
                     title = {
                         Text(stringResource(R.string.title_folders))
                     },
@@ -224,16 +226,15 @@ fun FoldersScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxWidth()
-        ) {
+        Column(Modifier.fillMaxWidth()) {
             val folders by viewModel.folders.collectAsStateWithLifecycle(initialValue = emptyList())
             val lastGames by viewModel.lastSavedGames.collectAsStateWithLifecycle(initialValue = emptyList())
 
             if (folders.isNotEmpty() && gamesToImport.isEmpty()) {
-                ScrollbarLazyColumn {
+                ScrollbarLazyColumn(
+                    scaffoldPadding = paddingValues,
+                    blurTopEdge = true
+                ) {
                     item {
                         if (lastGames.isNotEmpty()) {
                             Column(Modifier.padding(vertical = 6.dp)) {

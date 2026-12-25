@@ -18,7 +18,8 @@ import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 fun ToolbarTutorialScreen(navigator: DestinationsNavigator) {
     TutorialBase(
         title = stringResource(R.string.learn_app_toolbar),
-        navigator = navigator
+        navigator = navigator,
+        scrollContent = true
     ) {
         FirstGameScreen()
         Text(
