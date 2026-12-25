@@ -3,8 +3,6 @@ package com.kaajjo.libresudoku.ui.settings.boardtheme
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.rounded.FormatSize
@@ -25,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
@@ -46,6 +45,7 @@ import com.kaajjo.libresudoku.ui.components.board.LocalBoardSettings
 import com.kaajjo.libresudoku.ui.components.collapsing_topappbar.CollapsingTitle
 import com.kaajjo.libresudoku.ui.components.collapsing_topappbar.CollapsingTopAppBar
 import com.kaajjo.libresudoku.ui.components.collapsing_topappbar.rememberTopAppBarScrollBehavior
+import com.kaajjo.libresudoku.ui.components.scrollUnderTopBar
 import com.kaajjo.libresudoku.ui.settings.SelectionDialog
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
@@ -78,6 +78,8 @@ fun SettingsBoardTheme(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             CollapsingTopAppBar(
+                surfaceColor = Color.Transparent,
+                elevatedColor = Color.Transparent,
                 collapsingTitle = CollapsingTitle.medium(titleText = stringResource(R.string.board_theme_title)),
                 navigationIcon = {
                     IconButton(onClick = { navigator.popBackStack() }) {
@@ -93,9 +95,8 @@ fun SettingsBoardTheme(
     ) { paddingValues ->
         Column(
             modifier = Modifier
-                .padding(paddingValues)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .scrollUnderTopBar(paddingValues)
         ) {
             SingleChoiceSegmentedButtonRow(
                 modifier = Modifier

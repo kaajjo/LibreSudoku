@@ -103,9 +103,9 @@ fun SettingsAppearanceScreen(
         navigator = navigator
     ) { paddingValues ->
         ScrollbarLazyColumn(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            scaffoldPadding = paddingValues,
+            blurTopEdge = true
         ) {
             item {
                 PreferenceRow(

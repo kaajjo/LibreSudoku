@@ -76,7 +76,9 @@ fun SettingsAdvancedHintScreen(
 
     SettingsScaffoldLazyColumn(navigator = navigator, titleText = stringResource(R.string.hint_title)) { padding ->
         ScrollbarLazyColumn(
-            modifier = Modifier.padding(padding).fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
+            scaffoldPadding = padding,
+            blurTopEdge = true,
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
             item {

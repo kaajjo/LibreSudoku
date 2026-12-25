@@ -112,6 +112,7 @@ import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.EmptyScreen
 import com.kaajjo.libresudoku.ui.components.ScrollbarLazyColumn
 import com.kaajjo.libresudoku.ui.components.board.BoardPreview
+import com.kaajjo.libresudoku.ui.components.transparentTopBarColors
 import com.kaajjo.libresudoku.ui.create_edit_sudoku.DifficultyMenu
 import com.kaajjo.libresudoku.ui.create_edit_sudoku.GameTypeMenu
 import com.kaajjo.libresudoku.ui.gameshistory.ColorfulBadge
@@ -231,7 +232,7 @@ fun ExploreFolderScreen(
             }
         }
     ) { paddingValues ->
-        Column(Modifier.padding(paddingValues)) {
+        Column {
             if (folder != null && games.isNotEmpty()) {
                 var expandedGameUid by rememberSaveable { mutableLongStateOf(-1L) }
 
@@ -241,6 +242,8 @@ fun ExploreFolderScreen(
 
                 ScrollbarLazyColumn(
                     state = lazyListState,
+                    scaffoldPadding = paddingValues,
+                    blurTopEdge = true,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(
@@ -288,6 +291,7 @@ fun ExploreFolderScreen(
                 }
             } else if (folder != null) {
                 EmptyScreen(
+                    modifier = Modifier.padding(paddingValues),
                     text = stringResource(R.string.folder_empty_label),
                     content = {
                         Button(onClick = {
@@ -675,6 +679,7 @@ private fun DefaultTopAppBar(
     onImportMenuClick: () -> Unit
 ) {
     TopAppBar(
+        colors = transparentTopBarColors(),
         title = title,
         navigationIcon = {
             IconButton(onClick = navigateBack) {
@@ -757,7 +762,7 @@ private fun SelectionTopAppbar(
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp)
+            containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(6.dp).copy(alpha = 0.5f)
         )
     )
 }

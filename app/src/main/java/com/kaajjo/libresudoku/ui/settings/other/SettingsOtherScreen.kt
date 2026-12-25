@@ -1,7 +1,6 @@
 package com.kaajjo.libresudoku.ui.settings.other
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.Clear
@@ -60,9 +59,9 @@ fun SettingsOtherScreen(
         snackbarHostState = snackbarHostState
     ) { paddingValues ->
         ScrollbarLazyColumn(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            scaffoldPadding = paddingValues,
+            blurTopEdge = true
         ) {
             item {
                 PreferenceRowSwitch(

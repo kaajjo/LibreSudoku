@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.rounded.Close
@@ -51,6 +49,8 @@ import com.kaajjo.libresudoku.destinations.GameScreenDestination
 import com.kaajjo.libresudoku.destinations.ImportPuzzleScreenDestination
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.board.Board
+import com.kaajjo.libresudoku.ui.components.scrollUnderTopBar
+import com.kaajjo.libresudoku.ui.components.transparentTopBarColors
 import com.kaajjo.libresudoku.ui.sharing.models.FolderDialog
 import com.kaajjo.libresudoku.ui.sharing.models.ImportPuzzleUiEvent
 import com.kaajjo.libresudoku.ui.sharing.models.ImportPuzzleUiSideEffect
@@ -111,6 +111,7 @@ private fun ImportPuzzleScreenContent(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = transparentTopBarColors(),
                 title = { Text(stringResource(R.string.puzzle_shared)) },
                 navigationIcon = {
                     IconButton(
@@ -123,11 +124,11 @@ private fun ImportPuzzleScreenContent(
             )
         }
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .scrollUnderTopBar(padding)
                     .padding(horizontal = 12.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)

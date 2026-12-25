@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -187,6 +188,8 @@ fun BackupScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CollapsingTopAppBar(
+                surfaceColor = Color.Transparent,
+                elevatedColor = Color.Transparent,
                 collapsingTitle = CollapsingTitle.medium(titleText = stringResource(R.string.backup_restore_title)),
                 navigationIcon = {
                     IconButton(onClick = { navigator.popBackStack() }) {
@@ -201,7 +204,8 @@ fun BackupScreen(
         }
     ) { paddingValues ->
         ScrollbarLazyColumn(
-            modifier = Modifier.padding(paddingValues),
+            scaffoldPadding = paddingValues,
+            blurTopEdge = true,
             contentPadding = PaddingValues(top = 8.dp)
         ) {
             lastBackupDate?.let { date ->

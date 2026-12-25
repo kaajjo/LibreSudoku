@@ -70,6 +70,7 @@ import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.EmptyScreen
 import com.kaajjo.libresudoku.ui.components.ScrollbarLazyColumn
 import com.kaajjo.libresudoku.ui.components.board.BoardPreview
+import com.kaajjo.libresudoku.ui.components.transparentTopBarColors
 import com.kaajjo.libresudoku.ui.util.disableSplitMotionEvents
 import com.materialkolor.ktx.harmonize
 import com.ramcosta.composedestinations.annotation.Destination
@@ -96,6 +97,7 @@ fun GamesHistoryScreen(
             .nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
+                colors = transparentTopBarColors(),
                 title = { Text(stringResource(R.string.history_title)) },
                 navigationIcon = {
                     IconButton(onClick = { navigator.popBackStack() }) {
@@ -125,9 +127,7 @@ fun GamesHistoryScreen(
         val dateFormat by viewModel.dateFormat.collectAsStateWithLifecycle("")
 
         if (games.isNotEmpty()) {
-            Column(
-                modifier = Modifier.padding(innerPadding)
-            ) {
+            Column {
                 val lazyListState = rememberLazyListState()
                 var filteredAndSortedBoards by remember {
                     mutableStateOf(
@@ -148,7 +148,9 @@ fun GamesHistoryScreen(
                 ScrollbarLazyColumn(
                     modifier = Modifier
                         .disableSplitMotionEvents(),
-                    state = lazyListState
+                    state = lazyListState,
+                    scaffoldPadding = innerPadding,
+                    blurTopEdge = true
                 ) {
                     itemsIndexed(
                         filteredAndSortedBoards,

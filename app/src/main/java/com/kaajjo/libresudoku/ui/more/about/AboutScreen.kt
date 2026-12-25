@@ -16,9 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -54,6 +52,8 @@ import com.kaajjo.libresudoku.core.TELEGRAM_CHANNEL
 import com.kaajjo.libresudoku.core.WEBLATE_ENGAGE
 import com.kaajjo.libresudoku.destinations.AboutLibrariesScreenDestination
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
+import com.kaajjo.libresudoku.ui.components.scrollUnderTopBar
+import com.kaajjo.libresudoku.ui.components.transparentTopBarColors
 import com.kaajjo.libresudoku.ui.theme.ColorUtils.harmonizeWithPrimary
 import com.kaajjo.libresudoku.ui.theme.icons.Bitcoin
 import com.kaajjo.libresudoku.ui.theme.icons.ExteraGram
@@ -76,6 +76,7 @@ fun AboutScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                colors = transparentTopBarColors(),
                 title = { Text(stringResource(R.string.about_title)) },
                 navigationIcon = {
                     IconButton(onClick = { navigator.popBackStack() }) {
@@ -90,9 +91,8 @@ fun AboutScreen(
     ) { paddingValues ->
         Column(
             modifier = Modifier
-                .padding(paddingValues)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .scrollUnderTopBar(paddingValues)
         ) {
 
             Box(
