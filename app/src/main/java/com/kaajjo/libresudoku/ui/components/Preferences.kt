@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
@@ -40,12 +41,13 @@ fun PreferenceRow(
     subtitle: String? = null,
     enabled: Boolean = true,
     action: @Composable (() -> Unit)? = null,
-    shape: Shape = RoundedCornerShape(0.dp)
+    shape: Shape = RoundedCornerShape(0.dp),
+    titleColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
     val height = if (subtitle != null) 85.dp else 65.dp
 
     val titleStyle = MaterialTheme.typography.titleLarge.copy(
-        color = MaterialTheme.colorScheme.onSurface,
+        color = titleColor,
         fontSize = 20.sp
     )
     val subtitleTextStyle = MaterialTheme.typography.bodyMedium.copy(
@@ -113,12 +115,14 @@ fun PreferenceRowSwitch(
     painter: Painter? = null,
     onClick: () -> Unit = { },
     subtitle: String? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    titleColor: Color = MaterialTheme.colorScheme.onSurface
 ) {
 
     PreferenceRow(
         modifier = modifier,
         title = title,
+        titleColor = titleColor,
         painter = painter,
         onClick = onClick,
         subtitle = subtitle,
