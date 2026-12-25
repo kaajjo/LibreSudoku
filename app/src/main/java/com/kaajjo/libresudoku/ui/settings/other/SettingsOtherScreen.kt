@@ -120,12 +120,11 @@ fun SettingsOtherScreen(
                 text = { Text(stringResource(R.string.pref_delete_stats_summ)) },
                 confirmButton = {
                     TextButton(onClick = {
-                        viewModel.deleteAllTables()
                         resetGameDataDialog = false
                         scope.launch {
-                            snackbarHostState.showSnackbar(
-                                context.resources.getString(R.string.action_deleted)
-                            )
+                            val message = if (viewModel.clearHistory()) R.string.action_deleted
+                            else R.string.empty_screen_something_went_wrong
+                            snackbarHostState.showSnackbar(context.getString(message))
                         }
                     }) {
                         Text(

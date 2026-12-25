@@ -1,63 +1,61 @@
 package com.kaajjo.libresudoku.domain.usecase
 
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.utils.SudokuParser
-import com.kaajjo.libresudoku.data.database.model.Record
 import com.kaajjo.libresudoku.data.database.model.SavedGame
-import com.kaajjo.libresudoku.data.database.model.SudokuBoard
-import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
 import java.time.ZonedDateTime
 import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.toJavaDuration
 
+/**
+ * Captured state of one game before an asynchronous save
+ *
+ * @property boardUid original puzzle identifier
+ * @property gameBoard player entries and givens
+ * @property notes pencil marks
+ * @property duration elapsed play time
+ * @property mistakesCount counted mistakes
+ * @property status current state or final outcome
+ */
 data class GameSnapshot(
-    val board: SudokuBoard,
+    val boardUid: Long,
     val gameBoard: List<List<Cell>>,
     val notes: List<Note>,
     val duration: Duration,
     val mistakesCount: Int,
-    val endGame: Boolean,
-    val giveUp: Boolean
+    val status: GameStatus
 )
 
 /**
- * Saves the current game and records a win only on the move that ends the game
- * Subsequent saves of the completed game must pass `finishing = false` to avoid duplicate records
+ * Serializes a snapshot for persistence
  */
 class SaveGameUseCase @Inject constructor(
-    private val savedGameRepository: SavedGameRepository,
-    private val recordRepository: RecordRepository
+    private val savedGameRepository: SavedGameRepository
 ) {
     private val parser = SudokuParser()
 
-    suspend operator fun invoke(snapshot: GameSnapshot, finishing: Boolean) {
-        val board = snapshot.board
-        val existing = savedGameRepository.get(board.uid)
+    /**
+     * Saves the captured position and outcome
+     *
+     * @param snapshot game state at the time of the request
+     */
+    suspend operator fun invoke(snapshot: GameSnapshot) {
         val now = ZonedDateTime.now()
         val saved = SavedGame(
-            uid = board.uid,
+            uid = snapshot.boardUid,
             currentBoard = parser.boardToString(snapshot.gameBoard),
             notes = parser.notesToString(snapshot.notes),
             timer = snapshot.duration.toJavaDuration(),
             mistakes = snapshot.mistakesCount,
-            completed = snapshot.endGame,
-            giveUp = snapshot.giveUp,
-            canContinue = !snapshot.endGame,
+            status = snapshot.status,
             lastPlayed = now,
-            startedAt = existing?.startedAt ?: now,
-            finishedAt = if (snapshot.endGame) existing?.finishedAt ?: now else null
+            startedAt = now,
+            finishedAt = now.takeIf { snapshot.status.isFinished }
         )
-        if (existing == null) savedGameRepository.insert(saved) else savedGameRepository.update(saved)
-        if (finishing && snapshot.endGame && !snapshot.giveUp) {
-            recordRepository.insert(
-                Record(
-                    board_uid = board.uid, type = board.type, difficulty = board.difficulty,
-                    date = now, time = saved.timer
-                )
-            )
-        }
+        savedGameRepository.save(saved)
     }
 }

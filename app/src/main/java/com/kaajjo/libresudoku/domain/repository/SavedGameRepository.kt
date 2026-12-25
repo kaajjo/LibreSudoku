@@ -1,17 +1,59 @@
 package com.kaajjo.libresudoku.domain.repository
 
+import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
+import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.data.database.model.GameResult
+import com.kaajjo.libresudoku.data.database.model.RecentGame
+import com.kaajjo.libresudoku.data.database.model.Record
+import com.kaajjo.libresudoku.data.database.model.RecordTimes
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import kotlinx.coroutines.flow.Flow
 
 interface SavedGameRepository {
-    fun getAll(): Flow<List<SavedGame>>
+    /**
+     * Observes all outcomes, including interrupted games
+     *
+     * @return game results in start order
+     */
+    fun getResults(): Flow<List<GameResult>>
+
     suspend fun get(uid: Long): SavedGame?
+
     fun getWithBoards(): Flow<Map<SavedGame, SudokuBoard>>
-    fun getLast(): Flow<SavedGame?>
-    fun getLastPlayable(limit: Int): Flow<Map<SavedGame, SudokuBoard>>
-    suspend fun insert(savedGame: SavedGame): Long
-    suspend fun insert(savedGames: List<SavedGame>)
-    suspend fun update(savedGame: SavedGame)
-    suspend fun delete(savedGame: SavedGame)
+
+    fun getLastPlayable(limit: Int, inFoldersOnly: Boolean = false): Flow<List<RecentGame>>
+
+    /**
+     * Ranks visible wins by elapsed time, breaking ties by game start order
+     *
+     * @param difficulty optional difficulty filter
+     * @param type optional variant filter
+     * @param limit maximum entries
+     * @return records in ascending time order
+     */
+    fun getRecords(difficulty: GameDifficulty?, type: GameType?, limit: Int): Flow<List<Record>>
+
+    /**
+     * Includes all matching visible wins, even those outside the leaderboard limit
+     *
+     * @param difficulty optional difficulty filter
+     * @param type optional variant filter
+     * @return fastest and average times, or null if no records match
+     */
+    fun getRecordTimes(difficulty: GameDifficulty?, type: GameType?): Flow<RecordTimes?>
+
+    /**
+     * Excludes a win from records and time statistics while keeping it in the win rate and streaks
+     *
+     * @param uid board identifier
+     */
+    suspend fun hideRecord(uid: Long)
+
+    /**
+     * The first save marks other unfinished games as breaks in the win streak
+     *
+     * @param game progress to save
+     */
+    suspend fun save(game: SavedGame)
 }

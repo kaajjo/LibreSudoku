@@ -55,7 +55,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -114,11 +113,11 @@ fun FoldersScreen(
     val createDocumentLauncher = rememberLauncherForActivityResult(
         contract = CreateDocument("application/sdm"),
         onResult = { uri ->
-            if (uri != null && viewModel.selectedFolder != null) {
+            val folder = viewModel.selectedFolder
+            if (uri != null && folder != null) {
                 coroutineScope.launch(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                        outputStream.write(viewModel.generateFolderExportData())
-                        outputStream.close()
+                        outputStream.write(viewModel.generateFolderExportData(folder.uid))
                     }
                 }
             }
@@ -232,9 +231,6 @@ fun FoldersScreen(
             val lastGames by viewModel.lastSavedGames.collectAsStateWithLifecycle(initialValue = emptyList())
 
             if (folders.isNotEmpty() && gamesToImport.isEmpty()) {
-                LaunchedEffect(folders) {
-                    viewModel.countPuzzlesInFolders(folders)
-                }
                 ScrollbarLazyColumn(
                     scaffoldPadding = paddingValues,
                     blurTopEdge = true
@@ -251,7 +247,7 @@ fun FoldersScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     contentPadding = PaddingValues(start = 12.dp, end = 12.dp)
                                 ) {
-                                    items(lastGames) {
+                                    items(lastGames, key = { it.uid }) {
                                         ElevatedCard(
                                             modifier = Modifier
                                                 .clip(CardDefaults.elevatedShape)
@@ -280,13 +276,7 @@ fun FoldersScreen(
                             }
                         }
                     }
-                    items(folders) { item ->
-                        val puzzlesCount by remember(viewModel.puzzlesCountInFolder) {
-                            mutableIntStateOf(
-                                viewModel.puzzlesCountInFolder
-                                    .firstOrNull { it.first == item.uid }?.second ?: 0
-                            )
-                        }
+                    items(folders, key = { it.folder.uid }) { (item, puzzlesCount) ->
                         FolderItem(
                             name = item.name,
                             puzzlesCount = puzzlesCount,

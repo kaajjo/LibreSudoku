@@ -64,7 +64,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.Cell
-import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.core.utils.toFormattedString
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
@@ -73,6 +72,7 @@ import com.kaajjo.libresudoku.destinations.GameScreenDestination
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.EmptyScreen
 import com.kaajjo.libresudoku.ui.components.board.Board
+import com.kaajjo.libresudoku.ui.game.messageRes
 import com.kaajjo.libresudoku.ui.sharing.SharePuzzleSheet
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
@@ -289,15 +289,7 @@ fun SavedGameScreen(
 
                     Text(
                         text = viewModel.savedGame?.let {
-                            when {
-                                it.mistakes >= PreferencesConstants.MISTAKES_LIMIT -> stringResource(
-                                    R.string.saved_game_mistakes_limit
-                                )
-
-                                it.giveUp -> stringResource(R.string.saved_game_give_up)
-                                it.completed && !it.canContinue -> stringResource(R.string.saved_game_completed)
-                                else -> stringResource(R.string.saved_game_in_progress)
-                            }
+                            stringResource(it.status.messageRes)
                         } ?: ""
                     )
 
@@ -324,14 +316,12 @@ fun SavedGameScreen(
                         )
                     )
 
-                    if (viewModel.savedGame!!.canContinue) {
+                    if (!viewModel.savedGame!!.status.isFinished) {
                         FilledTonalButton(
                             modifier = Modifier.align(Alignment.CenterHorizontally),
                             onClick = {
                                 navigator.navigate(
-                                    GameScreenDestination(
-                                        gameUid = viewModel.savedGame!!.uid, playedBefore = true
-                                    )
+                                    GameScreenDestination(gameUid = viewModel.savedGame!!.uid)
                                 )
                             }
                         ) {

@@ -4,6 +4,7 @@ import android.app.Application
 import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.data.database.AppDatabase
@@ -11,7 +12,6 @@ import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.data.database.model.PuzzleMatch
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -53,29 +53,29 @@ class PuzzleShareDaoTest {
     @Test
     fun matchesSeparateVariantsAndReturnProgressInLastPlayedOrder() = runBlocking {
         val dao = db.boardDao()
-        val folderId = dao.insertInNewFolder(puzzle, folder)
-        val unplayed = dao.getAllInFolder(folderId).first().single()
+        val folderId = dao.insertInNewFolder(listOf(puzzle), folder)
+        val unplayed = dao.getAllInFolder(folderId).single()
         val resumable = dao.insert(puzzle)
         val completed = dao.insert(puzzle)
         dao.insert(puzzle.copy(initialBoard = "1" + puzzle.initialBoard.drop(1)))
         val killer = puzzle.copy(type = GameType.Killer12x12, killerCages = "[{\"sum\":21}]")
         val killerId = dao.insert(killer)
         val progress = SavedGame(resumable, puzzle.initialBoard, "", Duration.ZERO, lastPlayed = now)
-        db.savedGameDao().insert(progress)
-        db.savedGameDao().insert(
-            progress.copy(uid = completed, completed = true, canContinue = false, lastPlayed = now.minusDays(1))
+        db.savedGameDao().save(progress)
+        db.savedGameDao().save(
+            progress.copy(uid = completed, status = GameStatus.WON, lastPlayed = now.minusDays(1))
         )
 
         assertEquals(
             listOf(
-                PuzzleMatch(resumable, null, null, canContinue = true),
-                PuzzleMatch(completed, null, null, canContinue = false),
-                PuzzleMatch(unplayed.uid, folderId, null, canContinue = false)
+                PuzzleMatch(resumable, null, null, status = GameStatus.IN_PROGRESS),
+                PuzzleMatch(completed, null, null, status = GameStatus.WON),
+                PuzzleMatch(unplayed.uid, folderId, null, status = null)
             ),
             dao.findPuzzleMatches(puzzle.type, puzzle.initialBoard.lowercase())
         )
         assertEquals(
-            listOf(PuzzleMatch(killerId, null, killer.killerCages, canContinue = false)),
+            listOf(PuzzleMatch(killerId, null, killer.killerCages, status = null)),
             dao.findPuzzleMatches(killer.type, puzzle.initialBoard)
         )
     }
@@ -85,11 +85,11 @@ class PuzzleShareDaoTest {
         val dao = db.boardDao()
         val existing = puzzle.copy(uid = dao.insert(puzzle))
         try {
-            dao.insertInNewFolder(existing, folder)
+            dao.insertInNewFolder(listOf(puzzle, existing), folder)
             fail("Expected a duplicate board ID to fail")
         } catch (_: SQLiteConstraintException) {
-            assertTrue(db.folderDao().get().first().isEmpty())
-            assertEquals(existing, dao.get(existing.uid))
+            assertTrue(db.folderDao().getAll().isEmpty())
+            assertEquals(listOf(existing), dao.getAll())
         }
     }
 }

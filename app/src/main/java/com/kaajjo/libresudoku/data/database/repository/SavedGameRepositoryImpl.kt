@@ -1,29 +1,27 @@
 package com.kaajjo.libresudoku.data.database.repository
 
+import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
+import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.data.database.dao.SavedGameDao
 import com.kaajjo.libresudoku.data.database.model.SavedGame
-import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
-import kotlinx.coroutines.flow.Flow
 
-class SavedGameRepositoryImpl(
-    private val savedGameDao: SavedGameDao
-) : SavedGameRepository {
-    override fun getAll(): Flow<List<SavedGame>> = savedGameDao.getAll()
+class SavedGameRepositoryImpl(private val dao: SavedGameDao) : SavedGameRepository {
+    override fun getResults() = dao.getResults()
 
-    override suspend fun get(uid: Long): SavedGame? = savedGameDao.get(uid)
+    override suspend fun get(uid: Long) = dao.get(uid)
 
-    override fun getWithBoards(): Flow<Map<SavedGame, SudokuBoard>> = savedGameDao.getSavedWithBoards()
+    override fun getWithBoards() = dao.getSavedWithBoards()
 
-    override fun getLast(): Flow<SavedGame?> = savedGameDao.getLast()
+    override fun getLastPlayable(limit: Int, inFoldersOnly: Boolean) = dao.getLastPlayable(limit, inFoldersOnly)
 
-    override fun getLastPlayable(limit: Int): Flow<Map<SavedGame, SudokuBoard>> = savedGameDao.getLastPlayable(limit)
+    override fun getRecords(difficulty: GameDifficulty?, type: GameType?, limit: Int) =
+        dao.getRecords(difficulty, type, limit)
 
-    override suspend fun insert(savedGame: SavedGame): Long = savedGameDao.insert(savedGame)
+    override fun getRecordTimes(difficulty: GameDifficulty?, type: GameType?) =
+        dao.getRecordTimes(difficulty, type)
 
-    override suspend fun insert(savedGames: List<SavedGame>) = savedGameDao.insert(savedGames)
+    override suspend fun hideRecord(uid: Long) = dao.hideRecord(uid)
 
-    override suspend fun update(savedGame: SavedGame) = savedGameDao.update(savedGame)
-
-    override suspend fun delete(savedGame: SavedGame) = savedGameDao.delete(savedGame)
+    override suspend fun save(game: SavedGame) = dao.save(game)
 }

@@ -1,6 +1,5 @@
 package com.kaajjo.libresudoku.data
 
-import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -38,11 +37,7 @@ class RatingMetadataMigrationTest {
         }
         helper.runMigrationsAndValidate(DATABASE_NAME, 7, true, AppDatabase.MIGRATION_6_7).close()
 
-        val database = Room.databaseBuilder(
-            InstrumentationRegistry.getInstrumentation().targetContext,
-            AppDatabase::class.java,
-            DATABASE_NAME
-        ).addMigrations(AppDatabase.MIGRATION_6_7).build()
+        val database = AppDatabase.open(InstrumentationRegistry.getInstrumentation().targetContext, DATABASE_NAME)
         try {
             val old = database.boardDao().get(42)
             assertNull(old.ratingMetadata)

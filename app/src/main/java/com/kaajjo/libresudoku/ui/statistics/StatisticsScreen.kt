@@ -39,8 +39,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,7 +69,6 @@ import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import kotlin.math.roundToInt
 
 @Destination(style = AnimatedNavigation::class)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,14 +99,14 @@ fun StatisticsScreen(
         },
         contentWindowInsets = WindowInsets.statusBars
     ) { scaffoldPadding ->
-        val records = viewModel.recordList.collectAsStateWithLifecycle(initialValue = null).value
-        val games = viewModel.savedGamesList.collectAsStateWithLifecycle(initialValue = null).value
+        val leaderboard = viewModel.leaderboard.collectAsStateWithLifecycle(initialValue = null).value
+        val statistics = viewModel.statistics.collectAsStateWithLifecycle(initialValue = null).value
         val streakCard = viewModel.streakTipCard.collectAsStateWithLifecycle(initialValue = null).value
         val recordCard = viewModel.recordTipCard.collectAsStateWithLifecycle(initialValue = null).value
         val dateFormat = viewModel.dateFormat.collectAsStateWithLifecycle(initialValue = null).value
 
         // Measuring a shorter placeholder would clamp the restored scroll position
-        if (records == null || games == null || streakCard == null || recordCard == null || dateFormat == null) {
+        if (leaderboard == null || statistics == null || streakCard == null || recordCard == null || dateFormat == null) {
             return@Scaffold
         }
 
@@ -126,7 +125,7 @@ fun StatisticsScreen(
                     GameDifficulty.Challenge,
                     GameDifficulty.Custom
                 ),
-                selected = viewModel.selectedDifficulty,
+                selected = leaderboard.difficulty ?: GameDifficulty.Unspecified,
                 onSelected = { viewModel.setDifficulty(it) }
             )
             ChipRowType(
@@ -138,15 +137,13 @@ fun StatisticsScreen(
                     Pair(GameType.Killer6x6, stringResource(R.string.type_killer_6x6)),
                     Pair(GameType.Killer12x12, stringResource(R.string.type_killer_12x12))
                 ),
-                selected = viewModel.selectedType,
+                selected = leaderboard.type ?: GameType.Unspecified,
                 onSelected = { viewModel.setType(it) }
             )
 
-            if (records.isNotEmpty()) {
-                val averageTime = remember(records) {
-                    DateUtils.formatElapsedTime(records.sumOf { it.time.seconds } / records.size)
-                }
-                val bestTime = DateUtils.formatElapsedTime(records.first().time.seconds)
+            leaderboard.times?.let { times ->
+                val averageTime = DateUtils.formatElapsedTime(times.average)
+                val bestTime = DateUtils.formatElapsedTime(times.best)
                 StatisticsSection(
                     title = stringResource(R.string.time),
                     painter = painterResource(R.drawable.ic_round_hourglass_empty_24),
@@ -155,53 +152,46 @@ fun StatisticsScreen(
                         listOf(stringResource(R.string.average_time), averageTime),
                     )
                 )
-                if (viewModel.selectedDifficulty == GameDifficulty.Unspecified) {
-                    val gamesStarted = games.size.toString()
-                    val gamesCompleted = remember(games) {
-                        games.count { it.completed && !it.giveUp && !it.canContinue }.toString()
-                    }
-                    val winRate = if (games.isNotEmpty()) {
-                        val percentage = remember(games) { viewModel.getWinRate(games).roundToInt() }
-                        stringResource(R.string.win_rate_percentage, percentage)
-                    } else {
-                        stringResource(R.string.no_value_default)
-                    }
-                    OverallStatistics(
-                        statsRow = listOf(
-                            listOf(stringResource(R.string.games_started), gamesStarted),
-                            listOf(stringResource(R.string.games_completed), gamesCompleted),
-                            listOf(stringResource(R.string.win_rate), winRate)
-                        )
+            }
+            if (leaderboard.difficulty == null && statistics.started > 0) {
+                val winRate = statistics.winRate?.let { stringResource(R.string.win_rate_percentage, it) }
+                    ?: stringResource(R.string.no_value_default)
+                OverallStatistics(
+                    statsRow = listOf(
+                        listOf(stringResource(R.string.games_started), statistics.started.toString()),
+                        listOf(stringResource(R.string.games_completed), statistics.finished.toString()),
+                        listOf(stringResource(R.string.games_won), statistics.won.toString()),
+                        listOf(stringResource(R.string.win_rate), winRate)
                     )
+                )
 
-                    val currentStreak = remember(games) { viewModel.getCurrentStreak(games).toString() }
-                    val maxStreak = remember(games) { viewModel.getMaxStreak(games).toString() }
-
-                    StatisticsSection(
+                val streak = statistics.streak
+                StatisticsSection(
+                    title = stringResource(R.string.win_streak),
+                    painter = painterResource(R.drawable.ic_outline_verified_24),
+                    statRows = listOf(
+                        listOf(stringResource(R.string.current_streak), streak.current.toString()),
+                        listOf(stringResource(R.string.best_streak), streak.best.toString())
+                    )
+                )
+                AnimatedVisibility(visible = streakCard) {
+                    HelpCard(
+                        modifier = Modifier.padding(horizontal = 12.dp),
                         title = stringResource(R.string.win_streak),
+                        details = stringResource(R.string.tip_card_win_streak_summ),
                         painter = painterResource(R.drawable.ic_outline_verified_24),
-                        statRows = listOf(
-                            listOf(stringResource(R.string.current_streak), currentStreak),
-                            listOf(stringResource(R.string.best_streak), maxStreak)
-                        )
+                        onCloseClicked = { viewModel.setStreakTipCard(false) }
                     )
-                    AnimatedVisibility(visible = streakCard) {
-                        HelpCard(
-                            modifier = Modifier.padding(horizontal = 12.dp),
-                            title = stringResource(R.string.win_streak),
-                            details = stringResource(R.string.tip_card_win_streak_summ),
-                            painter = painterResource(R.drawable.ic_outline_verified_24),
-                            onCloseClicked = { viewModel.setStreakTipCard(false) }
-                        )
-                    }
                 }
+            }
+            val records = leaderboard.records
+            if (records.isNotEmpty()) {
                 StatsSectionName(
                     modifier = Modifier.padding(start = 12.dp, top = 12.dp),
-                    title = stringResource(R.string.number_best_games, 5) +
-                            if (viewModel.selectedType != GameType.Unspecified && viewModel.selectedDifficulty != GameDifficulty.Unspecified
-                            ) {
-                                " ${stringResource(viewModel.selectedType.resName).lowercase()} " +
-                                        stringResource(viewModel.selectedDifficulty.resName).lowercase()
+                    title = stringResource(R.string.number_best_games, StatisticsViewModel.RECORD_LIMIT) +
+                            if (leaderboard.type != null && leaderboard.difficulty != null) {
+                                " ${stringResource(leaderboard.type.resName).lowercase()} " +
+                                        stringResource(leaderboard.difficulty.resName).lowercase()
                             } else {
                                 ""
                             },
@@ -215,29 +205,26 @@ fun StatisticsScreen(
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     Column {
-                        var selectedIndex by remember { mutableIntStateOf(0) }
-                        records.take(5).forEachIndexed { index, record ->
+                        var selectedUid by rememberSaveable { mutableStateOf<Long?>(null) }
+                        records.forEach { record ->
                             RecordItem(
                                 time = record.time,
                                 difficulty = stringResource(record.difficulty.resName),
-                                date = record.date.toLocalDateTime(),
+                                date = record.date?.toLocalDateTime(),
                                 type = stringResource(record.type.resName),
                                 dateFormat = dateFormat,
                                 onClick = {
-                                    navigator.navigate(SavedGameScreenDestination(gameUid = record.board_uid))
+                                    navigator.navigate(SavedGameScreenDestination(gameUid = record.boardUid))
                                 },
-                                onLongClick = {
-                                    selectedIndex = index
-                                    viewModel.showDeleteDialog = true
-                                }
+                                onLongClick = { selectedUid = record.boardUid }
                             )
                         }
-                        if (viewModel.showDeleteDialog) {
+                        val selectedIndex = records.indexOfFirst { it.boardUid == selectedUid }
+                        if (selectedIndex >= 0) {
+                            val record = records[selectedIndex]
                             ShowDeleteDialog(
-                                onDismissRequest = { viewModel.showDeleteDialog = false },
-                                onConfirm = {
-                                    viewModel.deleteRecord(records[selectedIndex])
-                                },
+                                onDismissRequest = { selectedUid = null },
+                                onConfirm = { viewModel.deleteRecord(record.boardUid) },
                                 index = selectedIndex
                             )
                         }
@@ -474,7 +461,7 @@ fun ChipRowDifficulty(
 fun RecordItem(
     modifier: Modifier = Modifier,
     time: Duration,
-    date: LocalDateTime,
+    date: LocalDateTime?,
     difficulty: String,
     type: String,
     dateFormat: String,
@@ -507,14 +494,12 @@ fun RecordItem(
                     text = stringResource(R.string.time) + ": ${DateUtils.formatElapsedTime(time.seconds)}"
                 )
             }
-            Row {
-                Text(
-                    text = date.format(AppSettingsManager.dateFormat(dateFormat))
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = date.format(DateTimeFormatter.ofPattern("HH:mm"))
-                )
+            if (date != null) {
+                Row {
+                    Text(text = date.format(AppSettingsManager.dateFormat(dateFormat)))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(text = date.format(DateTimeFormatter.ofPattern("HH:mm")))
+                }
             }
         }
     }

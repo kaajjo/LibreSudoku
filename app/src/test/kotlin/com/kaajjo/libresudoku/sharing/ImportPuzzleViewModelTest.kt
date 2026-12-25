@@ -3,6 +3,7 @@ package com.kaajjo.libresudoku.sharing
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.R
+import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.sharing.PuzzleShareCodec
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.database.model.Folder
@@ -59,6 +60,7 @@ class ImportPuzzleViewModelTest {
     private fun createViewModel(handle: SavedStateHandle) = ImportPuzzleViewModel(
         boardRepository = boards,
         folderRepository = mockk { every { getAll() } returns folders },
+        savedGameRepository = mockk { every { getResults() } returns MutableStateFlow(emptyList()) },
         savedStateHandle = handle
     )
 
@@ -130,7 +132,7 @@ class ImportPuzzleViewModelTest {
         model.sendEvent(ImportPuzzleUiEvent.NavigateBack)
         runCurrent()
         coVerify(exactly = 1) { boards.insert(preview.board) }
-        assertEquals(listOf(ImportPuzzleUiSideEffect.OpenGame(12, playedBefore = false)), effects)
+        assertEquals(listOf(ImportPuzzleUiSideEffect.OpenGame(12)), effects)
     }
 
     @Test
@@ -140,8 +142,9 @@ class ImportPuzzleViewModelTest {
         val reordered = parser.killerSudokuCagesToString(cages.reversed())
         val other = parser.killerSudokuCagesToString(cages.drop(1))
         coEvery { boards.findPuzzleMatches(any(), any()) } returns listOf(
-            PuzzleMatch(1, 3, other, true),
-            PuzzleMatch(2, 4, reordered, true)
+            PuzzleMatch(1, 3, other, GameStatus.IN_PROGRESS),
+            PuzzleMatch(3, null, reordered, GameStatus.WON),
+            PuzzleMatch(2, 4, reordered, GameStatus.IN_PROGRESS)
         )
         val preview = loadPreview()
         assertEquals(setOf(4L), preview.foldersWithPuzzle)
@@ -151,7 +154,7 @@ class ImportPuzzleViewModelTest {
         runCurrent()
         assertEquals(R.string.puzzle_folder_duplicate, model.uiState.value.error)
         model.sendEvent(ImportPuzzleUiEvent.ContinueGame)
-        assertEquals(ImportPuzzleUiSideEffect.OpenGame(2, playedBefore = true), model.effect.first())
+        assertEquals(ImportPuzzleUiSideEffect.OpenGame(2), model.effect.first())
         coVerify(exactly = 0) { boards.insert(any<SudokuBoard>()) }
     }
 
@@ -178,14 +181,14 @@ class ImportPuzzleViewModelTest {
     @Test
     fun `new folder uses the trimmed draft and saves the puzzle in one transaction`() = runTest(dispatcher) {
         val preview = loadPreview()
-        coEvery { boards.insertInNewFolder(preview.board, any()) } returns 5
+        coEvery { boards.insertInNewFolder(listOf(preview.board), any()) } returns 5
         showFolderDialog()
         model.sendEvent(ImportPuzzleUiEvent.ShowCreateFolder)
         model.sendEvent(ImportPuzzleUiEvent.ChangeFolderName("  Easy  "))
         assertEquals(FolderDialog.Create("  Easy  "), model.uiState.value.folderDialog)
         model.sendEvent(ImportPuzzleUiEvent.CreateFolder)
         assertEquals(ImportPuzzleUiSideEffect.OpenFolder(5), model.effect.first())
-        coVerify(exactly = 1) { boards.insertInNewFolder(preview.board, match { it.name == "Easy" }) }
+        coVerify(exactly = 1) { boards.insertInNewFolder(listOf(preview.board), match { it.name == "Easy" }) }
     }
 
     @Test

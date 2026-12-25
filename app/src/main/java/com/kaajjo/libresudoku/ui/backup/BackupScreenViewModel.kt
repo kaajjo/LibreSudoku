@@ -6,22 +6,18 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.data.backup.BackupData
+import com.kaajjo.libresudoku.data.backup.decodeBackup
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
-import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.DatabaseRepository
-import com.kaajjo.libresudoku.domain.repository.FolderRepository
-import com.kaajjo.libresudoku.domain.repository.RecordRepository
-import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
 import com.kaajjo.libresudoku.domain.usecase.CreateBackupUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
 import java.io.OutputStream
 import java.time.ZonedDateTime
 import javax.inject.Inject
@@ -31,10 +27,6 @@ import javax.inject.Inject
 class BackupScreenViewModel @Inject constructor(
     private val appSettingsManager: AppSettingsManager,
     private val themeSettingsManager: ThemeSettingsManager,
-    private val boardRepository: BoardRepository,
-    private val folderRepository: FolderRepository,
-    private val recordRepository: RecordRepository,
-    private val savedGameRepository: SavedGameRepository,
     private val createBackupUseCase: CreateBackupUseCase,
     private val databaseRepository: DatabaseRepository
 ) : ViewModel() {
@@ -60,9 +52,8 @@ class BackupScreenViewModel @Inject constructor(
         isCreatingBackup = true
         backupJson = try {
             createBackupUseCase(includeSettings = backupSettings)
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
             null
         } finally {
             isCreatingBackup = false
@@ -81,8 +72,7 @@ class BackupScreenViewModel @Inject constructor(
         onComplete: () -> Unit
     ) {
         try {
-            val json = Json { ignoreUnknownKeys = true }
-            backupData = json.decodeFromString<BackupData?>(backupString)
+            backupData = decodeBackup(backupString)
             onComplete()
         } catch (e: Exception) {
             restoreError = true
@@ -106,6 +96,7 @@ class BackupScreenViewModel @Inject constructor(
                         appSettingsManager.setLastBackupDate(ZonedDateTime.now())
                     }
                 } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
                     onComplete(e)
                 }
             }
@@ -118,19 +109,11 @@ class BackupScreenViewModel @Inject constructor(
         backupData?.let { backup ->
             viewModelScope.launch(Dispatchers.IO) {
                 try {
-                    // deleting all data from database
-                    runBlocking { databaseRepository.resetDb() }
-
-                    if (backup.boards.isNotEmpty()) {
-                        folderRepository.insert(backup.folders)
-                        boardRepository.insert(backup.boards)
-                        savedGameRepository.insert(backup.savedGames)
-                        recordRepository.insert(backup.records)
-                    }
-
+                    databaseRepository.restore(backup)
                     backup.settings?.setSettings(appSettingsManager, themeSettingsManager)
                     onComplete()
                 } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
                     restoreError = true
                     restoreExceptionString = e.message.toString()
                 }

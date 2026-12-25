@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
@@ -20,7 +21,6 @@ import com.kaajjo.libresudoku.core.utils.toFormattedString
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
-import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
 import com.kaajjo.libresudoku.domain.usecase.GameSnapshot
 import com.kaajjo.libresudoku.domain.usecase.SaveGameUseCase
@@ -32,11 +32,11 @@ import com.kaajjo.libresudoku.ui.game.models.GameUiSideEffect
 import com.kaajjo.libresudoku.ui.game.models.GameUiState
 import com.kaajjo.libresudoku.ui.game.models.HintSession
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -62,7 +62,6 @@ import kotlin.time.toKotlinDuration
 class GameViewModel @Inject constructor(
     private val savedGameRepository: SavedGameRepository,
     private val appSettingsManager: AppSettingsManager,
-    private val recordRepository: RecordRepository,
     private val boardRepository: BoardRepository,
     savedStateHandle: SavedStateHandle,
     private val saveGame: SaveGameUseCase,
@@ -88,15 +87,12 @@ class GameViewModel @Inject constructor(
     private var timerJob: Job? = null
     private var hintJob: Job? = null
     private var loadJob: Job? = null
-    private var recordsJob: Job? = null
     private var screenResumed = false
     private var playRequested = true
     private var overrideInputMethodDF = false
 
-    // Capture before suspending and write in order, so an autosave cannot overwrite a result
     private data class SaveRequest(
         val snapshot: GameSnapshot,
-        val finishing: Boolean,
         val completed: CompletableDeferred<Unit> = CompletableDeferred()
     )
 
@@ -106,10 +102,9 @@ class GameViewModel @Inject constructor(
         viewModelScope.launch {
             for (request in saves) {
                 try {
-                    saveGame(request.snapshot, request.finishing)
-                } catch (e: CancellationException) {
-                    throw e
+                    saveGame(request.snapshot)
                 } catch (e: Exception) {
+                    currentCoroutineContext().ensureActive()
                     produceSideEffect(GameUiSideEffect.SaveFailed)
                 } finally {
                     request.completed.complete(Unit)
@@ -251,12 +246,12 @@ class GameViewModel @Inject constructor(
     }
 
     private fun toggleSolution() {
-        if (!state.endGame) return
+        if (!state.status.isFinished) return
         _uiState.update { it.copy(showSolution = !it.showSolution) }
     }
 
     private fun showRestartDialog() {
-        if (state.endGame) return
+        if (state.status.isFinished) return
         pauseTimer()
         cancelAdvancedHint()
         _uiState.update { it.copy(restartDialog = true) }
@@ -272,7 +267,7 @@ class GameViewModel @Inject constructor(
     }
 
     private fun showGiveUpDialog() {
-        if (state.endGame) return
+        if (state.status.isFinished) return
         pauseTimer()
         cancelAdvancedHint()
         _uiState.update { it.copy(giveUpDialog = true, showMenu = false) }
@@ -284,7 +279,7 @@ class GameViewModel @Inject constructor(
     }
 
     private fun confirmGiveUp() {
-        if (state.giveUpDialog) finishGame(giveUp = true)
+        if (state.giveUpDialog) finishGame(GameStatus.GIVEN_UP)
     }
 
     private fun setMenuVisible(visible: Boolean) {
@@ -338,10 +333,10 @@ class GameViewModel @Inject constructor(
         if (previous.gameBoard != state.gameBoard || previous.notes != state.notes) {
             cancelAdvancedHint()
             when {
-                state.endGame -> Unit
+                state.status.isFinished -> Unit
                 state.settings.mistakesLimit && state.mistakesCount >= PreferencesConstants.MISTAKES_LIMIT ->
-                    finishGame(giveUp = true)
-                isCompleted() -> finishGame(giveUp = false)
+                    finishGame(GameStatus.MISTAKES_LIMIT_REACHED)
+                isCompleted() -> finishGame(GameStatus.WON)
                 else -> queueSave()
             }
         }
@@ -354,7 +349,7 @@ class GameViewModel @Inject constructor(
             try {
                 settingsReady.await()
                 val entity = boardRepository.get(navArgs.gameUid)
-                val saved = savedGameRepository.get(entity.uid).takeIf { navArgs.playedBefore }
+                val saved = savedGameRepository.get(entity.uid)
                 val initial = parser.parseBoard(entity.initialBoard, entity.type).map { row ->
                     row.map { it.copy(locked = it.value != 0) }
                 }
@@ -388,24 +383,17 @@ class GameViewModel @Inject constructor(
                         notes = saved?.let { game -> parser.parseNotes(game.notes) } ?: emptyList(),
                         timeText = accumulatedDuration.toFormattedString(),
                         mistakesCount = saved?.mistakes ?: 0,
-                        endGame = saved?.completed == true,
-                        giveUp = saved?.giveUp == true,
+                        status = saved?.status ?: GameStatus.IN_PROGRESS,
                         remainingUsesList = countRemainingUses(restoredBoard)
                     )
                 }
                 checkMistakesAll()
                 undoRedoManager = UndoRedoManager(GameState(state.gameBoard, state.notes))
-                recordsJob?.cancel()
-                recordsJob = viewModelScope.launch {
-                    recordRepository.getAll(entity.difficulty, entity.type).collect { records ->
-                        _uiState.update { it.copy(allRecords = records) }
-                    }
-                }
-                queueSave()
+                if (state.status == GameStatus.WON) observeRecordTimes()
+                if (!state.status.isFinished) queueSave()
                 startTimer()
-            } catch (e: CancellationException) {
-                throw e
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 Log.e("GameViewModel", "Failed to load game ${navArgs.gameUid}", e)
                 _uiState.update { it.copy(isLoading = false, loadError = true) }
             }
@@ -413,7 +401,7 @@ class GameViewModel @Inject constructor(
     }
 
     private fun onCellTapped(event: GameUiEvent.CellTapped) {
-        if (state.endGame || event.row !in state.gameBoard.indices || event.col !in state.gameBoard.indices) return
+        if (state.status.isFinished || event.row !in state.gameBoard.indices || event.col !in state.gameBoard.indices) return
         if (!state.gamePlaying) {
             if (!event.longTap) {
                 playRequested = true
@@ -604,7 +592,7 @@ class GameViewModel @Inject constructor(
                 isLoading = false, settings = it.settings, gameType = it.gameType, gameDifficulty = it.gameDifficulty,
                 gameBoard = board, solvedBoard = it.solvedBoard, cages = it.cages,
                 remainingUsesList = countRemainingUses(board), timeText = accumulatedDuration.toFormattedString(),
-                allRecords = it.allRecords, renderNotes = it.renderNotes
+                renderNotes = it.renderNotes
             )
         }
         undoRedoManager = UndoRedoManager(GameState(state.gameBoard, state.notes))
@@ -618,21 +606,31 @@ class GameViewModel @Inject constructor(
         state.gameBoard[row].indices.all { col -> state.gameBoard[row][col].value == state.solvedBoard[row][col].value }
     }
 
-    private fun finishGame(giveUp: Boolean) {
-        if (state.endGame) return
+    private fun finishGame(status: GameStatus) {
+        if (state.status.isFinished) return
         pauseTimer()
         cancelAdvancedHint()
         _uiState.update {
-            it.copy(endGame = true, giveUp = giveUp, currCell = Cell(-1, -1), giveUpDialog = false, showMenu = false)
+            it.copy(status = status, currCell = Cell(-1, -1), giveUpDialog = false, showMenu = false)
         }
-        queueSave(finishing = true)
+        queueSave()
+        if (status == GameStatus.WON) observeRecordTimes()
+    }
+
+    private fun observeRecordTimes() {
+        val board = boardEntity ?: return
+        viewModelScope.launch {
+            savedGameRepository.getRecordTimes(board.difficulty, board.type).collect { times ->
+                _uiState.update { it.copy(recordTimes = times) }
+            }
+        }
     }
 
     private fun currentDuration(): Duration =
         accumulatedDuration + (startedAt?.elapsedNow() ?: Duration.ZERO)
 
     private fun startTimer() {
-        if (!screenResumed || !playRequested || state.isLoading || state.loadError || state.endGame ||
+        if (!screenResumed || !playRequested || state.isLoading || state.loadError || state.status.isFinished ||
             state.settings.firstGame || state.restartDialog || state.giveUpDialog ||
             state.boardToShare != null || timerJob?.isActive == true) return
         startedAt = timeSource.markNow()
@@ -655,20 +653,19 @@ class GameViewModel @Inject constructor(
         _uiState.update { it.copy(gamePlaying = false, timeText = accumulatedDuration.toFormattedString()) }
     }
 
-    private fun queueSave(finishing: Boolean = false): CompletableDeferred<Unit>? {
+    private fun queueSave(): CompletableDeferred<Unit>? {
         val entity = boardEntity ?: return null
         val current = state
         if (current.isLoading || current.loadError) return null
         val snapshot = GameSnapshot(
-            board = entity,
+            boardUid = entity.uid,
             gameBoard = current.gameBoard,
             notes = current.notes,
             duration = currentDuration(),
             mistakesCount = current.mistakesCount,
-            endGame = current.endGame,
-            giveUp = current.giveUp
+            status = current.status
         )
-        val request = SaveRequest(snapshot, finishing)
+        val request = SaveRequest(snapshot)
         return if (saves.trySend(request).isSuccess) request.completed else null
     }
 

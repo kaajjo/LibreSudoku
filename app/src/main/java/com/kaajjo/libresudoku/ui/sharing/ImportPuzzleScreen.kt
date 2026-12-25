@@ -30,6 +30,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -48,6 +51,7 @@ import com.kaajjo.libresudoku.destinations.ExploreFolderScreenDestination
 import com.kaajjo.libresudoku.destinations.GameScreenDestination
 import com.kaajjo.libresudoku.destinations.ImportPuzzleScreenDestination
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
+import com.kaajjo.libresudoku.ui.components.NewGameConfirmation
 import com.kaajjo.libresudoku.ui.components.board.Board
 import com.kaajjo.libresudoku.ui.components.scrollUnderTopBar
 import com.kaajjo.libresudoku.ui.components.transparentTopBarColors
@@ -81,7 +85,7 @@ fun ImportPuzzleScreen(
                         return@collect
                     }
                     is ImportPuzzleUiSideEffect.OpenGame -> {
-                        GameScreenDestination(effect.uid, playedBefore = effect.playedBefore)
+                        GameScreenDestination(effect.uid)
                     }
                     is ImportPuzzleUiSideEffect.OpenFolder -> {
                         Toast.makeText(context, R.string.puzzle_folder_saved, Toast.LENGTH_SHORT).show()
@@ -96,10 +100,24 @@ fun ImportPuzzleScreen(
 
     BackHandler { viewModel.sendEvent(ImportPuzzleUiEvent.NavigateBack) }
 
+    var confirmStart by rememberSaveable { mutableStateOf(false) }
     ImportPuzzleScreenContent(
         uiState = uiState,
-        onEvent = viewModel::sendEvent
+        onEvent = {
+            if (it == ImportPuzzleUiEvent.StartGame) confirmStart = true
+            else viewModel.sendEvent(it)
+        }
     )
+    if (confirmStart && uiState.preview != null) {
+        NewGameConfirmation(
+            streak = viewModel.winStreak,
+            onStart = {
+                confirmStart = false
+                viewModel.sendEvent(ImportPuzzleUiEvent.StartGame)
+            },
+            onDismiss = { confirmStart = false }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
