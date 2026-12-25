@@ -69,6 +69,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.flowWithLifecycle
 import com.kaajjo.libresudoku.R
+import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.destinations.SettingsAdvancedHintScreenDestination
@@ -187,7 +188,7 @@ private fun GameScreenContent(
         animationSpec = tween(durationMillis = 250),
         label = "restartButtonAnimation"
     )
-    val showPauseOverlay = settings.timerEnabled && !uiState.gamePlaying && !uiState.endGame
+    val showPauseOverlay = settings.timerEnabled && !uiState.gamePlaying && !uiState.status.isFinished
     val boardBlur by animateDpAsState(
         targetValue = if (showPauseOverlay) 10.dp else 0.dp,
         label = "Game board blur"
@@ -212,8 +213,7 @@ private fun GameScreenContent(
                 actions = {
                     if (!uiState.isLoading && !uiState.loadError) {
                         AnimatedVisibility(
-                            visible = uiState.endGame &&
-                                    (uiState.mistakesCount >= PreferencesConstants.MISTAKES_LIMIT || uiState.giveUp)
+                            visible = uiState.status.isFinished && uiState.status != GameStatus.WON
                         ) {
                             FilledTonalButton(onClick = { onEvent(GameUiEvent.ToggleSolution) }) {
                                 AnimatedContent(
@@ -229,7 +229,7 @@ private fun GameScreenContent(
                                 }
                             }
                         }
-                        AnimatedVisibility(visible = settings.timerEnabled && !uiState.endGame) {
+                        AnimatedVisibility(visible = settings.timerEnabled && !uiState.status.isFinished) {
                             val rotationAngle by animateFloatAsState(
                                 targetValue = if (uiState.gamePlaying) 0f else 360f,
                                 label = "Play/Pause game icon rotation"
@@ -245,7 +245,7 @@ private fun GameScreenContent(
                                 )
                             }
                         }
-                        AnimatedVisibility(visible = !uiState.endGame) {
+                        AnimatedVisibility(visible = !uiState.status.isFinished) {
                             IconButton(onClick = { onEvent(GameUiEvent.ShowRestartDialog) }) {
                                 Icon(
                                     modifier = Modifier.rotate(restartButtonAnimation),
@@ -254,7 +254,7 @@ private fun GameScreenContent(
                                 )
                             }
                         }
-                        AnimatedVisibility(visible = !uiState.endGame) {
+                        AnimatedVisibility(visible = !uiState.status.isFinished) {
                             Box {
                                 IconButton(onClick = {
                                     onEvent(GameUiEvent.SetMenuVisible(!uiState.showMenu))
@@ -271,7 +271,7 @@ private fun GameScreenContent(
                                 )
                             }
                         }
-                        AnimatedVisibility(visible = uiState.endGame) {
+                        AnimatedVisibility(visible = uiState.status.isFinished) {
                             IconButton(onClick = { onEvent(GameUiEvent.SetShareSheetVisible(true)) }) {
                                 Icon(
                                     Icons.Rounded.QrCode,
@@ -310,7 +310,7 @@ private fun GameScreenContent(
             boardSize = uiState.size,
             modifier = Modifier.padding(scaffoldPaddings),
             header = {
-                AnimatedVisibility(visible = !uiState.endGame) {
+                AnimatedVisibility(visible = !uiState.status.isFinished) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -326,7 +326,7 @@ private fun GameScreenContent(
                                 )
                             )
                         }
-                        AnimatedVisibility(visible = settings.timerEnabled || uiState.endGame) {
+                        AnimatedVisibility(visible = settings.timerEnabled || uiState.status.isFinished) {
                             TopBoardSection(uiState.timeText)
                         }
                     }
@@ -365,7 +365,7 @@ private fun GameScreenContent(
                     } else {
                         emptyList()
                     },
-                    enabled = uiState.gamePlaying && !uiState.endGame,
+                    enabled = uiState.gamePlaying && !uiState.status.isFinished,
                     questions = showPauseOverlay && SDK_INT < Build.VERSION_CODES.R,
                     renderNotes = uiState.renderNotes && !uiState.showSolution,
                     zoomable = uiState.gameType == GameType.Default12x12 || uiState.gameType == GameType.Killer12x12,
@@ -374,7 +374,7 @@ private fun GameScreenContent(
             },
             panel = {
                 AnimatedContent(
-                    targetState = !uiState.endGame,
+                    targetState = !uiState.status.isFinished,
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     label = "Game controls"
                 ) { playing ->
@@ -387,11 +387,9 @@ private fun GameScreenContent(
                             type = uiState.gameType,
                             hintsUsed = uiState.hintsUsed,
                             mistakesMade = uiState.mistakesMade,
-                            mistakesLimit = settings.mistakesLimit,
-                            mistakesLimitCount = uiState.mistakesCount,
-                            giveUp = uiState.giveUp,
+                            status = uiState.status,
                             notesTaken = uiState.notesTaken,
-                            records = uiState.allRecords,
+                            recordTimes = uiState.recordTimes,
                             timeText = uiState.timeText
                         )
                     }

@@ -9,8 +9,8 @@ import com.kaajjo.libresudoku.core.parser.SdmParser
 import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.FolderRepository
+import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -20,18 +20,17 @@ import javax.inject.Inject
 @HiltViewModel
 class FoldersViewModel @Inject constructor(
     private val boardRepository: BoardRepository,
+    savedGameRepository: SavedGameRepository,
     private val folderRepository: FolderRepository
 ) : ViewModel() {
-    val folders = folderRepository.getAll()
+    val folders = folderRepository.getWithCounts()
 
     var selectedFolder: Folder? by mutableStateOf(null)
 
     private val _sudokuListToImport = MutableStateFlow(emptyList<String>())
     val sudokuListToImport = _sudokuListToImport.asStateFlow()
 
-    var puzzlesCountInFolder by mutableStateOf(emptyList<Pair<Long, Int>>())
-
-    val lastSavedGames = folderRepository.getLastSavedGamesAnyFolder(gamesCount = 10)
+    val lastSavedGames = savedGameRepository.getLastPlayable(limit = 10, inFoldersOnly = true)
 
     fun createFolder(name: String) {
         viewModelScope.launch {
@@ -42,18 +41,6 @@ class FoldersViewModel @Inject constructor(
                     createdAt = ZonedDateTime.now()
                 )
             )
-        }
-    }
-
-    fun countPuzzlesInFolders(folders: List<Folder>) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val numberPuzzles = mutableListOf<Pair<Long, Int>>()
-            folders.forEach {
-                numberPuzzles.add(
-                    Pair(it.uid, folderRepository.countPuzzlesFolder(it.uid).toInt())
-                )
-            }
-            puzzlesCountInFolder = numberPuzzles
         }
     }
 
@@ -70,13 +57,13 @@ class FoldersViewModel @Inject constructor(
     fun deleteFolder() {
         selectedFolder?.let {
             viewModelScope.launch {
-                folderRepository.delete(it)
+                folderRepository.delete(it.uid)
             }
         }
     }
 
-    fun generateFolderExportData(): ByteArray {
-        val gamesInFolder = boardRepository.getAllInFolderList(selectedFolder!!.uid)
+    suspend fun generateFolderExportData(folderUid: Long): ByteArray {
+        val gamesInFolder = boardRepository.getAllInFolder(folderUid)
 
         val sdmParser = SdmParser()
         return sdmParser.boardsToSdm(gamesInFolder).toByteArray()

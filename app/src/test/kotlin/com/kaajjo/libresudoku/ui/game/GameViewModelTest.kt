@@ -3,6 +3,7 @@ package com.kaajjo.libresudoku.ui.game
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.hint.HintSettings
 import com.kaajjo.libresudoku.core.hint.SmartHint
@@ -10,12 +11,11 @@ import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.SudokuParser
-import com.kaajjo.libresudoku.data.database.model.Record
+import com.kaajjo.libresudoku.data.database.model.RecordTimes
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
-import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
 import com.kaajjo.libresudoku.domain.usecase.SaveGameUseCase
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
@@ -62,7 +62,6 @@ class GameViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val boardRepository = mockk<BoardRepository>(relaxed = true)
     private val savedGameRepository = mockk<SavedGameRepository>(relaxed = true)
-    private val recordRepository = mockk<RecordRepository>(relaxed = true)
     private val appSettings = mockk<AppSettingsManager>()
     private val viewModels = mutableListOf<GameViewModel>()
     private val savedGames = mutableListOf<SavedGame>()
@@ -73,15 +72,9 @@ class GameViewModelTest {
         Dispatchers.setMain(dispatcher)
         stubSettings(GameSettings(inputMethod = 0, remainingUse = false))
         coEvery { boardRepository.get(BOARD_ID) } returns board()
-        every { recordRepository.getAll(any(), any()) } returns flowOf(emptyList())
+        every { savedGameRepository.getRecordTimes(any(), any()) } returns flowOf(null)
         coEvery { savedGameRepository.get(BOARD_ID) } answers { persistedGame }
-        coEvery { savedGameRepository.insert(any<SavedGame>()) } answers {
-            firstArg<SavedGame>().also {
-                persistedGame = it
-                savedGames += it
-            }.uid
-        }
-        coEvery { savedGameRepository.update(any()) } answers {
+        coEvery { savedGameRepository.save(any()) } answers {
             persistedGame = firstArg()
             savedGames += firstArg<SavedGame>()
         }
@@ -191,7 +184,7 @@ class GameViewModelTest {
         assertEquals(0, restarted.gameBoard[0][0].value)
         assertFalse(restarted.gameBoard[0][0].error)
         assertFalse(restarted.restartDialog)
-        assertFalse(restarted.endGame)
+        assertEquals(GameStatus.IN_PROGRESS, restarted.status)
 
         viewModel.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Undo))
         viewModel.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Redo))
@@ -201,8 +194,11 @@ class GameViewModelTest {
     }
 
     @Test
-    fun `last digit persists the completed board and record exactly once`() = runGameTest {
-        coEvery { boardRepository.get(BOARD_ID) } returns board(emptyCells = 1)
+    fun `last digit persists the winning snapshot exactly once`() = runGameTest {
+        val puzzle = board(emptyCells = 1)
+        val times = MutableStateFlow<RecordTimes?>(null)
+        coEvery { boardRepository.get(BOARD_ID) } returns puzzle
+        every { savedGameRepository.getRecordTimes(puzzle.difficulty, puzzle.type) } returns times
         val clock = TestTimeSource()
         val viewModel = loadedGame(clock)
         clock += 1_237.milliseconds
@@ -210,27 +206,26 @@ class GameViewModelTest {
         viewModel.sendEvent(GameUiEvent.NumberTapped(5))
         runCurrent()
 
-        assertTrue(viewModel.uiState.value.endGame)
         assertFalse(viewModel.uiState.value.gamePlaying)
-        assertFalse(viewModel.uiState.value.giveUp)
+        assertEquals(GameStatus.WON, viewModel.uiState.value.status)
         assertEquals(SOLUTION, persistedGame?.currentBoard)
-        assertEquals(true, persistedGame?.completed)
-        assertEquals(false, persistedGame?.canContinue)
-        assertEquals(false, persistedGame?.giveUp)
+        assertEquals(GameStatus.WON, persistedGame?.status)
+        assertTrue(persistedGame?.finishedAt != null)
         val elapsed = java.time.Duration.ofMillis(1_237)
         assertEquals("00:01", viewModel.uiState.value.timeText)
         assertEquals(elapsed, persistedGame?.timer)
-        coVerify(exactly = 1) { recordRepository.insert(match<Record> { it.time == elapsed }) }
-        assertEquals(1, savedGames.count { it.completed })
-        coVerify(exactly = 1) { recordRepository.insert(any<Record>()) }
+        assertEquals(1, savedGames.count { it.status.isFinished })
+
+        times.value = RecordTimes(best = 1, average = 10)
+        runCurrent()
+        assertEquals(times.value, viewModel.uiState.value.recordTimes)
 
         viewModel.sendEvent(GameUiEvent.NumberTapped(5))
         viewModel.sendEvent(GameUiEvent.CellTapped(0, 0))
         viewModel.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Undo))
         runCurrent()
         assertEquals(SOLUTION, persistedGame?.currentBoard)
-        assertEquals(1, savedGames.count { it.completed })
-        coVerify(exactly = 1) { recordRepository.insert(any<Record>()) }
+        assertEquals(1, savedGames.count { it.status.isFinished })
     }
 
     @Test
@@ -476,7 +471,51 @@ class GameViewModelTest {
     }
 
     @Test
-    fun `mistake limit persists the losing move without a completion record`() = runGameTest {
+    fun `giving up persists its own outcome`() = runGameTest {
+        val viewModel = loadedGame()
+        viewModel.sendEvent(GameUiEvent.ShowGiveUpDialog)
+        viewModel.sendEvent(GameUiEvent.ConfirmGiveUp)
+        runCurrent()
+
+        assertEquals(GameStatus.GIVEN_UP, viewModel.uiState.value.status)
+        assertEquals(GameStatus.GIVEN_UP, persistedGame?.status)
+        assertFalse(viewModel.uiState.value.gamePlaying)
+        assertTrue(persistedGame?.finishedAt != null)
+    }
+
+    @Test
+    fun `interrupted game resumes with entries and can still be won`() = runGameTest {
+        persistedGame = SavedGame(
+            BOARD_ID, "50" + SOLUTION.drop(2), "", java.time.Duration.ofSeconds(75),
+            streakInterrupted = true
+        )
+        val viewModel = loadedGame()
+        assertEquals(GameStatus.IN_PROGRESS, viewModel.uiState.value.status)
+        assertEquals(5, viewModel.uiState.value.gameBoard[0][0].value)
+        assertEquals("01:15", viewModel.uiState.value.timeText)
+        assertNull(persistedGame?.finishedAt)
+        viewModel.sendEvent(GameUiEvent.CellTapped(0, 1))
+        viewModel.sendEvent(GameUiEvent.NumberTapped(SOLUTION[1].digitToInt()))
+        runCurrent()
+        assertEquals(GameStatus.WON, persistedGame?.status)
+    }
+
+    @Test
+    fun `opening a finished game preserves its loss reason`() = runGameTest {
+        persistedGame = SavedGame(
+            BOARD_ID, "00" + SOLUTION.drop(2), "", java.time.Duration.ofSeconds(45),
+            status = GameStatus.MISTAKES_LIMIT_REACHED, mistakes = 3
+        )
+        val viewModel = createViewModel()
+        viewModel.sendEvent(GameUiEvent.ScreenResumed)
+        runCurrent()
+        assertEquals(GameStatus.MISTAKES_LIMIT_REACHED, viewModel.uiState.value.status)
+        assertFalse(viewModel.uiState.value.gamePlaying)
+        assertTrue(savedGames.isEmpty())
+    }
+
+    @Test
+    fun `mistake limit persists the losing move and its cause`() = runGameTest {
         stubSettings(
             GameSettings(inputMethod = 0, remainingUse = false, mistakesLimit = true, mistakesMethod = 2)
         )
@@ -487,16 +526,12 @@ class GameViewModelTest {
 
         assertEquals(3, viewModel.uiState.value.mistakesCount)
         assertEquals(6, viewModel.uiState.value.gameBoard[0][0].value)
-        assertTrue(viewModel.uiState.value.endGame)
-        assertTrue(viewModel.uiState.value.giveUp)
+        assertEquals(GameStatus.MISTAKES_LIMIT_REACHED, viewModel.uiState.value.status)
         assertFalse(viewModel.uiState.value.gamePlaying)
         assertEquals("60" + SOLUTION.drop(2), persistedGame?.currentBoard)
         assertEquals(3, persistedGame?.mistakes)
-        assertEquals(true, persistedGame?.completed)
-        assertEquals(true, persistedGame?.giveUp)
-        assertEquals(false, persistedGame?.canContinue)
-        assertEquals(1, savedGames.count { it.completed })
-        coVerify(exactly = 0) { recordRepository.insert(any<Record>()) }
+        assertEquals(GameStatus.MISTAKES_LIMIT_REACHED, persistedGame?.status)
+        assertEquals(1, savedGames.count { it.status.isFinished })
     }
 
     @Test
@@ -590,7 +625,7 @@ class GameViewModelTest {
         requestHint(viewModel)
         viewModel.sendEvent(GameUiEvent.ApplyAdvancedHint)
         runCurrent()
-        assertTrue(viewModel.uiState.value.endGame)
+        assertTrue(viewModel.uiState.value.status.isFinished)
         assertEquals("00:00", viewModel.uiState.value.timeText)
         assertEquals(0, viewModel.uiState.value.mistakesCount)
         assertEquals(null, viewModel.uiState.value.hint)
@@ -691,7 +726,7 @@ class GameViewModelTest {
         val effects = mutableListOf<GameUiSideEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effect.toList(effects) }
         val releaseSave = CompletableDeferred<Unit>()
-        coEvery { savedGameRepository.update(any()) } coAnswers {
+        coEvery { savedGameRepository.save(any()) } coAnswers {
             releaseSave.await()
             persistedGame = firstArg()
             savedGames += firstArg<SavedGame>()
@@ -715,7 +750,7 @@ class GameViewModelTest {
         val effects = mutableListOf<GameUiSideEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effect.toList(effects) }
         var failNextSave = true
-        coEvery { savedGameRepository.update(any()) } answers {
+        coEvery { savedGameRepository.save(any()) } answers {
             if (failNextSave) {
                 failNextSave = false
                 throw IllegalStateException("Storage unavailable")
@@ -759,7 +794,7 @@ class GameViewModelTest {
             timer = java.time.Duration.ofSeconds(75),
             mistakes = 1
         )
-        val viewModel = createViewModel(playedBefore = true)
+        val viewModel = createViewModel()
         viewModel.sendEvent(GameUiEvent.ScreenResumed)
         runCurrent()
 
@@ -847,15 +882,13 @@ class GameViewModelTest {
     }
 
     private fun createViewModel(
-        playedBefore: Boolean = false,
         timeSource: TimeSource = dispatcher.scheduler.timeSource
     ) = GameViewModel(
         savedGameRepository = savedGameRepository,
-        saveGame = SaveGameUseCase(savedGameRepository, recordRepository),
+        saveGame = SaveGameUseCase(savedGameRepository),
         appSettingsManager = appSettings,
-        recordRepository = recordRepository,
         boardRepository = boardRepository,
-        savedStateHandle = SavedStateHandle(mapOf("gameUid" to BOARD_ID, "playedBefore" to playedBefore)),
+        savedStateHandle = SavedStateHandle(mapOf("gameUid" to BOARD_ID)),
         timeSource = timeSource
     ).also(viewModels::add)
 

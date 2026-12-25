@@ -2,11 +2,13 @@ package com.kaajjo.libresudoku.ui.settings.other
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kaajjo.libresudoku.data.database.AppDatabase
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.data.datastore.TipCardsDataStore
+import com.kaajjo.libresudoku.domain.repository.DatabaseRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -14,7 +16,7 @@ import javax.inject.Inject
 class SettingsOtherViewModel @Inject constructor(
     private val settings: AppSettingsManager,
     private val tipCardsDataStore: TipCardsDataStore,
-    private val appDatabase: AppDatabase
+    private val databaseRepository: DatabaseRepository
 ) : ViewModel() {
     val saveLastSelectedDifficultyType = settings.saveSelectedGameDifficultyType
     fun updateSaveLastSelectedDifficultyType(enabled: Boolean) =
@@ -36,9 +38,11 @@ class SettingsOtherViewModel @Inject constructor(
         }
     }
 
-    fun deleteAllTables() {
-        viewModelScope.launch(Dispatchers.IO) {
-            appDatabase.clearAllTables()
-        }
+    suspend fun clearHistory(): Boolean = try {
+        databaseRepository.clearHistory()
+        true
+    } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
+        false
     }
 }

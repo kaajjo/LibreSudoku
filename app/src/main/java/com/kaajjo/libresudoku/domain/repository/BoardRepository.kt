@@ -1,6 +1,5 @@
 package com.kaajjo.libresudoku.domain.repository
 
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.data.database.model.PuzzleMatch
@@ -9,24 +8,43 @@ import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import kotlinx.coroutines.flow.Flow
 
 interface BoardRepository {
-    fun getAll(): Flow<List<SudokuBoard>>
-    fun getAll(difficulty: GameDifficulty): Flow<List<SudokuBoard>>
+    suspend fun getAllInFolder(folderUid: Long): List<SudokuBoard>
 
-    fun getAllInFolder(folderUid: Long): Flow<List<SudokuBoard>>
-
-    fun getAllInFolderList(folderUid: Long): List<SudokuBoard>
-    fun getWithSavedGames(): Flow<Map<SudokuBoard, SavedGame?>>
-    fun getWithSavedGames(difficulty: GameDifficulty): Flow<Map<SudokuBoard, SavedGame?>>
     fun getInFolderWithSaved(folderUid: Long): Flow<Map<SudokuBoard, SavedGame?>>
-    fun getBoardsInFolderFlow(uid: Long): Flow<List<SudokuBoard>>
-    fun getBoardsInFolder(uid: Long): List<SudokuBoard>
+
     suspend fun get(uid: Long): SudokuBoard
+
+    /**
+     * Matches the variant and givens only, leaving cage comparison to the caller
+     *
+     * @param type Sudoku variant
+     * @param givens initial clues
+     * @return candidates for cage and progress checks
+     */
     suspend fun findPuzzleMatches(type: GameType, givens: String): List<PuzzleMatch>
-    suspend fun insertInNewFolder(board: SudokuBoard, folder: Folder): Long
+
+    /**
+     * Creates the folder and inserts all puzzles in a single transaction
+     *
+     * @param boards imported puzzles
+     * @param folder destination to create
+     * @return new folder identifier
+     */
+    suspend fun insertInNewFolder(boards: List<SudokuBoard>, folder: Folder): Long
+
     suspend fun insert(boards: List<SudokuBoard>): List<Long>
+
     suspend fun insert(board: SudokuBoard): Long
-    suspend fun delete(board: SudokuBoard)
-    suspend fun delete(boards: List<SudokuBoard>)
+
+    /**
+     * Removes selected puzzles while preserving any play history
+     *
+     * @param folderUid source folder
+     * @param ids selected board identifiers
+     */
+    suspend fun removeFromFolder(folderUid: Long, ids: List<Long>)
+
+    suspend fun move(source: Long, destination: Long, ids: List<Long>)
+
     suspend fun update(board: SudokuBoard)
-    suspend fun update(boards: List<SudokuBoard>)
 }

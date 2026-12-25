@@ -3,6 +3,7 @@ package com.kaajjo.libresudoku.data.database.model
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
@@ -10,9 +11,22 @@ import com.kaajjo.libresudoku.core.qqwing.models.RatingMetadata
 import com.kaajjo.libresudoku.data.backup.serializer.RatingMetadataSerializer
 import kotlinx.serialization.Serializable
 
+/**
+ * A puzzle, optionally filed in a folder
+ *
+ * @property uid board identifier
+ * @property initialBoard original givens
+ * @property solvedBoard solution or an empty string until solved
+ * @property difficulty assigned difficulty
+ * @property type Sudoku variant
+ * @property folderId containing folder, if any
+ * @property killerCages serialized cage layout
+ * @property ratingMetadata optional difficulty evaluation
+ */
 @Serializable
 @Entity(
     tableName = "board",
+    indices = [Index("folder_id")],
     foreignKeys = [
         ForeignKey(
             onDelete = ForeignKey.CASCADE,

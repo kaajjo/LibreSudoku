@@ -95,8 +95,8 @@ class HistoryViewModel
         return if (filterByGameState != GameStateFilter.All) {
             games.filter {
                 when (filterByGameState) {
-                    GameStateFilter.Completed -> !it.first.canContinue
-                    GameStateFilter.InProgress -> it.first.canContinue
+                    GameStateFilter.Completed -> it.first.status.isFinished
+                    GameStateFilter.InProgress -> !it.first.status.isFinished
                     else -> false
                 }
             }

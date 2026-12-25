@@ -1,54 +1,30 @@
 package com.kaajjo.libresudoku.data.database.repository
 
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.data.database.dao.BoardDao
 import com.kaajjo.libresudoku.data.database.model.Folder
-import com.kaajjo.libresudoku.data.database.model.PuzzleMatch
-import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
-import kotlinx.coroutines.flow.Flow
 
-class BoardRepositoryImpl(
-    private val boardDao: BoardDao
-) : BoardRepository {
-    override fun getAll(): Flow<List<SudokuBoard>> =
-        boardDao.getAll()
+class BoardRepositoryImpl(private val dao: BoardDao) : BoardRepository {
+    override suspend fun getAllInFolder(folderUid: Long) = dao.getAllInFolder(folderUid)
 
-    override fun getAll(difficulty: GameDifficulty): Flow<List<SudokuBoard>> =
-        boardDao.getAll(difficulty)
+    override fun getInFolderWithSaved(folderUid: Long) = dao.getInFolderWithSaved(folderUid)
 
-    override fun getAllInFolder(folderUid: Long): Flow<List<SudokuBoard>> =
-        boardDao.getAllInFolder(folderUid)
+    override suspend fun get(uid: Long) = dao.get(uid)
 
-    override fun getAllInFolderList(folderUid: Long): List<SudokuBoard> =
-        boardDao.getAllInFolderList(folderUid)
+    override suspend fun findPuzzleMatches(type: GameType, givens: String) = dao.findPuzzleMatches(type, givens)
 
-    override fun getWithSavedGames(): Flow<Map<SudokuBoard, SavedGame?>> =
-        boardDao.getBoardsWithSavedGames()
+    override suspend fun insertInNewFolder(boards: List<SudokuBoard>, folder: Folder) =
+        dao.insertInNewFolder(boards, folder)
 
-    override fun getWithSavedGames(difficulty: GameDifficulty): Flow<Map<SudokuBoard, SavedGame?>> =
-        boardDao.getBoardsWithSavedGames(difficulty)
+    override suspend fun insert(boards: List<SudokuBoard>) = dao.insert(boards)
 
-    override fun getInFolderWithSaved(folderUid: Long): Flow<Map<SudokuBoard, SavedGame?>> =
-        boardDao.getInFolderWithSaved(folderUid)
+    override suspend fun insert(board: SudokuBoard) = dao.insert(board)
 
-    override fun getBoardsInFolder(uid: Long): List<SudokuBoard> = boardDao.getBoardsInFolder(uid)
-    override fun getBoardsInFolderFlow(uid: Long): Flow<List<SudokuBoard>> =
-        boardDao.getBoardsInFolderFlow(uid)
+    override suspend fun removeFromFolder(folderUid: Long, ids: List<Long>) = dao.removeFromFolder(folderUid, ids)
 
-    override suspend fun get(uid: Long): SudokuBoard = boardDao.get(uid)
-    override suspend fun findPuzzleMatches(type: GameType, givens: String): List<PuzzleMatch> =
-        boardDao.findPuzzleMatches(type, givens)
+    override suspend fun move(source: Long, destination: Long, ids: List<Long>) = dao.move(source, destination, ids)
 
-    override suspend fun insertInNewFolder(board: SudokuBoard, folder: Folder): Long =
-        boardDao.insertInNewFolder(board, folder)
-
-    override suspend fun insert(boards: List<SudokuBoard>): List<Long> = boardDao.insert(boards)
-    override suspend fun insert(board: SudokuBoard): Long = boardDao.insert(board)
-    override suspend fun delete(board: SudokuBoard) = boardDao.delete(board)
-    override suspend fun delete(boards: List<SudokuBoard>) = boardDao.delete(boards)
-    override suspend fun update(board: SudokuBoard) = boardDao.update(board)
-    override suspend fun update(boards: List<SudokuBoard>) = boardDao.update(boards)
+    override suspend fun update(board: SudokuBoard) = dao.update(board)
 }

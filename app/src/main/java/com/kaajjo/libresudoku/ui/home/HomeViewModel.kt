@@ -14,11 +14,10 @@ import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
+import com.kaajjo.libresudoku.domain.usecase.observeWinStreak
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -29,15 +28,12 @@ class HomeViewModel
 @Inject constructor(
     private val appSettingsManager: AppSettingsManager,
     private val boardRepository: BoardRepository,
-    private val savedGameRepository: SavedGameRepository
+    savedGameRepository: SavedGameRepository
 ) : ViewModel() {
 
-    val lastSavedGame = savedGameRepository.getLast()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    internal val winStreak = savedGameRepository.observeWinStreak()
 
-    private val lastGamesLimit = 5
-    val lastGames = savedGameRepository.getLastPlayable(limit = lastGamesLimit)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+    val lastGames = savedGameRepository.getLastPlayable(limit = 5)
 
     var insertedBoardUid = -1L
 
@@ -78,38 +74,24 @@ class HomeViewModel
         restoreSelection.cancel()
         val type = selectedType
         val difficulty = selectedDifficulty
-        val previousGame = lastSavedGame.value
-        var storedUid: Long? = null
         generation.start(type, difficulty) { result ->
             check(result.solutionCount == 1) { "Generated puzzle is not unique" }
-            // A save retry must not insert a second board if updating the previous game failed.
-            if (storedUid == null) {
-                val board = withContext(Dispatchers.Default) {
-                    val parser = SudokuParser()
-                    SudokuBoard(
-                        uid = 0,
-                        initialBoard = parser.boardToString(result.puzzle),
-                        solvedBoard = parser.boardToString(result.solution),
-                        difficulty = result.difficulty,
-                        type = type,
-                        killerCages = result.killerCages?.let(parser::killerSudokuCagesToString),
-                        ratingMetadata = result.ratingMetadata
-                    )
-                }
-                if (appSettingsManager.saveSelectedGameDifficultyType.first()) {
-                    appSettingsManager.setLastSelectedGameDifficultyType(
-                        difficulty = result.difficulty,
-                        type = type
-                    )
-                }
-                storedUid = withContext(Dispatchers.IO) { boardRepository.insert(board) }
+            val board = withContext(Dispatchers.Default) {
+                val parser = SudokuParser()
+                SudokuBoard(
+                    uid = 0,
+                    initialBoard = parser.boardToString(result.puzzle),
+                    solvedBoard = parser.boardToString(result.solution),
+                    difficulty = result.difficulty,
+                    type = type,
+                    killerCages = result.killerCages?.let(parser::killerSudokuCagesToString),
+                    ratingMetadata = result.ratingMetadata
+                )
             }
-            if (previousGame != null && !previousGame.completed) {
-                withContext(Dispatchers.IO) {
-                    savedGameRepository.update(previousGame.copy(completed = true, canContinue = true))
-                }
+            if (appSettingsManager.saveSelectedGameDifficultyType.first()) {
+                appSettingsManager.setLastSelectedGameDifficultyType(difficulty = result.difficulty, type = type)
             }
-            insertedBoardUid = checkNotNull(storedUid)
+            insertedBoardUid = withContext(Dispatchers.IO) { boardRepository.insert(board) }
             selectedDifficulty = result.difficulty
         }
     }

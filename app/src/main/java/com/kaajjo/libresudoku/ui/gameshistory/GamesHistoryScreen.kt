@@ -365,7 +365,7 @@ fun SudokuHistoryItem(
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
-                if (savedGame.canContinue) {
+                if (!savedGame.status.isFinished) {
                     ColorfulBadge(
                         text = stringResource(R.string.can_continue_label)
                     )

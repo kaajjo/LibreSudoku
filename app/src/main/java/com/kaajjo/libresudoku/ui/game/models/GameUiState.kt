@@ -1,6 +1,7 @@
 package com.kaajjo.libresudoku.ui.game.models
 
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.hint.CageCombinations
@@ -8,7 +9,7 @@ import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.data.database.model.Record
+import com.kaajjo.libresudoku.data.database.model.RecordTimes
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 
 /**
@@ -26,8 +27,7 @@ import com.kaajjo.libresudoku.data.database.model.SudokuBoard
  * @property currCell The selected cell; row and column are -1 when no board cell is selected.
  * @property remainingUsesList Remaining occurrences for each digit, indexed by digit minus one.
  * @property gamePlaying Whether the timer is running and game input is accepted.
- * @property endGame Whether the game has ended through completion, giving up or the mistake limit.
- * @property giveUp Whether the game ended by giving up or reaching the mistake limit.
+ * @property status Current state or final outcome
  * @property timeText Formatted elapsed game time, including penalties from regular hints.
  * @property mistakesCount Persisted number of mistakes counted toward the enabled mistake limit.
  * @property hintsUsed Regular hints used in the current session; advanced hints do not increase it.
@@ -46,7 +46,7 @@ import com.kaajjo.libresudoku.data.database.model.SudokuBoard
  * @property showNotesMenu Whether the notes actions menu is expanded.
  * @property showUndoRedoMenu Whether the undo/redo menu is expanded.
  * @property hint The open walkthrough, or null during normal play
- * @property allRecords Completion records matching the loaded game type and difficulty.
+ * @property recordTimes best and average times for the current variant and difficulty
  * @property size The number of rows and columns in [gameBoard].
  */
 data class GameUiState(
@@ -62,8 +62,7 @@ data class GameUiState(
     val currCell: Cell = Cell(-1, -1),
     val remainingUsesList: List<Int> = emptyList(),
     val gamePlaying: Boolean = false,
-    val endGame: Boolean = false,
-    val giveUp: Boolean = false,
+    val status: GameStatus = GameStatus.IN_PROGRESS,
     val timeText: String = "00:00",
     val mistakesCount: Int = 0,
     val hintsUsed: Int = 0,
@@ -81,7 +80,7 @@ data class GameUiState(
     val showNotesMenu: Boolean = false,
     val showUndoRedoMenu: Boolean = false,
     val hint: HintSession? = null,
-    val allRecords: List<Record> = emptyList()
+    val recordTimes: RecordTimes? = null
 ) {
     val size: Int get() = gameBoard.size
 

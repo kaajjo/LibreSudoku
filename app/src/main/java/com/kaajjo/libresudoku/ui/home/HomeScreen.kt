@@ -22,7 +22,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,7 +33,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,9 +53,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.utils.toFormattedString
-import com.kaajjo.libresudoku.data.database.model.SavedGame
+import com.kaajjo.libresudoku.data.database.model.RecentGame
 import com.kaajjo.libresudoku.destinations.GameScreenDestination
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
+import com.kaajjo.libresudoku.ui.components.NewGameConfirmation
 import com.kaajjo.libresudoku.ui.components.ScrollbarLazyColumn
 import com.kaajjo.libresudoku.ui.components.generation.GenerationDialog
 import com.kaajjo.libresudoku.ui.components.generation.GenerationState
@@ -65,7 +64,6 @@ import com.kaajjo.libresudoku.ui.components.board.BoardPreview
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootNavGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import java.time.ZonedDateTime
 import kotlin.math.sqrt
 import kotlin.time.toKotlinDuration
 
@@ -74,17 +72,16 @@ import kotlin.time.toKotlinDuration
 @RootNavGraph(start = true)
 @Composable
 fun HomeScreen(viewModel: HomeViewModel = hiltViewModel(), navigator: DestinationsNavigator) {
-    var continueGameDialog by rememberSaveable { mutableStateOf(false) }
+    var confirmStart by rememberSaveable { mutableStateOf(false) }
     var lastGamesBottomSheet by rememberSaveable { mutableStateOf(false) }
 
-    val lastGame by viewModel.lastSavedGame.collectAsStateWithLifecycle()
-    val lastGames by viewModel.lastGames.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val lastGames by viewModel.lastGames.collectAsStateWithLifecycle(initialValue = emptyList())
 
     val generationState by viewModel.generation.state.collectAsStateWithLifecycle()
     LaunchedEffect(generationState) {
         if (generationState == GenerationState.Completed) {
             viewModel.generation.cancel()
-            navigator.navigate(GameScreenDestination(viewModel.insertedBoardUid, playedBefore = false))
+            navigator.navigate(GameScreenDestination(viewModel.insertedBoardUid))
         }
     }
     GenerationDialog(
@@ -117,54 +114,35 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel(), navigator: Destinatio
 
                 Spacer(Modifier.height(12.dp))
 
-                if (lastGame != null && !lastGame!!.completed) {
+                if (lastGames.isNotEmpty()) {
                     Button(
                             onClick = {
-                                if (lastGames.size <= 1) {
-                                    lastGame?.let {
-                                        navigator.navigate(
-                                                GameScreenDestination(
-                                                        gameUid = it.uid,
-                                                        playedBefore = true
-                                                )
-                                        )
-                                    }
+                                if (lastGames.size == 1) {
+                                    navigator.navigate(GameScreenDestination(lastGames.single().uid))
                                 } else {
                                     lastGamesBottomSheet = true
                                 }
                             }
                     ) { Text(stringResource(R.string.action_continue)) }
-                    FilledTonalButton(onClick = { continueGameDialog = true }) {
+                    FilledTonalButton(onClick = { confirmStart = true }) {
                         Text(stringResource(R.string.action_play))
                     }
                 } else {
-                    Button(
-                            onClick = {
-                                viewModel.startGame()
-                            }
-                    ) { Text(stringResource(R.string.action_play)) }
+                    Button(onClick = { confirmStart = true }) {
+                        Text(stringResource(R.string.action_play))
+                    }
                 }
             }
         }
 
-        if (continueGameDialog) {
-            AlertDialog(
-                    title = { Text(stringResource(R.string.dialog_new_game_title)) },
-                    text = { Text(stringResource(R.string.dialog_new_game_text)) },
-                    confirmButton = {
-                        TextButton(
-                                onClick = {
-                                    continueGameDialog = false
-                                    viewModel.startGame()
-                                }
-                        ) { Text(stringResource(R.string.dialog_new_game_positive)) }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { continueGameDialog = false }) {
-                            Text(stringResource(R.string.action_cancel))
-                        }
-                    },
-                    onDismissRequest = { continueGameDialog = false }
+        if (confirmStart) {
+            NewGameConfirmation(
+                streak = viewModel.winStreak,
+                onStart = {
+                    confirmStart = false
+                    viewModel.startGame()
+                },
+                onDismiss = { confirmStart = false }
             )
         }
 
@@ -186,19 +164,11 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel(), navigator: Destinatio
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.clip(MaterialTheme.shapes.large)
                 ) {
-                    items(lastGames.toList()) { item ->
+                    items(lastGames, key = { it.uid }) { item ->
                         SavedSudokuPreview(
-                                board = item.first.currentBoard,
-                                difficulty = stringResource(item.second.difficulty.resName),
-                                type = stringResource(item.second.type.resName),
-                                savedGame = item.first,
+                                savedGame = item,
                                 onClick = {
-                                    navigator.navigate(
-                                            GameScreenDestination(
-                                                    gameUid = item.first.uid,
-                                                    playedBefore = true
-                                            )
-                                    )
+                                    navigator.navigate(GameScreenDestination(item.uid))
                                     lastGamesBottomSheet = false
                                 }
                         )
@@ -260,10 +230,7 @@ fun HorizontalPicker(
 
 @Composable
 fun SavedSudokuPreview(
-        board: String,
-        difficulty: String,
-        type: String,
-        savedGame: SavedGame,
+        savedGame: RecentGame,
         modifier: Modifier = Modifier,
         onClick: () -> Unit = {}
 ) {
@@ -284,9 +251,9 @@ fun SavedSudokuPreview(
                                 Modifier.clip(RoundedCornerShape(4.dp))
                                         .size(130.dp)
                                         .align(Alignment.CenterVertically)
-                ) { BoardPreview(size = sqrt(board.length.toFloat()).toInt(), boardString = board) }
+                ) { BoardPreview(size = sqrt(savedGame.currentBoard.length.toFloat()).toInt(), boardString = savedGame.currentBoard) }
                 Column(modifier = Modifier.padding(horizontal = 12.dp)) {
-                    Text("$difficulty $type")
+                    Text("${stringResource(savedGame.difficulty.resName)} ${stringResource(savedGame.type.resName)}")
                     Text(
                             text =
                                     stringResource(
@@ -295,19 +262,13 @@ fun SavedSudokuPreview(
                                     )
                     )
                     if (savedGame.lastPlayed != null) {
-                        val lastPlayedRelative by
-                                remember(savedGame) {
-                                    mutableStateOf(
-                                            DateUtils.getRelativeTimeSpanString(
-                                                            savedGame.lastPlayed.toEpochSecond() *
-                                                                    1000L,
-                                                            ZonedDateTime.now().toEpochSecond() *
-                                                                    1000L,
-                                                            DateUtils.MINUTE_IN_MILLIS
-                                                    )
-                                                    .toString()
-                                    )
-                                }
+                        val lastPlayedRelative = remember(savedGame.lastPlayed) {
+                            DateUtils.getRelativeTimeSpanString(
+                                savedGame.lastPlayed.toInstant().toEpochMilli(),
+                                System.currentTimeMillis(),
+                                DateUtils.MINUTE_IN_MILLIS
+                            ).toString()
+                        }
                         Text(lastPlayedRelative)
                     }
                 }

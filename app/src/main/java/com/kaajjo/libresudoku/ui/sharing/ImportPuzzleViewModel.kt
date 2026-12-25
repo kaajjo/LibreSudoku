@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.R
+import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.sharing.PuzzleCheckLimitException
 import com.kaajjo.libresudoku.core.sharing.PuzzleShareCodec
@@ -12,6 +13,8 @@ import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.FolderRepository
+import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
+import com.kaajjo.libresudoku.domain.usecase.observeWinStreak
 import com.kaajjo.libresudoku.navArgs
 import com.kaajjo.libresudoku.ui.sharing.models.FolderDialog
 import com.kaajjo.libresudoku.ui.sharing.models.ImportPuzzleUiEvent
@@ -39,10 +42,12 @@ import javax.inject.Inject
 class ImportPuzzleViewModel @Inject constructor(
     private val boardRepository: BoardRepository,
     private val folderRepository: FolderRepository,
+    savedGameRepository: SavedGameRepository,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ImportPuzzleUiState())
     val uiState = _uiState.asStateFlow()
+    internal val winStreak = savedGameRepository.observeWinStreak()
 
     private val effectChannel = Channel<ImportPuzzleUiSideEffect>(Channel.BUFFERED)
     val effect = effectChannel.receiveAsFlow()
@@ -130,7 +135,7 @@ class ImportPuzzleViewModel @Inject constructor(
             board = board,
             cells = parser.parseBoard(board.initialBoard, board.type, locked = true),
             cages = cages.orEmpty(),
-            resumeId = matches.firstOrNull { it.canContinue }?.uid,
+            resumeId = matches.firstOrNull { it.status == GameStatus.IN_PROGRESS }?.uid,
             foldersWithPuzzle = matches.mapNotNull { it.folderId }.toSet()
         )
     }
@@ -142,12 +147,12 @@ class ImportPuzzleViewModel @Inject constructor(
 
     private fun startGame() = importPuzzle { preview ->
         val uid = boardRepository.insert(preview.board)
-        ImportPuzzleUiSideEffect.OpenGame(uid, playedBefore = false)
+        ImportPuzzleUiSideEffect.OpenGame(uid)
     }
 
     private fun continueGame() {
         val uid = state.preview?.resumeId ?: return
-        importPuzzle { ImportPuzzleUiSideEffect.OpenGame(uid, playedBefore = true) }
+        importPuzzle { ImportPuzzleUiSideEffect.OpenGame(uid) }
     }
 
     private fun showFolderDialog() {
@@ -212,7 +217,7 @@ class ImportPuzzleViewModel @Inject constructor(
         setFolderDialog(null)
         importPuzzle { preview ->
             val folder = Folder(uid = 0, name = name, createdAt = ZonedDateTime.now())
-            val folderId = boardRepository.insertInNewFolder(preview.board, folder)
+            val folderId = boardRepository.insertInNewFolder(listOf(preview.board), folder)
             ImportPuzzleUiSideEffect.OpenFolder(folderId)
         }
     }

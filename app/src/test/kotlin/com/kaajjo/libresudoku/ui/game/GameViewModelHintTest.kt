@@ -4,17 +4,20 @@ import android.app.Application
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
+import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.data.database.model.Folder
+import com.kaajjo.libresudoku.data.database.model.GameResult
 import com.kaajjo.libresudoku.data.database.model.PuzzleMatch
+import com.kaajjo.libresudoku.data.database.model.RecentGame
 import com.kaajjo.libresudoku.data.database.model.Record
+import com.kaajjo.libresudoku.data.database.model.RecordTimes
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
-import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
 import com.kaajjo.libresudoku.domain.usecase.SaveGameUseCase
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
@@ -74,16 +77,14 @@ class GameViewModelHintTest {
                 type = GameType.Default9x9
             )
         )
-        val recordRepository = FakeRecordRepository()
         val savedGameRepository = FakeSavedGameRepository()
         viewModel = GameViewModel(
             savedGameRepository = savedGameRepository,
-            saveGame = SaveGameUseCase(savedGameRepository, recordRepository),
+            saveGame = SaveGameUseCase(savedGameRepository),
             appSettingsManager = appSettingsManager,
-            recordRepository = recordRepository,
             boardRepository = boardRepository,
             savedStateHandle = SavedStateHandle(
-                mapOf("gameUid" to BOARD_UID, "playedBefore" to false)
+                mapOf("gameUid" to BOARD_UID)
             ),
             timeSource = mainDispatcher.scheduler.timeSource
         )
@@ -123,8 +124,7 @@ class GameViewModelHintTest {
         assertEquals(5, hintedCell.value)
         assertFalse(hintedCell.error)
         assertEquals(PreferencesConstants.MISTAKES_LIMIT - 1, state.mistakesCount)
-        assertFalse(state.endGame)
-        assertFalse(state.giveUp)
+        assertEquals(GameStatus.IN_PROGRESS, state.status)
         assertEquals(1, state.hintsUsed)
     }
 
@@ -151,61 +151,35 @@ class GameViewModelHintTest {
     }
 
     private class FakeBoardRepository(private var board: SudokuBoard) : BoardRepository {
-        override fun getAll(): Flow<List<SudokuBoard>> = flowOf(listOf(board))
-        override fun getAll(difficulty: GameDifficulty): Flow<List<SudokuBoard>> = getAll()
-        override fun getAllInFolder(folderUid: Long): Flow<List<SudokuBoard>> = flowOf(emptyList())
-        override fun getAllInFolderList(folderUid: Long): List<SudokuBoard> = emptyList()
-        override fun getWithSavedGames(): Flow<Map<SudokuBoard, SavedGame?>> = flowOf(emptyMap())
-        override fun getWithSavedGames(difficulty: GameDifficulty): Flow<Map<SudokuBoard, SavedGame?>> =
-            flowOf(emptyMap())
-        override fun getInFolderWithSaved(folderUid: Long): Flow<Map<SudokuBoard, SavedGame?>> =
-            flowOf(emptyMap())
-        override fun getBoardsInFolderFlow(uid: Long): Flow<List<SudokuBoard>> = flowOf(emptyList())
-        override fun getBoardsInFolder(uid: Long): List<SudokuBoard> = emptyList()
+        override suspend fun getAllInFolder(folderUid: Long): List<SudokuBoard> = emptyList()
+        override fun getInFolderWithSaved(folderUid: Long): Flow<Map<SudokuBoard, SavedGame?>> = flowOf(emptyMap())
         override suspend fun get(uid: Long): SudokuBoard = board
         override suspend fun findPuzzleMatches(type: GameType, givens: String): List<PuzzleMatch> = emptyList()
-        override suspend fun insertInNewFolder(board: SudokuBoard, folder: Folder): Long = folder.uid
+        override suspend fun insertInNewFolder(boards: List<SudokuBoard>, folder: Folder): Long = folder.uid
         override suspend fun insert(boards: List<SudokuBoard>): List<Long> = boards.map { it.uid }
         override suspend fun insert(board: SudokuBoard): Long = board.uid
-        override suspend fun delete(board: SudokuBoard) = Unit
-        override suspend fun delete(boards: List<SudokuBoard>) = Unit
+        override suspend fun removeFromFolder(folderUid: Long, ids: List<Long>) = Unit
+        override suspend fun move(source: Long, destination: Long, ids: List<Long>) = Unit
         override suspend fun update(board: SudokuBoard) {
             this.board = board
         }
-        override suspend fun update(boards: List<SudokuBoard>) = Unit
     }
 
     private class FakeSavedGameRepository : SavedGameRepository {
         @Volatile
         private var savedGame: SavedGame? = null
 
-        override fun getAll(): Flow<List<SavedGame>> = flowOf(listOfNotNull(savedGame))
+        override fun getResults(): Flow<List<GameResult>> = flowOf(emptyList())
         override suspend fun get(uid: Long): SavedGame? = savedGame
         override fun getWithBoards(): Flow<Map<SavedGame, SudokuBoard>> = flowOf(emptyMap())
-        override fun getLast(): Flow<SavedGame?> = flowOf(savedGame)
-        override fun getLastPlayable(limit: Int): Flow<Map<SavedGame, SudokuBoard>> = flowOf(emptyMap())
-        override suspend fun insert(savedGame: SavedGame): Long {
-            this.savedGame = savedGame
-            return savedGame.uid
-        }
-        override suspend fun insert(savedGames: List<SavedGame>) = Unit
-        override suspend fun update(savedGame: SavedGame) {
-            this.savedGame = savedGame
-        }
-        override suspend fun delete(savedGame: SavedGame) {
-            this.savedGame = null
-        }
-    }
-
-    private class FakeRecordRepository : RecordRepository {
-        override suspend fun get(uid: Long): Record = error("Not used")
-        override fun getAll(): Flow<List<Record>> = flowOf(emptyList())
-        override fun getAllSortByTime(): Flow<List<Record>> = flowOf(emptyList())
-        override fun getAll(difficulty: GameDifficulty, type: GameType): Flow<List<Record>> =
+        override fun getLastPlayable(limit: Int, inFoldersOnly: Boolean): Flow<List<RecentGame>> = flowOf(emptyList())
+        override fun getRecords(difficulty: GameDifficulty?, type: GameType?, limit: Int): Flow<List<Record>> =
             flowOf(emptyList())
-        override suspend fun insert(record: Record) = Unit
-        override suspend fun insert(records: List<Record>) = Unit
-        override suspend fun delete(record: Record) = Unit
+        override fun getRecordTimes(difficulty: GameDifficulty?, type: GameType?): Flow<RecordTimes?> = flowOf(null)
+        override suspend fun hideRecord(uid: Long) = Unit
+        override suspend fun save(game: SavedGame) {
+            savedGame = game
+        }
     }
 
     private companion object {

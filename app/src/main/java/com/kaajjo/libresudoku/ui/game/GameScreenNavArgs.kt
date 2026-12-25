@@ -1,6 +1,8 @@
 package com.kaajjo.libresudoku.ui.game
 
-data class GameScreenNavArgs(
-    val gameUid: Long,
-    val playedBefore: Boolean = false
-)
+/**
+ * Identifies the puzzle and its single saved game
+ *
+ * @property gameUid board identifier
+ */
+data class GameScreenNavArgs(val gameUid: Long)

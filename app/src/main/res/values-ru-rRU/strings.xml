@@ -40,7 +40,7 @@
     <string name="pref_input_cell_first">Сначала клетка</string>
     <string name="pref_input_digit_first">Сначала число</string>
     <string name="pref_delete_stats">Удалить всю статистику</string>
-    <string name="pref_delete_stats_summ">Вся статистика, сохранённые игры и рекорды будут удалены. Это действие нельзя отменить.</string>
+    <string name="pref_delete_stats_summ">Прогресс, история игр и рекорды будут удалены. Папки и головоломки в них сохранятся. Это действие нельзя отменить.</string>
     <string name="action_deleted">Удалено</string>
     <string name="pref_app_theme">Тема приложения</string>
     <string name="theme_dynamic">Динамическая</string>
@@ -107,9 +107,16 @@
     <string name="dialog_solving">Решаем…</string>
     <string name="dialog_new_game_title">Игра в процессе</string>
     <string name="dialog_new_game_text">У вас есть незавершённая игра. Начать новую?</string>
+    <plurals name="dialog_new_game_streak">
+        <item quantity="one">У вас %1$d победа подряд. Новая игра прервёт серию. К этой партии можно вернуться позже.</item>
+        <item quantity="few">У вас %1$d победы подряд. Новая игра прервёт серию. К этой партии можно вернуться позже.</item>
+        <item quantity="many">У вас %1$d побед подряд. Новая игра прервёт серию. К этой партии можно вернуться позже.</item>
+        <item quantity="other">У вас %1$d победы подряд. Новая игра прервёт серию. К этой партии можно вернуться позже.</item>
+    </plurals>
     <string name="statistics">Статистика</string>
     <string name="games_started">Игр начато</string>
     <string name="games_completed">Игр завершено</string>
+    <string name="games_won">Игр выиграно</string>
     <string name="win_rate">Процент побед</string>
     <string name="win_streak">Серия побед</string>
     <string name="current_streak">Текущая серия</string>
@@ -118,7 +125,7 @@
     <string name="games">Игры</string>
     <string name="time">Время</string>
     <string name="delete_question">Удалить?</string>
-    <string name="delete_record_dialog">Удалить рекорд № %1$d? Это действие нельзя отменить.</string>
+    <string name="delete_record_dialog">Удалить рекорд № %1$d из списка и расчёта времени? Победа останется в истории. Это действие нельзя отменить.</string>
     <string name="statistics_difficulty_filter_all">Общая</string>
     <string name="average_time">Среднее время</string>
     <string name="best_time">Лучшее время</string>
@@ -142,6 +149,7 @@
     <string name="saved_game_time">Время: %1$s</string>
     <string name="saved_game_completed">Игра была завершена</string>
     <string name="saved_game_give_up">Вы сдались</string>
+    <string name="saved_game_lost">Игра проиграна</string>
     <string name="saved_game_in_progress">В процессе</string>
     <string name="saved_game_mistakes_limit">Превышен лимит ошибок</string>
     <string name="learn_screen_title">Обучение</string>
@@ -226,7 +234,7 @@
     <string name="export">Экспортировать</string>
     <string name="create_folder_name">Название папки</string>
     <string name="folder_import">Импортировать</string>
-    <string name="dialog_delete_folder_text">Папка «%1$s» будет удалена.</string>
+    <string name="dialog_delete_folder_text">Удалить папку «%1$s» и неначатые головоломки? Начатые партии останутся в истории, рекорды сохранятся.</string>
     <string name="help">Помощь</string>
     <string name="folders_help">Здесь можно управлять папками и импортировать судоку из файла.</string>
     <string name="folder_import_supported_types">Поддерживаются данные типы файлов:
@@ -244,10 +252,10 @@
     <string name="game_id">Игра № %1$d</string>
     <string name="folder_name">Папка: %1$s</string>
     <plurals name="delete_selected_in_folder">
-        <item quantity="one">Вы уверены, что хотите удалить %1$d игру\?</item>
-        <item quantity="few">Вы уверены, что хотите удалить %1$d игры\?</item>
-        <item quantity="many">Вы уверены, что хотите удалить %1$d игр\?</item>
-        <item quantity="other">Вы уверены, что хотите удалить %1$d игр\?</item>
+        <item quantity="one">Убрать %1$d головоломку из папки? Неначатые головоломки будут удалены. Начатые партии останутся в истории, рекорды сохранятся.</item>
+        <item quantity="few">Убрать %1$d головоломки из папки? Неначатые головоломки будут удалены. Начатые партии останутся в истории, рекорды сохранятся.</item>
+        <item quantity="many">Убрать %1$d головоломок из папки? Неначатые головоломки будут удалены. Начатые партии останутся в истории, рекорды сохранятся.</item>
+        <item quantity="other">Убрать %1$d головоломки из папки? Неначатые головоломки будут удалены. Начатые партии останутся в истории, рекорды сохранятся.</item>
     </plurals>
     <string name="add_to_folder">Добавить в папку</string>
     <string name="add_to_folder_create_new">Создать новое</string>

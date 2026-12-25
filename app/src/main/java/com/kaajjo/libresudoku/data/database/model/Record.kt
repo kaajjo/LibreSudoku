@@ -1,34 +1,31 @@
 package com.kaajjo.libresudoku.data.database.model
 
-import androidx.room.ColumnInfo
-import androidx.room.Entity
-import androidx.room.ForeignKey
-import androidx.room.ForeignKey.Companion.CASCADE
-import androidx.room.PrimaryKey
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.data.backup.serializer.DurationLongSerializer
-import com.kaajjo.libresudoku.data.backup.serializer.ZonedDateTimeLongSerializer
-import kotlinx.serialization.Serializable
 import java.time.Duration
 import java.time.ZonedDateTime
 
-@Serializable
-@Entity(
-    tableName = "record",
-    foreignKeys = [ForeignKey(
-        onDelete = CASCADE,
-        entity = SudokuBoard::class,
-        parentColumns = arrayOf("uid"),
-        childColumns = arrayOf("board_uid")
-    )]
-)
+/**
+ * A visible win projected from the saved game and its board
+ *
+ * @property boardUid board identifier
+ * @property type Sudoku variant
+ * @property difficulty puzzle difficulty
+ * @property date completion date, if known
+ * @property time elapsed play time
+ */
 data class Record(
-    @PrimaryKey @ColumnInfo(name = "board_uid") val board_uid: Long,
-    @ColumnInfo(name = "type") val type: GameType,
-    @ColumnInfo(name = "difficulty") val difficulty: GameDifficulty,
-    @Serializable(with = ZonedDateTimeLongSerializer::class)
-    @ColumnInfo(name = "date") val date: ZonedDateTime,
-    @Serializable(with = DurationLongSerializer::class)
-    @ColumnInfo(name = "time") val time: Duration
+    val boardUid: Long,
+    val type: GameType,
+    val difficulty: GameDifficulty,
+    val date: ZonedDateTime?,
+    val time: Duration
 )
+
+/**
+ * Times across all visible wins matching the filter
+ *
+ * @property best fastest solution in seconds
+ * @property average average solution time in whole seconds
+ */
+data class RecordTimes(val best: Long, val average: Long)

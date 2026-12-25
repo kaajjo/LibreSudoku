@@ -1,43 +1,57 @@
 package com.kaajjo.libresudoku.data.database.dao
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.kaajjo.libresudoku.data.database.model.Folder
-import com.kaajjo.libresudoku.data.database.model.SavedGame
+import com.kaajjo.libresudoku.data.database.model.FolderWithCount
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface FolderDao {
+abstract class FolderDao {
     @Query("SELECT * FROM Folder")
-    fun get(): Flow<List<Folder>>
+    abstract suspend fun getAll(): List<Folder>
 
-    @Query("SELECT * FROM Folder WHERE uid = :uid")
-    fun get(uid: Long): Flow<Folder>
-
-    @Query("SELECT COUNT(uid) FROM board WHERE folder_id == :uid")
-    fun countPuzzlesFolder(uid: Long): Long
+    @Query("SELECT * FROM Folder ORDER BY uid")
+    abstract fun observeAll(): Flow<List<Folder>>
 
     @Query(
-        "SELECT * FROM saved_game" +
-                " INNER JOIN board ON board.folder_id NOT NULL AND board_uid = board.uid AND can_continue" +
-                " ORDER BY last_played DESC" +
-                " LIMIT :gamesCount"
+        """SELECT f.*, COUNT(b.uid) AS puzzleCount FROM Folder f
+           LEFT JOIN board b ON b.folder_id = f.uid GROUP BY f.uid ORDER BY f.uid"""
     )
-    fun getLastSavedGamesAnyFolder(gamesCount: Int): Flow<List<SavedGame>>
+    abstract fun getWithCounts(): Flow<List<FolderWithCount>>
 
+    @Query("SELECT * FROM Folder WHERE uid = :uid")
+    abstract fun get(uid: Long): Flow<Folder>
 
     @Insert
-    suspend fun insert(folder: Folder): Long
+    abstract suspend fun insert(folder: Folder): Long
 
     @Insert
-    suspend fun insert(folders: List<Folder>): List<Long>
+    abstract suspend fun insert(folders: List<Folder>)
 
     @Update
-    suspend fun update(folder: Folder)
+    abstract suspend fun update(folder: Folder)
 
-    @Delete
-    suspend fun delete(folder: Folder)
+    @Query(
+        """UPDATE board SET folder_id = NULL WHERE folder_id = :uid
+           AND EXISTS (SELECT 1 FROM saved_game WHERE board_uid = board.uid)"""
+    )
+    protected abstract suspend fun detachPlayedBoards(uid: Long)
+
+    @Query("DELETE FROM Folder WHERE uid = :uid")
+    protected abstract suspend fun deleteFolder(uid: Long)
+
+    /**
+     * Detaches played puzzles before the cascade deletes unused ones
+     *
+     * @param uid folder identifier
+     */
+    @Transaction
+    open suspend fun delete(uid: Long) {
+        detachPlayedBoards(uid)
+        deleteFolder(uid)
+    }
 }

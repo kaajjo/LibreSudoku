@@ -5,19 +5,16 @@ import android.content.Context
 import com.kaajjo.libresudoku.data.database.AppDatabase
 import com.kaajjo.libresudoku.data.database.dao.BoardDao
 import com.kaajjo.libresudoku.data.database.dao.FolderDao
-import com.kaajjo.libresudoku.data.database.dao.RecordDao
 import com.kaajjo.libresudoku.data.database.dao.SavedGameDao
 import com.kaajjo.libresudoku.data.database.repository.BoardRepositoryImpl
 import com.kaajjo.libresudoku.data.database.repository.DatabaseRepositoryImpl
 import com.kaajjo.libresudoku.data.database.repository.FolderRepositoryImpl
-import com.kaajjo.libresudoku.data.database.repository.RecordRepositoryImpl
 import com.kaajjo.libresudoku.data.database.repository.SavedGameRepositoryImpl
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.data.datastore.ThemeSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.DatabaseRepository
 import com.kaajjo.libresudoku.domain.repository.FolderRepository
-import com.kaajjo.libresudoku.domain.repository.RecordRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
 import dagger.Module
 import dagger.Provides
@@ -50,15 +47,6 @@ class AppModule {
 
     @Singleton
     @Provides
-    fun provideRecordRepository(recordDao: RecordDao): RecordRepository =
-        RecordRepositoryImpl(recordDao)
-
-    @Singleton
-    @Provides
-    fun provideRecordDao(appDatabase: AppDatabase): RecordDao = appDatabase.recordDao()
-
-    @Singleton
-    @Provides
     fun provideBoardRepository(boardDao: BoardDao): BoardRepository = BoardRepositoryImpl(boardDao)
 
     @Singleton
@@ -88,5 +76,5 @@ class AppModule {
 
     @Singleton
     @Provides
-    fun provideAppDatabase(app: Application): AppDatabase = AppDatabase.getInstance(context = app)
+    fun provideAppDatabase(app: Application): AppDatabase = AppDatabase.open(app)
 }

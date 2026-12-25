@@ -15,6 +15,8 @@ import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.FolderRepository
+import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
+import com.kaajjo.libresudoku.domain.usecase.observeWinStreak
 import com.kaajjo.libresudoku.navArgs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -26,15 +28,16 @@ import javax.inject.Inject
 class ExploreFolderViewModel @Inject constructor(
     private val boardRepository: BoardRepository,
     folderRepository: FolderRepository,
+    savedGameRepository: SavedGameRepository,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     private val folderUid = savedStateHandle.navArgs<ExploreFolderScreenNavArgs>().folderUid
 
     val folder = folderRepository.get(folderUid)
     val games = boardRepository.getInFolderWithSaved(folderUid)
+    internal val winStreak = savedGameRepository.observeWinStreak()
 
     var gameUidToPlay: Long? by mutableStateOf(null)
-    var isPlayedBefore by mutableStateOf(false)
     var readyToPlay by mutableStateOf(false)
 
     var inSelectionMode by mutableStateOf(false)
@@ -64,7 +67,6 @@ class ExploreFolderViewModel @Inject constructor(
                 }
             }
         } else {
-            isPlayedBefore = true
             readyToPlay = true
         }
     }
@@ -83,25 +85,18 @@ class ExploreFolderViewModel @Inject constructor(
         selectedBoardsList = boards
     }
 
-    fun deleteSelected() {
-        viewModelScope.launch(Dispatchers.IO) {
-            boardRepository.delete(selectedBoardsList)
+    fun removeFromFolder(ids: List<Long>) {
+        viewModelScope.launch {
+            boardRepository.removeFromFolder(folderUid, ids)
             selectedBoardsList = emptyList()
             inSelectionMode = false
         }
     }
 
-    fun deleteGame(board: SudokuBoard) {
+    fun moveBoards(destination: Long) {
+        val ids = selectedBoardsList.map { it.uid }
         viewModelScope.launch {
-            boardRepository.delete(board)
-        }
-    }
-
-    fun moveBoards(folderUid: Long) {
-        viewModelScope.launch {
-            boardRepository.update(
-                selectedBoardsList.map { it.copy(folderId = folderUid) }
-            )
+            boardRepository.move(folderUid, destination, ids)
             selectedBoardsList = emptyList()
         }
     }

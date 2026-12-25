@@ -99,17 +99,18 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaajjo.libresudoku.R
+import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.toFormattedString
 import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.data.database.model.SavedGame
-import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.destinations.CreateSudokuScreenDestination
 import com.kaajjo.libresudoku.destinations.GameScreenDestination
 import com.kaajjo.libresudoku.destinations.ImportFromFileScreenDestination
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.EmptyScreen
+import com.kaajjo.libresudoku.ui.components.NewGameConfirmation
 import com.kaajjo.libresudoku.ui.components.ScrollbarLazyColumn
 import com.kaajjo.libresudoku.ui.components.board.BoardPreview
 import com.kaajjo.libresudoku.ui.create_edit_sudoku.DifficultyMenu
@@ -147,12 +148,11 @@ fun ExploreFolderScreen(
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
 
+    var newGameUid by rememberSaveable { mutableStateOf<Long?>(null) }
     var generateSudokuDialog by rememberSaveable { mutableStateOf(false) }
     var addSudokuBottomSheet by rememberSaveable { mutableStateOf(false) }
     var moveSelectedDialog by rememberSaveable { mutableStateOf(false) }
-    var deleteBoardDialog by rememberSaveable { mutableStateOf(false) }
-    // used for a delete dialog when deleting
-    var deleteBoardDialogBoard: SudokuBoard? by remember { mutableStateOf(null) }
+    var pendingRemoval by remember { mutableStateOf(emptyList<Long>()) }
 
     val folders by viewModel.folders.collectAsStateWithLifecycle(initialValue = emptyList())
     val folder by viewModel.folder.collectAsStateWithLifecycle(null)
@@ -194,7 +194,9 @@ fun ExploreFolderScreen(
                         title = { Text(viewModel.selectedBoardsList.size.toString()) },
                         onCloseClick = { viewModel.inSelectionMode = false },
                         onClickMoveSelected = { moveSelectedDialog = true },
-                        onClickDeleteSelected = { deleteBoardDialog = true },
+                        onClickDeleteSelected = {
+                            pendingRemoval = viewModel.selectedBoardsList.map { it.uid }
+                        },
                         onClickSelectAll = { viewModel.addAllToSelection(games.map { it.key }) }
                     )
                 } else {
@@ -270,7 +272,10 @@ fun ExploreFolderScreen(
                                 viewModel.inSelectionMode = true
                                 viewModel.addToSelection(game.first)
                             },
-                            onPlayClick = { viewModel.prepareSudokuToPlay(game.first) },
+                            onPlayClick = {
+                                if (game.second == null) newGameUid = game.first.uid
+                                else viewModel.prepareSudokuToPlay(game.first)
+                            },
                             onEditClick = {
                                 navigator.navigate(
                                     CreateSudokuScreenDestination(
@@ -279,10 +284,7 @@ fun ExploreFolderScreen(
                                     )
                                 )
                             },
-                            onDeleteClick = {
-                                deleteBoardDialogBoard = game.first
-                                deleteBoardDialog = true
-                            }
+                            onDeleteClick = { pendingRemoval = listOf(game.first.uid) }
                         )
                     }
                 }
@@ -303,10 +305,22 @@ fun ExploreFolderScreen(
         }
     }
 
+    val pendingBoard = newGameUid?.let { uid -> games.keys.firstOrNull { it.uid == uid } }
+    if (pendingBoard != null) {
+        NewGameConfirmation(
+            streak = viewModel.winStreak,
+            onStart = {
+                newGameUid = null
+                viewModel.prepareSudokuToPlay(pendingBoard)
+            },
+            onDismiss = { newGameUid = null }
+        )
+    }
+
     LaunchedEffect(viewModel.readyToPlay, viewModel.gameUidToPlay) {
         if (viewModel.readyToPlay) {
             viewModel.gameUidToPlay?.let {
-                navigator.navigate(GameScreenDestination(it, viewModel.isPlayedBefore))
+                navigator.navigate(GameScreenDestination(it))
                 viewModel.readyToPlay = false
             }
         }
@@ -324,7 +338,7 @@ fun ExploreFolderScreen(
         }
     }
 
-    if (deleteBoardDialog) {
+    if (pendingRemoval.isNotEmpty()) {
         AlertDialog(
             icon = { Icon(Icons.Outlined.Delete, contentDescription = null) },
             title = { Text(stringResource(R.string.dialog_delete_selected)) },
@@ -332,28 +346,21 @@ fun ExploreFolderScreen(
                 Text(
                     text = pluralStringResource(
                         id = R.plurals.delete_selected_in_folder,
-                        count = if (deleteBoardDialogBoard != null) 1 else viewModel.selectedBoardsList.size,
-                        if (deleteBoardDialogBoard != null) 1 else viewModel.selectedBoardsList.size
+                        count = pendingRemoval.size,
+                        pendingRemoval.size
                     )
                 )
             },
-            onDismissRequest = { deleteBoardDialog = false },
+            onDismissRequest = { pendingRemoval = emptyList() },
             dismissButton = {
-                TextButton(onClick = { deleteBoardDialog = false }) {
+                TextButton(onClick = { pendingRemoval = emptyList() }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    if (deleteBoardDialogBoard != null) {
-                        deleteBoardDialogBoard?.let { gameToDelete ->
-                            viewModel.deleteGame(gameToDelete)
-                            deleteBoardDialogBoard = null
-                        }
-                    } else {
-                        viewModel.deleteSelected()
-                    }
-                    deleteBoardDialog = false
+                    viewModel.removeFromFolder(pendingRemoval)
+                    pendingRemoval = emptyList()
                 }) {
                     Text(stringResource(R.string.action_delete))
                 }
@@ -598,7 +605,7 @@ fun GameInFolderWidget(
 
                         Text(stringResource(R.string.game_id, gameId))
 
-                        if (savedGame != null && savedGame.canContinue) {
+                        if (savedGame?.status == GameStatus.IN_PROGRESS) {
                             Spacer(modifier = Modifier.height(12.dp))
                             ColorfulBadge(
                                 text = stringResource(R.string.can_continue_label)
@@ -619,12 +626,12 @@ fun GameInFolderWidget(
                         IconWithText(
                             imageVector = Icons.Rounded.PlayArrow,
                             text =
-                            if (savedGame == null || !savedGame.canContinue)
+                            if (savedGame?.status != GameStatus.IN_PROGRESS)
                                 stringResource(R.string.action_play)
                             else
                                 stringResource(R.string.action_continue),
                             onClick = onPlayClick,
-                            enabled = savedGame?.canContinue ?: true
+                            enabled = savedGame?.status?.isFinished != true
                         )
                         IconWithText(
                             imageVector = if (savedGame == null) Icons.Rounded.Edit else Icons.Rounded.EditOff,

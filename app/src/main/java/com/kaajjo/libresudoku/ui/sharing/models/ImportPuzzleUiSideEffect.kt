@@ -6,10 +6,11 @@ sealed interface ImportPuzzleUiSideEffect {
     data object NavigateBack : ImportPuzzleUiSideEffect
 
     /**
-     * @property uid Board to open
-     * @property playedBefore Whether to restore an existing game
+     * Opens a game with any existing progress
+     *
+     * @property uid board to open
      */
-    data class OpenGame(val uid: Long, val playedBefore: Boolean) : ImportPuzzleUiSideEffect
+    data class OpenGame(val uid: Long) : ImportPuzzleUiSideEffect
 
     /** @property folderId Folder to open after confirming the puzzle was saved */
     data class OpenFolder(val folderId: Long) : ImportPuzzleUiSideEffect

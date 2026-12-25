@@ -1,6 +1,7 @@
 package com.kaajjo.libresudoku.ui.game
 
 import android.text.format.DateUtils
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,12 +25,21 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kaajjo.libresudoku.R
-import com.kaajjo.libresudoku.core.PreferencesConstants
+import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.toFormattedString
-import com.kaajjo.libresudoku.data.database.model.Record
-import kotlin.time.toKotlinDuration
+import com.kaajjo.libresudoku.data.database.model.RecordTimes
+import kotlin.time.Duration.Companion.seconds
+
+internal val GameStatus.messageRes: Int
+    @StringRes get() = when (this) {
+        GameStatus.IN_PROGRESS -> R.string.saved_game_in_progress
+        GameStatus.WON -> R.string.game_completed
+        GameStatus.GIVEN_UP -> R.string.saved_game_give_up
+        GameStatus.MISTAKES_LIMIT_REACHED -> R.string.saved_game_mistakes_limit
+        GameStatus.LOST -> R.string.saved_game_lost
+    }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -38,32 +48,22 @@ fun AfterGameStats(
     type: GameType,
     hintsUsed: Int,
     mistakesMade: Int,
-    mistakesLimit: Boolean,
-    mistakesLimitCount: Int,
-    giveUp: Boolean,
+    status: GameStatus,
     notesTaken: Int,
-    records: List<Record>,
+    recordTimes: RecordTimes?,
     timeText: String,
     modifier: Modifier = Modifier
 ) {
     Column(modifier) {
         Text(
-            text = if (giveUp) {
-                if (mistakesLimit && mistakesLimitCount >= PreferencesConstants.MISTAKES_LIMIT) {
-                    stringResource(R.string.saved_game_mistakes_limit)
-                } else {
-                    stringResource(R.string.saved_game_give_up)
-                }
-            } else {
-                stringResource(R.string.game_completed)
-            },
+            text = stringResource(status.messageRes),
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .padding(bottom = 8.dp)
         )
 
-        if (!giveUp) {
+        if (status == GameStatus.WON) {
             Text(
                 text = stringResource(R.string.time),
                 style = MaterialTheme.typography.titleMedium,
@@ -84,13 +84,13 @@ fun AfterGameStats(
                     }
                 )
 
-                if (records.isNotEmpty()) {
+                if (recordTimes != null) {
                     StatBoxWithBottomPadding(
                         text = {
                             Text(
                                 text = stringResource(
                                     R.string.stat_time_average,
-                                    DateUtils.formatElapsedTime(records.sumOf { it.time.seconds } / records.count())
+                                    DateUtils.formatElapsedTime(recordTimes.average)
                                 )
                             )
                         }
@@ -100,9 +100,7 @@ fun AfterGameStats(
                             Text(
                                 text = stringResource(
                                     R.string.stat_time_best,
-                                    records.first().time
-                                        .toKotlinDuration()
-                                        .toFormattedString()
+                                    recordTimes.best.seconds.toFormattedString()
                                 )
                             )
                         }
