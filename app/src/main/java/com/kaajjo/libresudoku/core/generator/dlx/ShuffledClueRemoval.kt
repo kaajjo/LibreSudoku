@@ -1,8 +1,8 @@
 package com.kaajjo.libresudoku.core.generator.dlx
 
+import com.kaajjo.libresudoku.core.generator.RemovalOrder
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
 import com.kaajjo.libresudoku.core.generator.rating.Topology
-import com.kaajjo.libresudoku.core.qqwing.RemovalOrder
 import kotlin.random.Random
 
 /**
@@ -41,7 +41,7 @@ internal class ShuffledClueRemoval(
     /**
      * A null result still consumes one attempt. Rejected clues remain necessary for the rest of this pass
      */
-    fun next(skipSingles: Boolean): GeneratedPuzzle? {
+    fun next(skipSingles: Boolean): GeneratedGrid? {
         check(hasNext)
         passes++
         checkpoint()
@@ -73,7 +73,7 @@ internal class ShuffledClueRemoval(
         checkpoint()
         // If every accepted clue was forced, reversing the removals solves the puzzle by singles
         if (removal.singlesOnly && skipSingles) return null
-        return GeneratedPuzzle(board, solution, checks, nodes, removal.singlesOnly)
+        return GeneratedGrid(board, solution, checks, nodes, removal.singlesOnly)
     }
 
     private fun chooseFromTwo(start: Int, counts: IntArray) {

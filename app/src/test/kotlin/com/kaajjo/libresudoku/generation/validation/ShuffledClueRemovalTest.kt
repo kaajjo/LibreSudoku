@@ -1,5 +1,7 @@
 package com.kaajjo.libresudoku.generation.validation
 
+import com.kaajjo.libresudoku.core.generator.ClassicGenerationProfiles
+import com.kaajjo.libresudoku.core.generator.RemovalOrder
 import com.kaajjo.libresudoku.core.generator.dlx.ClueRemovalCheck
 import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
 import com.kaajjo.libresudoku.core.generator.dlx.DlxGenerator
@@ -10,10 +12,8 @@ import com.kaajjo.libresudoku.core.generator.rating.LogicTier
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
 import com.kaajjo.libresudoku.core.generator.rating.Topology
-import com.kaajjo.libresudoku.core.qqwing.ClassicGenerationProfiles
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.RemovalOrder
 import kotlinx.coroutines.CancellationException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals

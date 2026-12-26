@@ -4,10 +4,10 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kaajjo.libresudoku.core.generator.rating.LogicTier
+import com.kaajjo.libresudoku.core.generator.rating.RatingMetadata
 import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.models.RatingMetadata
 import com.kaajjo.libresudoku.data.database.AppDatabase
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import kotlinx.coroutines.runBlocking

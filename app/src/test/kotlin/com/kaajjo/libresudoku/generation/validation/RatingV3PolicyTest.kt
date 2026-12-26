@@ -5,9 +5,9 @@ import com.kaajjo.libresudoku.core.generator.rating.ClassicDifficultyAdapter
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationControl
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
 import com.kaajjo.libresudoku.core.generator.rating.LogicTier
+import com.kaajjo.libresudoku.core.generator.rating.LogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
 import com.kaajjo.libresudoku.core.generator.rating.LogicalState
-import com.kaajjo.libresudoku.core.generator.rating.QqWingLogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.RatingPolicy
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
 import com.kaajjo.libresudoku.core.generator.rating.Technique
@@ -36,8 +36,8 @@ class RatingV3PolicyTest {
             (row * 3 + row / 3 + cell % 9) % 9 + 1
         }
         val puzzle = solved.copyOf().also { it[0] = 0 }
-        val captured = QqWingLogicalRater().rate(puzzle, geometry, captureSteps = true) as LogicalRating.Rated
-        val compact = QqWingLogicalRater().rate(puzzle, geometry) as LogicalRating.Rated
+        val captured = LogicalRater().rate(puzzle, geometry, captureSteps = true) as LogicalRating.Rated
+        val compact = LogicalRater().rate(puzzle, geometry) as LogicalRating.Rated
         assertEquals(1, captured.report.moveCount)
         assertEquals(Technique.FULL_HOUSE, captured.report.steps.single().technique)
         assertEquals(listOf(0), captured.report.steps.single().units)
@@ -63,7 +63,7 @@ class RatingV3PolicyTest {
     @Test
     fun completedScoreExcludesEveryEarlierStalledPass() {
         val observedScores = mutableMapOf<LogicTier, Int>()
-        val rating = QqWingLogicalRater().rateObserved(basicPuzzle, geometry, false, true, {}) { tier, step, _, _ ->
+        val rating = LogicalRater().rateObserved(basicPuzzle, geometry, false, true, {}) { tier, step, _, _ ->
             observedScores[tier] = (observedScores[tier] ?: 0) + RatingPolicy.weight(step.technique)
         } as LogicalRating.Rated
         assertEquals(LogicTier.BASIC, rating.report.tier)
@@ -72,7 +72,7 @@ class RatingV3PolicyTest {
         assertEquals(observedScores.getValue(LogicTier.BASIC), rating.report.effortScore)
         assertEquals(rating.report.steps.sumOf { RatingPolicy.weight(it.technique) }, rating.report.effortScore)
         assertEquals(LogicTier.BASIC, rating.report.techniqueFloor)
-        val compact = QqWingLogicalRater().rate(basicPuzzle, geometry) as LogicalRating.Rated
+        val compact = LogicalRater().rate(basicPuzzle, geometry) as LogicalRating.Rated
         assertEquals(rating.report.effortScore, compact.report.effortScore)
         assertEquals(rating.report.counts(), compact.report.counts())
         assertArrayEquals(rating.report.solutionSnapshot(), compact.report.solutionSnapshot())

@@ -1,13 +1,13 @@
 package com.kaajjo.libresudoku.generation
 
+import com.kaajjo.libresudoku.core.generator.ClassicPuzzleController
+import com.kaajjo.libresudoku.core.generator.GamePuzzleGenerator
+import com.kaajjo.libresudoku.core.generator.GeneratedPuzzle
+import com.kaajjo.libresudoku.core.generator.GenerationProfile
 import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GamePuzzleGenerator
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.GenerationProfile
-import com.kaajjo.libresudoku.core.qqwing.QQWingControllerV2
-import com.kaajjo.libresudoku.core.qqwing.models.QQWingResult
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.generation.validation.IndependentOracle
 import com.kaajjo.libresudoku.ui.components.generation.GenerationSession
@@ -34,7 +34,7 @@ class KillerGenerationTest {
         for ((killer, classic) in variants) {
             val expected = controller(123).generate(classic, GameDifficulty.Easy)
             val generator = GamePuzzleGenerator(controller(123))
-            val saved = mutableListOf<QQWingResult>()
+            val saved = mutableListOf<GeneratedPuzzle>()
             val errors = mutableListOf<Exception>()
             val session = GenerationSession(
                 this,
@@ -82,7 +82,7 @@ class KillerGenerationTest {
 
     @Test
     fun defaultSessionGenerator_AcceptsKillerWithoutAnInjectedController() = generationTest {
-        val saved = mutableListOf<QQWingResult>()
+        val saved = mutableListOf<GeneratedPuzzle>()
         val errors = mutableListOf<Exception>()
         // This is the constructor used by the screens. Testing only an injected router would
         // miss the original integration bug where this default was classic-only.
@@ -138,14 +138,14 @@ class KillerGenerationTest {
     fun killerSearchExhaustion_RetriesWithoutSavingAnotherDifficulty() = generationTest {
         val profile = GenerationProfile(GameDifficulty.entries.associateWith { 1..1 })
         val generator = GamePuzzleGenerator(
-            QQWingControllerV2(
+            ClassicPuzzleController(
                 random = Random(4),
                 maxGenerationAttempts = 1,
                 maxGenerationMillis = 60_000,
                 profileFor = { profile }
             )
         )
-        val saved = mutableListOf<QQWingResult>()
+        val saved = mutableListOf<GeneratedPuzzle>()
         val errors = mutableListOf<Exception>()
         val retried = CompletableDeferred<Unit>()
         var calls = 0
@@ -173,7 +173,7 @@ class KillerGenerationTest {
     fun killerSaveRetry_PreservesTheSamePuzzleAndCages() = generationTest {
         val generator = GamePuzzleGenerator(controller(123))
         val parser = SudokuParser()
-        val attempted = mutableListOf<QQWingResult>()
+        val attempted = mutableListOf<GeneratedPuzzle>()
         val payloads = mutableListOf<String>()
         var generationCalls = 0
         val session = GenerationSession(this, generate = { type, difficulty ->
@@ -212,7 +212,7 @@ class KillerGenerationTest {
         }
     }
 
-    private fun assertValidCages(result: QQWingResult, type: GameType) {
+    private fun assertValidCages(result: GeneratedPuzzle, type: GameType) {
         val cages = checkNotNull(result.killerCages) { "$type has no cages" }
         assertTrue(cages.isNotEmpty())
         assertEquals(cages.size, cages.map { it.id }.distinct().size)
@@ -251,7 +251,7 @@ class KillerGenerationTest {
         }
     }
 
-    private fun controller(seed: Long) = QQWingControllerV2(
+    private fun controller(seed: Long) = ClassicPuzzleController(
         random = Random(seed),
         maxGenerationMillis = 60_000
     )

@@ -1,12 +1,12 @@
 package com.kaajjo.libresudoku.generation
 
+import com.kaajjo.libresudoku.core.generator.ClassicPuzzleController
+import com.kaajjo.libresudoku.core.generator.GeneratedPuzzle
+import com.kaajjo.libresudoku.core.generator.GenerationProfile
 import com.kaajjo.libresudoku.core.generator.rating.LogicTier
+import com.kaajjo.libresudoku.core.generator.rating.RatingMetadata
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.GenerationProfile
-import com.kaajjo.libresudoku.core.qqwing.QQWingControllerV2
-import com.kaajjo.libresudoku.core.qqwing.models.QQWingResult
-import com.kaajjo.libresudoku.core.qqwing.models.RatingMetadata
 import com.kaajjo.libresudoku.ui.components.generation.GenerationSession
 import com.kaajjo.libresudoku.ui.components.generation.GenerationState
 import kotlinx.coroutines.CompletableDeferred
@@ -31,7 +31,7 @@ class GenerationSessionTest {
     @Test
     fun mismatch_AutomaticallyRetriesWithOriginalDifficulty() = sessionTest {
         val requested = mutableListOf<GameDifficulty>()
-        val saved = mutableListOf<QQWingResult>()
+        val saved = mutableListOf<GeneratedPuzzle>()
         val session = GenerationSession(this, generate = { _, difficulty ->
             requested += difficulty
             puzzle(if (requested.size == 1) GameDifficulty.Moderate else difficulty)
@@ -124,7 +124,7 @@ class GenerationSessionTest {
         val limitedController = singleHoleController(maxSearchNodesPerCheck = 1)
         val readyController = singleHoleController()
         val requested = mutableListOf<GameDifficulty>()
-        val saved = mutableListOf<QQWingResult>()
+        val saved = mutableListOf<GeneratedPuzzle>()
         val errors = mutableListOf<Exception>()
         val session = GenerationSession(this, generate = { type, difficulty ->
             requested += difficulty
@@ -147,8 +147,8 @@ class GenerationSessionTest {
     fun saveError_RetryUsesSamePuzzle_WithoutDuplicatingBatchPrefix() = sessionTest {
         var generated = 0
         var failOnce = true
-        var failedPuzzle: QQWingResult? = null
-        val saved = mutableListOf<QQWingResult>()
+        var failedPuzzle: GeneratedPuzzle? = null
+        val saved = mutableListOf<GeneratedPuzzle>()
         val session = GenerationSession(this, generate = { _, difficulty ->
             generated++
             puzzle(difficulty)
@@ -236,7 +236,7 @@ class GenerationSessionTest {
         val oldFinished = CompletableDeferred<Unit>()
         val releaseOld = CountDownLatch(1)
         val profileCalls = AtomicInteger()
-        val controller = QQWingControllerV2(
+        val controller = ClassicPuzzleController(
             random = Random(4),
             maxGenerationAttempts = 1,
             profileFor = {
@@ -248,7 +248,7 @@ class GenerationSessionTest {
             }
         )
         var calls = 0
-        val saved = mutableListOf<QQWingResult>()
+        val saved = mutableListOf<GeneratedPuzzle>()
         val errors = mutableListOf<Exception>()
         val session = GenerationSession(this, generate = { type, difficulty ->
             val firstRequest = ++calls == 1
@@ -337,14 +337,14 @@ class GenerationSessionTest {
         GameDifficulty.entries.associateWith { 1..1 }
     )
 
-    private fun singleHoleController(maxSearchNodesPerCheck: Long = 2_000_000L) = QQWingControllerV2(
+    private fun singleHoleController(maxSearchNodesPerCheck: Long = 2_000_000L) = ClassicPuzzleController(
         random = Random(4),
         maxGenerationAttempts = 1,
         maxSearchNodesPerCheck = maxSearchNodesPerCheck,
         profileFor = { singleHoleProfile() }
     )
 
-    private fun puzzle(difficulty: GameDifficulty) = QQWingResult(
+    private fun puzzle(difficulty: GameDifficulty) = GeneratedPuzzle(
         intArrayOf(0),
         intArrayOf(1),
         difficulty,

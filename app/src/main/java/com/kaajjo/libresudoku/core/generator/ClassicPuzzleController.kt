@@ -1,4 +1,4 @@
-package com.kaajjo.libresudoku.core.qqwing
+package com.kaajjo.libresudoku.core.generator
 
 import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
 import com.kaajjo.libresudoku.core.generator.dlx.DlxGenerator
@@ -7,9 +7,11 @@ import com.kaajjo.libresudoku.core.generator.rating.ClassicDifficultyAdapter
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationBudgetExceeded
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
+import com.kaajjo.libresudoku.core.generator.rating.RatingMetadata
 import com.kaajjo.libresudoku.core.generator.rating.RatingPolicy
-import com.kaajjo.libresudoku.core.qqwing.models.QQWingResult
-import com.kaajjo.libresudoku.core.qqwing.models.RatingMetadata
+import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
+import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
+import com.kaajjo.libresudoku.core.qqwing.GameType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -35,7 +37,7 @@ class GenerationTimeBudgetExceeded : RuntimeException("Generation elapsed-time b
  * @param maxGenerationMillis Positive elapsed-time budget in milliseconds for one generation call.
  * @param profileFor Supplies clue-removal ranges and attempt limits for a supported classical type.
  */
-class QQWingControllerV2(
+class ClassicPuzzleController(
     private val random: Random = Random.Default,
     /** Null uses the per-size/difficulty profile. An explicit cap always takes precedence. */
     private val maxGenerationAttempts: Int? = null,
@@ -60,14 +62,14 @@ class QQWingControllerV2(
      * @throws NoRatedPuzzleException if this call exhausts its time or attempt budget.
      * @throws IllegalArgumentException if the type or difficulty is unsupported.
      */
-    suspend fun generate(type: GameType, targetDifficulty: GameDifficulty): QQWingResult =
+    suspend fun generate(type: GameType, targetDifficulty: GameDifficulty): GeneratedPuzzle =
         generateBase(type, targetDifficulty, killerBase = false)
 
     internal suspend fun generateBase(
         type: GameType,
         targetDifficulty: GameDifficulty,
         killerBase: Boolean
-    ): QQWingResult {
+    ): GeneratedPuzzle {
         require(ClassicGameTypes.isSupported(type)) { "Concrete classical type required" }
         require(
             targetDifficulty in listOf(
@@ -138,7 +140,7 @@ class QQWingControllerV2(
                             is LogicalRating.Rated -> {
                                 val actual = checkNotNull(assessment.difficulty)
                                 if (targetDifficulty == GameDifficulty.Unspecified || actual == targetDifficulty) {
-                                    return@withContext QQWingResult(
+                                    return@withContext GeneratedPuzzle(
                                         board,
                                         generated.solution,
                                         actual,

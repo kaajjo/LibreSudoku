@@ -7,10 +7,10 @@ import com.kaajjo.libresudoku.core.generator.rating.BasicTechniques
 import com.kaajjo.libresudoku.core.generator.rating.Blockage
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.generator.rating.ForcingChains
+import com.kaajjo.libresudoku.core.generator.rating.LogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
 import com.kaajjo.libresudoku.core.generator.rating.LogicalState
 import com.kaajjo.libresudoku.core.generator.rating.LogicalStep
-import com.kaajjo.libresudoku.core.generator.rating.QqWingLogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.generator.rating.values
 import com.kaajjo.libresudoku.core.hint.HintLevel
@@ -364,7 +364,7 @@ class HintGuideTest {
     @Test
     fun forcingChainKeepsEveryHypotheticalPlacementOutOfTheActualMove() {
         val case = corpusCases().first { it.expectedTier == "BEYOND" && it.seed == 43 }
-        val rating = QqWingLogicalRater().rate(case.puzzle, case.geometry) as LogicalRating.BeyondSupported
+        val rating = LogicalRater().rate(case.puzzle, case.geometry) as LogicalRating.BeyondSupported
         val state = fresh(case.geometry)
         val original = rating.report.solutionSnapshot()
         val masks = rating.report.candidateMasksSnapshot()

@@ -11,8 +11,8 @@ import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
 import com.kaajjo.libresudoku.core.generator.rating.ForcingChains
 import com.kaajjo.libresudoku.core.generator.rating.LogicTier
 import com.kaajjo.libresudoku.core.generator.rating.LogicalMove
+import com.kaajjo.libresudoku.core.generator.rating.LogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.LogicalState
-import com.kaajjo.libresudoku.core.generator.rating.QqWingLogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
 import com.kaajjo.libresudoku.core.generator.rating.Topology
 import com.kaajjo.libresudoku.core.generator.rating.bit
@@ -23,7 +23,7 @@ import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.qqwing.GameType
 
 class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits()) {
-    private val rater = QqWingLogicalRater(limits)
+    private val rater = LogicalRater(limits)
 
     fun find(
         type: GameType,

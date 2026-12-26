@@ -35,7 +35,7 @@ class ClassicDifficultyAdapter(
     private val captureSteps: Boolean = false,
     limits: EvaluationLimits = EvaluationLimits()
 ) {
-    private val rater = QqWingLogicalRater(limits)
+    private val rater = LogicalRater(limits)
 
     /** Shared rating version; [ratingVersion] with a type adds its geometry-specific policy. */
     val ratingVersion: String = rater.version +

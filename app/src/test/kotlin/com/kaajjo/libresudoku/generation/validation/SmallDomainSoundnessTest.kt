@@ -4,9 +4,9 @@ import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationBudgetExceeded
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
 import com.kaajjo.libresudoku.core.generator.rating.LogicTier
+import com.kaajjo.libresudoku.core.generator.rating.LogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
 import com.kaajjo.libresudoku.core.generator.rating.LogicalState
-import com.kaajjo.libresudoku.core.generator.rating.QqWingLogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
 import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.generator.rating.bit
@@ -23,7 +23,7 @@ class SmallDomainSoundnessTest {
         var states = 0
         var moves = 0
         var effects = 0
-        val rater = QqWingLogicalRater(EvaluationLimits(maxOperations = 100_000_000))
+        val rater = LogicalRater(EvaluationLimits(maxOperations = 100_000_000))
         repeat(700) { trial ->
             val witness = all[rng.nextInt(all.size)]
             val s = fresh(g)
@@ -104,11 +104,11 @@ class SmallDomainSoundnessTest {
         // Budget/cancellation is never a Rated/BeyondSupported result; the stateless rater is reusable.
         val board = IntArray(81)
         try {
-            QqWingLogicalRater(EvaluationLimits(maxOperations = 1)).rate(board, SudokuGeometry(9, 3, 3))
+            LogicalRater(EvaluationLimits(maxOperations = 1)).rate(board, SudokuGeometry(9, 3, 3))
             error("Budget swallowed")
         } catch (_: EvaluationBudgetExceeded) { }
         var callbacks = 0
-        QqWingLogicalRater().rate(board, SudokuGeometry(9, 3, 3), checkpoint = { callbacks++ })
+        LogicalRater().rate(board, SudokuGeometry(9, 3, 3), checkpoint = { callbacks++ })
         var cancelled = 0
         for (at in listOf(1, 2, 4, callbacks / 2, callbacks).distinct().filter { it > 0 }) {
             var calls = 0

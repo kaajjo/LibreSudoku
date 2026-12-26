@@ -1,10 +1,10 @@
 package com.kaajjo.libresudoku.data
 
 import com.kaajjo.libresudoku.core.generator.rating.LogicTier
+import com.kaajjo.libresudoku.core.generator.rating.RatingMetadata
 import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.models.RatingMetadata
 import com.kaajjo.libresudoku.data.backup.BackupData
 import com.kaajjo.libresudoku.data.database.converters.RatingMetadataConverter
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard

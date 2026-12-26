@@ -1,5 +1,8 @@
 package com.kaajjo.libresudoku.generation.validation
 
+import com.kaajjo.libresudoku.core.generator.ClassicGenerationProfiles
+import com.kaajjo.libresudoku.core.generator.ClassicPuzzleController
+import com.kaajjo.libresudoku.core.generator.NoRatedPuzzleException
 import com.kaajjo.libresudoku.core.generator.dlx.DlxGenerator
 import com.kaajjo.libresudoku.core.generator.rating.ClassicDifficultyAdapter
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
@@ -7,11 +10,8 @@ import com.kaajjo.libresudoku.core.generator.rating.LogicTier
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
 import com.kaajjo.libresudoku.core.generator.rating.RatingPolicy
 import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
-import com.kaajjo.libresudoku.core.qqwing.ClassicGenerationProfiles
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.NoRatedPuzzleException
-import com.kaajjo.libresudoku.core.qqwing.QQWingControllerV2
 import com.kaajjo.libresudoku.core.solver.SolveResult
 import com.kaajjo.libresudoku.core.solver.SudokuSolver
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +31,7 @@ class LogicalControllerIntegrationTest {
     @Test
     fun generationAssessmentAndSolveAgreeForEveryRegisteredGeometry() = runBlocking {
         for (type in listOf(GameType.Default6x6, GameType.Default9x9, GameType.Default12x12)) {
-            val controller = QQWingControllerV2(
+            val controller = ClassicPuzzleController(
                 Random(123),
                 maxGenerationAttempts = 4,
                 maxGenerationMillis = 60_000
@@ -55,8 +55,8 @@ class LogicalControllerIntegrationTest {
 
     @Test
     fun equalSequentialRngStateProducesEqualRequests() = runBlocking {
-        val a = QQWingControllerV2(Random(2), maxGenerationAttempts = 3, maxGenerationMillis = 60_000)
-        val b = QQWingControllerV2(Random(2), maxGenerationAttempts = 3, maxGenerationMillis = 60_000)
+        val a = ClassicPuzzleController(Random(2), maxGenerationAttempts = 3, maxGenerationMillis = 60_000)
+        val b = ClassicPuzzleController(Random(2), maxGenerationAttempts = 3, maxGenerationMillis = 60_000)
         repeat(3) {
             check(
                 a.generate(GameType.Default6x6, GameDifficulty.Easy).puzzle.contentEquals(
@@ -68,7 +68,7 @@ class LogicalControllerIntegrationTest {
 
     @Test
     fun oneControllerSupportsConcurrentMixedSizeRequests() = runBlocking {
-        val controller = QQWingControllerV2(
+        val controller = ClassicPuzzleController(
             Random(47),
             maxGenerationAttempts = 2,
             maxGenerationMillis = 60_000
@@ -89,7 +89,7 @@ class LogicalControllerIntegrationTest {
 
     @Test
     fun classicGenerationAndRatingRejectNonClassicVariants() = runBlocking {
-        val controller = QQWingControllerV2(Random(2), maxGenerationAttempts = 1)
+        val controller = ClassicPuzzleController(Random(2), maxGenerationAttempts = 1)
         for (type in listOf(GameType.Unspecified, GameType.Killer6x6, GameType.Killer9x9, GameType.Killer12x12)) {
             expectFailure<IllegalArgumentException> { controller.generate(type, GameDifficulty.Easy) }
             expectFailure<IllegalArgumentException> { DlxGenerator.generate(type, 1) }
@@ -102,9 +102,9 @@ class LogicalControllerIntegrationTest {
     @Test
     fun simpleRequiresOptInAndProducesNakedSinglesRating() = runBlocking {
         expectFailure<IllegalArgumentException> {
-            QQWingControllerV2(Random(2), 1).generate(GameType.Default6x6, GameDifficulty.Simple)
+            ClassicPuzzleController(Random(2), 1).generate(GameType.Default6x6, GameDifficulty.Simple)
         }
-        val result = QQWingControllerV2(
+        val result = ClassicPuzzleController(
             Random(22),
             5,
             exposeSimple = true,
@@ -117,7 +117,7 @@ class LogicalControllerIntegrationTest {
     @Test
     fun incompleteBudgetsNeverBecomeDifficultyOrImpossible() = runBlocking {
         expectFailure<NoRatedPuzzleException> {
-            QQWingControllerV2(
+            ClassicPuzzleController(
                 Random(1),
                 1,
                 evaluationLimits = EvaluationLimits(maxOperations = 1),
@@ -132,7 +132,7 @@ class LogicalControllerIntegrationTest {
     fun cancellationAfterRequestStartsPropagatesAndControllerCanBeReused() = runBlocking {
         val started = CountDownLatch(1)
         val release = CountDownLatch(1)
-        val controller = QQWingControllerV2(Random(3), 1, profileFor = { type ->
+        val controller = ClassicPuzzleController(Random(3), 1, profileFor = { type ->
             started.countDown()
             check(release.await(5, TimeUnit.SECONDS))
             ClassicGenerationProfiles.forType(type)

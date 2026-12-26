@@ -1,4 +1,7 @@
-package com.kaajjo.libresudoku.core.qqwing
+package com.kaajjo.libresudoku.core.generator
+
+import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
+import com.kaajjo.libresudoku.core.qqwing.GameType
 
 internal enum class RemovalOrder { TOP_K, SHUFFLED, CHOICE_TWO }
 

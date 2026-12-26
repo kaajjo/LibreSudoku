@@ -12,7 +12,7 @@ import kotlin.random.Random
  * @param uniquenessChecks Number of completed clue-removal checks.
  * @param searchNodes Search nodes for the full solution and this pass of removal checks
  */
-class GeneratedPuzzle internal constructor(
+class GeneratedGrid internal constructor(
     puzzle: IntArray,
     solution: IntArray,
     val uniquenessChecks: Int,
@@ -50,7 +50,7 @@ object ClassicPuzzleGenerator {
         topK: Int = 4,
         maxSearchNodesPerCheck: Long = DlxEngine.DEFAULT_NODE_LIMIT,
         checkpoint: () -> Unit = {}
-    ): GeneratedPuzzle =
+    ): GeneratedGrid =
         generateInternal(geometry, targetEmptyCells, random, topK, maxSearchNodesPerCheck, checkpoint, true)
 
     /**
@@ -72,7 +72,7 @@ object ClassicPuzzleGenerator {
         maxSearchNodesPerCheck: Long,
         checkpoint: () -> Unit,
         alternativeCheck: Boolean
-    ): GeneratedPuzzle {
+    ): GeneratedGrid {
         require(targetEmptyCells >= 0 && topK > 0 && maxSearchNodesPerCheck > 0)
         checkpoint()
         val topology = Topology.of(geometry)
@@ -85,7 +85,7 @@ object ClassicPuzzleGenerator {
         val board = solution.copyOf()
         var nodes = engine.searchNodes
         var checks = 0
-        if (target == 0) return GeneratedPuzzle(board, solution, checks, nodes)
+        if (target == 0) return GeneratedGrid(board, solution, checks, nodes)
 
         val removal = if (alternativeCheck) {
             ClueRemovalCheck(topology, solution, engine.layout, maxSearchNodesPerCheck, checkpoint)
@@ -165,6 +165,6 @@ object ClassicPuzzleGenerator {
             if (!removed) preferSparse = true
         }
         checkpoint()
-        return GeneratedPuzzle(board, solution, checks, nodes, removal?.singlesOnly == true)
+        return GeneratedGrid(board, solution, checks, nodes, removal?.singlesOnly == true)
     }
 }

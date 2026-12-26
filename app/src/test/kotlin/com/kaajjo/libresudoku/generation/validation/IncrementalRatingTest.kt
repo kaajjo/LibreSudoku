@@ -4,8 +4,8 @@ import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationBudgetExceeded
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
 import com.kaajjo.libresudoku.core.generator.rating.LogicTier
+import com.kaajjo.libresudoku.core.generator.rating.LogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.LogicalState
-import com.kaajjo.libresudoku.core.generator.rating.QqWingLogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
 import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.generator.rating.bit
@@ -18,7 +18,7 @@ import org.junit.Test
 class IncrementalRatingTest {
     @Test
     fun candidateIndexMatchesDirectScansAfterPlacementsAndEliminations() {
-        val rater = QqWingLogicalRater()
+        val rater = LogicalRater()
         for (case in corpusCases().distinctBy { it.geometry to it.expectedTier }) {
             val s = fresh(case.geometry)
             check(s.initialize(case.puzzle))
@@ -58,7 +58,7 @@ class IncrementalRatingTest {
     @Test
     fun reusedMovePrefixPreservesTraceAndCheckpointsAtBudgetBoundaries() {
         val case = corpusCases().first { it.expectedTier == "CHAINS" }
-        val rater = QqWingLogicalRater()
+        val rater = LogicalRater()
         val state = fresh(case.geometry)
         check(state.initialize(case.puzzle))
         val firstPass = rater.run(state, LogicTier.SINGLES, false).operations
@@ -70,7 +70,7 @@ class IncrementalRatingTest {
         assertEquals(expected.steps.map { it.signature() }, actual.steps.map { it.signature() })
 
         fun checkpoints(limit: Long, observed: Boolean): Int {
-            val limited = QqWingLogicalRater(EvaluationLimits(maxOperations = limit))
+            val limited = LogicalRater(EvaluationLimits(maxOperations = limit))
             var calls = 0
             val failure = assertThrows(EvaluationBudgetExceeded::class.java) {
                 if (observed) {

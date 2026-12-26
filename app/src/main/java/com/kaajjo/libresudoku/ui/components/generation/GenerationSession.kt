@@ -1,10 +1,10 @@
 package com.kaajjo.libresudoku.ui.components.generation
 
+import com.kaajjo.libresudoku.core.generator.GamePuzzleGenerator
+import com.kaajjo.libresudoku.core.generator.GeneratedPuzzle
+import com.kaajjo.libresudoku.core.generator.NoRatedPuzzleException
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GamePuzzleGenerator
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.NoRatedPuzzleException
-import com.kaajjo.libresudoku.core.qqwing.models.QQWingResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +42,7 @@ sealed interface GenerationState {
  */
 class GenerationSession(
     private val scope: CoroutineScope,
-    private val generate: suspend (GameType, GameDifficulty) -> QQWingResult =
+    private val generate: suspend (GameType, GameDifficulty) -> GeneratedPuzzle =
         GamePuzzleGenerator()::generate,
     private val onError: (Exception) -> Unit = {}
 ) {
@@ -66,7 +66,7 @@ class GenerationSession(
         type: GameType,
         difficulty: GameDifficulty,
         count: Int = 1,
-        save: suspend (QQWingResult) -> Unit
+        save: suspend (GeneratedPuzzle) -> Unit
     ) {
         if (job?.isActive == true) return
         require(count > 0)
@@ -75,7 +75,7 @@ class GenerationSession(
         var progress = GenerationProgress(type, difficulty, count)
         mutableState.value = GenerationState.Running(progress)
         job = scope.launch {
-            var pendingSave: QQWingResult? = null
+            var pendingSave: GeneratedPuzzle? = null
             try {
                 while (progress.completed < progress.total) {
                     currentCoroutineContext().ensureActive()

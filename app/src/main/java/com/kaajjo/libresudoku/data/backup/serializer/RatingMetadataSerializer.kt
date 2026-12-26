@@ -1,8 +1,8 @@
 package com.kaajjo.libresudoku.data.backup.serializer
 
 import com.kaajjo.libresudoku.core.generator.rating.LogicTier
+import com.kaajjo.libresudoku.core.generator.rating.RatingMetadata
 import com.kaajjo.libresudoku.core.generator.rating.Technique
-import com.kaajjo.libresudoku.core.qqwing.models.RatingMetadata
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
