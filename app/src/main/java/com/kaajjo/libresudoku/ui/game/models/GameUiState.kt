@@ -11,12 +11,13 @@ import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.data.database.model.RecordTimes
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
+import com.kaajjo.libresudoku.ui.util.PuzzleError
 
 /**
  * UI model for the Game screen. Changes are requested through [GameUiEvent].
  *
  * @property isLoading Whether the board, solution and saved progress are being loaded.
- * @property loadError Whether the latest loading attempt failed and can be retried.
+ * @property loadError Reason the board could not be opened, if any
  * @property settings Current preferences used to render and play the game.
  * @property gameType The loaded Sudoku variant, or [GameType.Unspecified] before loading.
  * @property gameDifficulty The loaded board difficulty, or [GameDifficulty.Unspecified] before loading.
@@ -51,7 +52,7 @@ import com.kaajjo.libresudoku.data.database.model.SudokuBoard
  */
 data class GameUiState(
     val isLoading: Boolean = true,
-    val loadError: Boolean = false,
+    val loadError: PuzzleError? = null,
     val settings: GameSettings = GameSettings(),
     val gameType: GameType = GameType.Unspecified,
     val gameDifficulty: GameDifficulty = GameDifficulty.Unspecified,

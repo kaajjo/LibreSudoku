@@ -12,7 +12,7 @@ import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.hint.SmartHintEngine
 import com.kaajjo.libresudoku.core.hint.inspectCage
-import com.kaajjo.libresudoku.core.qqwing.QQWingController
+import com.kaajjo.libresudoku.core.solver.SudokuSolver
 import com.kaajjo.libresudoku.core.utils.GameState
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.core.utils.SudokuUtils
@@ -31,6 +31,8 @@ import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import com.kaajjo.libresudoku.ui.game.models.GameUiSideEffect
 import com.kaajjo.libresudoku.ui.game.models.GameUiState
 import com.kaajjo.libresudoku.ui.game.models.HintSession
+import com.kaajjo.libresudoku.ui.util.PuzzleError
+import com.kaajjo.libresudoku.ui.util.uniqueSolutionOrElse
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -87,6 +89,7 @@ class GameViewModel @Inject constructor(
     private var timerJob: Job? = null
     private var hintJob: Job? = null
     private var loadJob: Job? = null
+    private var solveAttempt = 0
     private var screenResumed = false
     private var playRequested = true
     private var overrideInputMethodDF = false
@@ -136,7 +139,7 @@ class GameViewModel @Inject constructor(
                     cancelAdvancedHint()
                 }
                 settingsReady.complete(Unit)
-                if (!state.isLoading && !state.loadError) {
+                if (!state.isLoading && state.loadError == null) {
                     if (previous.mistakesMethod != settings.mistakesMethod) checkMistakesAll()
                     if (previous.inputMethod != settings.inputMethod) {
                         overrideInputMethodDF = false
@@ -204,8 +207,8 @@ class GameViewModel @Inject constructor(
         GameUiEvent.RetryLoading -> true
         is GameUiEvent.CellTapped, is GameUiEvent.NumberTapped, is GameUiEvent.ToolbarClicked,
         GameUiEvent.ToggleEraseMode, GameUiEvent.ComputeNotes, GameUiEvent.ClearNotes,
-        GameUiEvent.RequestAdvancedHint -> !state.isLoading && !state.loadError && state.hint == null
-        else -> !state.isLoading && !state.loadError
+        GameUiEvent.RequestAdvancedHint -> !state.isLoading && state.loadError == null && state.hint == null
+        else -> !state.isLoading && state.loadError == null
     }
 
     private fun onScreenResumed() {
@@ -222,7 +225,10 @@ class GameViewModel @Inject constructor(
     }
 
     private fun retryLoading() {
-        if (state.loadError) loadGame()
+        val error = state.loadError ?: return
+        if (!error.canRetry) return
+        if (error == PuzzleError.CheckLimit) solveAttempt++
+        loadGame()
     }
 
     private fun togglePause() {
@@ -344,7 +350,7 @@ class GameViewModel @Inject constructor(
 
     private fun loadGame() {
         if (loadJob?.isActive == true) return
-        _uiState.update { it.copy(isLoading = true, loadError = false) }
+        _uiState.update { it.copy(isLoading = true, loadError = null) }
         loadJob = viewModelScope.launch {
             try {
                 settingsReady.await()
@@ -353,23 +359,24 @@ class GameViewModel @Inject constructor(
                 val initial = parser.parseBoard(entity.initialBoard, entity.type).map { row ->
                     row.map { it.copy(locked = it.value != 0) }
                 }
-                val solved = if (entity.solvedBoard.isNotBlank() && !entity.solvedBoard.contains('0')) {
-                    parser.parseBoard(entity.solvedBoard, entity.type)
-                } else {
-                    val values = withContext(Dispatchers.Default) {
-                        QQWingController().solve(entity.initialBoard.map { it.digitToInt(13) }.toIntArray(), entity.type)
+                val needsSolution = entity.solvedBoard.isBlank() ||
+                    entity.solvedBoard.any { it in SudokuParser.EMPTY_SEPARATORS }
+                val boardWithSolution = if (needsSolution) {
+                    val givens = initial.flatten().map { it.value }.toIntArray()
+                    val solution = SudokuSolver.solve(givens, entity.type, solveAttempt).uniqueSolutionOrElse { error ->
+                        _uiState.update { it.copy(isLoading = false, loadError = error) }
+                        return@launch
                     }
-                    List(entity.type.size) { row ->
-                        List(entity.type.size) { col -> Cell(row, col, values[row * entity.type.size + col]) }
-                    }.also { boardRepository.update(entity.copy(solvedBoard = parser.boardToString(it))) }
-                }.mapIndexed { row, cells ->
+                    entity.copy(solvedBoard = parser.boardToString(solution)).also { boardRepository.update(it) }
+                } else entity
+                val solved = parser.parseBoard(boardWithSolution.solvedBoard, entity.type).mapIndexed { row, cells ->
                     cells.mapIndexed { col, cell -> cell.copy(locked = initial[row][col].locked) }
                 }
                 val board = saved?.let { parser.parseBoard(it.currentBoard, entity.type) } ?: initial
                 val restoredBoard = board.mapIndexed { row, cells ->
                     cells.mapIndexed { col, cell -> cell.copy(locked = initial[row][col].locked) }
                 }
-                boardEntity = entity
+                boardEntity = boardWithSolution
                 initialBoard = initial
                 accumulatedDuration = saved?.timer?.toKotlinDuration() ?: Duration.ZERO
                 _uiState.update {
@@ -395,7 +402,7 @@ class GameViewModel @Inject constructor(
             } catch (e: Exception) {
                 currentCoroutineContext().ensureActive()
                 Log.e("GameViewModel", "Failed to load game ${navArgs.gameUid}", e)
-                _uiState.update { it.copy(isLoading = false, loadError = true) }
+                _uiState.update { it.copy(isLoading = false, loadError = PuzzleError.LoadFailed) }
             }
         }
     }
@@ -630,7 +637,7 @@ class GameViewModel @Inject constructor(
         accumulatedDuration + (startedAt?.elapsedNow() ?: Duration.ZERO)
 
     private fun startTimer() {
-        if (!screenResumed || !playRequested || state.isLoading || state.loadError || state.status.isFinished ||
+        if (!screenResumed || !playRequested || state.isLoading || state.loadError != null || state.status.isFinished ||
             state.settings.firstGame || state.restartDialog || state.giveUpDialog ||
             state.boardToShare != null || timerJob?.isActive == true) return
         startedAt = timeSource.markNow()
@@ -656,7 +663,7 @@ class GameViewModel @Inject constructor(
     private fun queueSave(): CompletableDeferred<Unit>? {
         val entity = boardEntity ?: return null
         val current = state
-        if (current.isLoading || current.loadError) return null
+        if (current.isLoading || current.loadError != null) return null
         val snapshot = GameSnapshot(
             boardUid = entity.uid,
             gameBoard = current.gameBoard,

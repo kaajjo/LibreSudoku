@@ -9,7 +9,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.QQWingController
 import com.kaajjo.libresudoku.ui.components.generation.GenerationSession
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
@@ -37,9 +36,6 @@ class ExploreFolderViewModel @Inject constructor(
     val games = boardRepository.getInFolderWithSaved(folderUid)
     internal val winStreak = savedGameRepository.observeWinStreak()
 
-    var gameUidToPlay: Long? by mutableStateOf(null)
-    var readyToPlay by mutableStateOf(false)
-
     var inSelectionMode by mutableStateOf(false)
     var selectedBoardsList by mutableStateOf(emptyList<SudokuBoard>())
 
@@ -48,28 +44,6 @@ class ExploreFolderViewModel @Inject constructor(
     val generation = GenerationSession(viewModelScope, onError = { exception ->
         Log.e(TAG, "Unable to generate or save Sudoku puzzles for a folder", exception)
     })
-
-    fun prepareSudokuToPlay(board: SudokuBoard) {
-        gameUidToPlay = board.uid
-        if (board.solvedBoard == "") {
-            viewModelScope.launch {
-                val qqWingController = QQWingController()
-                val sudokuParser = SudokuParser()
-                val boardToSolve = board.initialBoard.map { it.digitToInt(13) }.toIntArray()
-
-                val solved = qqWingController.solve(boardToSolve, board.type)
-
-                if (qqWingController.solutionCount == 1) {
-                    boardRepository.update(
-                        board.copy(solvedBoard = sudokuParser.boardToString(solved))
-                    )
-                    readyToPlay = true
-                }
-            }
-        } else {
-            readyToPlay = true
-        }
-    }
 
     fun addToSelection(board: SudokuBoard) {
         var currentSelected = selectedBoardsList

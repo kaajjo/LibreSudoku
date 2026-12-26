@@ -91,7 +91,7 @@ class GameViewModelHintTest {
 
         waitUntil {
             val state = viewModel.uiState.value
-            !state.isLoading && !state.loadError && state.remainingUsesList.isNotEmpty() &&
+            !state.isLoading && state.loadError == null && state.remainingUsesList.isNotEmpty() &&
                     state.settings.mistakesMethod == 1 && state.settings.mistakesLimit
         }
         viewModel.sendEvent(GameUiEvent.ScreenResumed)

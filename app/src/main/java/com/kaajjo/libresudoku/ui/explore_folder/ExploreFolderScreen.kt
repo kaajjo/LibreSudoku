@@ -277,7 +277,7 @@ fun ExploreFolderScreen(
                             },
                             onPlayClick = {
                                 if (game.second == null) newGameUid = game.first.uid
-                                else viewModel.prepareSudokuToPlay(game.first)
+                                else navigator.navigate(GameScreenDestination(game.first.uid))
                             },
                             onEditClick = {
                                 navigator.navigate(
@@ -315,19 +315,10 @@ fun ExploreFolderScreen(
             streak = viewModel.winStreak,
             onStart = {
                 newGameUid = null
-                viewModel.prepareSudokuToPlay(pendingBoard)
+                navigator.navigate(GameScreenDestination(pendingBoard.uid))
             },
             onDismiss = { newGameUid = null }
         )
-    }
-
-    LaunchedEffect(viewModel.readyToPlay, viewModel.gameUidToPlay) {
-        if (viewModel.readyToPlay) {
-            viewModel.gameUidToPlay?.let {
-                navigator.navigate(GameScreenDestination(it))
-                viewModel.readyToPlay = false
-            }
-        }
     }
 
     LaunchedEffect(viewModel.selectedBoardsList) {

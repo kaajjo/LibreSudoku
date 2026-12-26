@@ -18,10 +18,16 @@ import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
 import com.kaajjo.libresudoku.domain.usecase.SaveGameUseCase
+import com.kaajjo.libresudoku.generation.NON_UNIQUE_6X6
+import com.kaajjo.libresudoku.generation.PUZZLE_6X6
+import com.kaajjo.libresudoku.generation.SEARCH_LIMIT_12X12
+import com.kaajjo.libresudoku.generation.SOLUTION_6X6
+import com.kaajjo.libresudoku.generation.UNSOLVABLE_6X6
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
 import com.kaajjo.libresudoku.ui.game.models.GameSettings
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import com.kaajjo.libresudoku.ui.game.models.GameUiSideEffect
+import com.kaajjo.libresudoku.ui.util.PuzzleError
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -84,6 +90,70 @@ class GameViewModelTest {
     fun tearDown() {
         viewModels.forEach { it.viewModelScope.cancel() }
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `missing solution is restored from parsed givens and cached once`() = runGameTest {
+        val imported = board().copy(initialBoard = ".-" + SOLUTION.drop(2), solvedBoard = "")
+        coEvery { boardRepository.get(BOARD_ID) } returns imported
+        val model = createViewModel()
+        val state = model.uiState.first { !it.isLoading }
+
+        assertNull(state.loadError)
+        assertEquals(SOLUTION, SudokuParser().boardToString(state.solvedBoard))
+        coVerify(exactly = 1) { boardRepository.update(imported.copy(solvedBoard = SOLUTION)) }
+    }
+
+    @Test
+    fun `recovering a missing Killer solution preserves cages and variant`() = runGameTest {
+        val cages = listOf(Cage(sum = 8, cells = listOf(Cell(0, 0), Cell(0, 1))))
+        val imported = board().copy(
+            type = GameType.Killer6x6,
+            initialBoard = PUZZLE_6X6,
+            solvedBoard = "",
+            killerCages = SudokuParser().killerSudokuCagesToString(cages)
+        )
+        coEvery { boardRepository.get(BOARD_ID) } returns imported
+        val state = createViewModel().uiState.first { !it.isLoading }
+
+        assertNull(state.loadError)
+        assertEquals(GameType.Killer6x6, state.gameType)
+        assertEquals(cages, state.cages)
+        assertEquals(SOLUTION_6X6, SudokuParser().boardToString(state.solvedBoard))
+        coVerify(exactly = 1) { boardRepository.update(imported.copy(solvedBoard = SOLUTION_6X6)) }
+    }
+
+    @Test
+    fun `invalid boards do not cache a solution or start a saved game`() = runGameTest {
+        for ((puzzle, error) in listOf(
+            UNSOLVABLE_6X6 to PuzzleError.NoSolution,
+            NON_UNIQUE_6X6 to PuzzleError.MultipleSolutions
+        )) {
+            coEvery { boardRepository.get(BOARD_ID) } returns board().copy(
+                type = GameType.Default6x6, initialBoard = puzzle, solvedBoard = "0".repeat(36)
+            )
+            val model = createViewModel()
+            model.sendEvent(GameUiEvent.ScreenResumed)
+            val state = model.uiState.first { !it.isLoading }
+            assertEquals(error, state.loadError)
+            assertFalse(state.gamePlaying)
+        }
+        coVerify(exactly = 0) { boardRepository.update(any()) }
+        coVerify(exactly = 0) { savedGameRepository.save(any()) }
+    }
+
+    @Test
+    fun `retry checks the same puzzle in a different order after exhaustion`() = runGameTest {
+        coEvery { boardRepository.get(BOARD_ID) } returns board().copy(
+            type = GameType.Default12x12, initialBoard = SEARCH_LIMIT_12X12, solvedBoard = ""
+        )
+        val model = createViewModel()
+        assertEquals(PuzzleError.CheckLimit, model.uiState.first { !it.isLoading }.loadError)
+
+        model.sendEvent(GameUiEvent.RetryLoading)
+        assertEquals(PuzzleError.MultipleSolutions, model.uiState.first { !it.isLoading }.loadError)
+        coVerify(exactly = 0) { boardRepository.update(any()) }
+        coVerify(exactly = 0) { savedGameRepository.save(any()) }
     }
 
     @Test
@@ -800,7 +870,7 @@ class GameViewModelTest {
 
         val restored = viewModel.uiState.value
         assertFalse(restored.isLoading)
-        assertFalse(restored.loadError)
+        assertNull(restored.loadError)
         assertEquals(type, restored.gameType)
         assertEquals(type.size, restored.size)
         assertEquals(type.size, restored.remainingUsesList.size)
@@ -877,7 +947,7 @@ class GameViewModelTest {
         it.sendEvent(GameUiEvent.ScreenResumed)
         runCurrent()
         assertFalse(it.uiState.value.isLoading)
-        assertFalse(it.uiState.value.loadError)
+        assertNull(it.uiState.value.loadError)
         assertTrue(it.uiState.value.gamePlaying)
     }
 

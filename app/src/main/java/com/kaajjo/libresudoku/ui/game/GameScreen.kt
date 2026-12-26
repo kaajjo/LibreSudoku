@@ -211,7 +211,7 @@ private fun GameScreenContent(
                     }
                 },
                 actions = {
-                    if (!uiState.isLoading && !uiState.loadError) {
+                    if (!uiState.isLoading && uiState.loadError == null) {
                         AnimatedVisibility(
                             visible = uiState.status.isFinished && uiState.status != GameStatus.WON
                         ) {
@@ -284,7 +284,7 @@ private fun GameScreenContent(
             )
         }
     ) { scaffoldPaddings ->
-        if (uiState.isLoading || uiState.loadError) {
+        if (uiState.isLoading || uiState.loadError != null) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(scaffoldPaddings),
                 contentAlignment = Alignment.Center
@@ -296,9 +296,12 @@ private fun GameScreenContent(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text(stringResource(R.string.game_load_error))
-                        TextButton(onClick = { onEvent(GameUiEvent.RetryLoading) }) {
-                            Text(stringResource(R.string.action_retry))
+                        val error = checkNotNull(uiState.loadError)
+                        Text(stringResource(error.message), modifier = Modifier.padding(horizontal = 24.dp))
+                        if (error.canRetry) {
+                            TextButton(onClick = { onEvent(GameUiEvent.RetryLoading) }) {
+                                Text(stringResource(R.string.action_retry))
+                            }
                         }
                     }
                 }
@@ -398,7 +401,7 @@ private fun GameScreenContent(
         )
     }
 
-    if (!uiState.isLoading && !uiState.loadError && settings.firstGame) {
+    if (!uiState.isLoading && uiState.loadError == null && settings.firstGame) {
         FirstGameDialog(
             onFinished = { onEvent(GameUiEvent.FirstGameFinished) },
             showHints = !settings.disableHints,
