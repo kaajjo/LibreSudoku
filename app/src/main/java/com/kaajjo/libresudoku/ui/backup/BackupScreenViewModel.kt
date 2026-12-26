@@ -18,6 +18,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.io.OutputStream
 import java.time.ZonedDateTime
 import javax.inject.Inject
@@ -87,7 +88,8 @@ class BackupScreenViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             backupJson?.let { backup ->
                 try {
-                    outputStream?.use {
+                    val stream = outputStream ?: throw IOException("Could not open the backup file")
+                    stream.use {
                         it.write(backup.toByteArray())
                         it.close()
                     }

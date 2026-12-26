@@ -65,10 +65,13 @@ class BackupWorker @AssistedInject constructor(
                 )
 
                 if (file != null) {
-                    context.contentResolver.openOutputStream(file.uri).use { outputStream ->
-                        outputStream?.write(backupJson.toByteArray())
-                        outputStream?.close()
+                    val outputStream = context.contentResolver.openOutputStream(file.uri)
+                    if (outputStream == null) {
+                        Log.e(WORK_NAME_AUTO_BACKUP, "Automatic backup failed: could not open the file")
+                        file.delete()
+                        return Result.failure()
                     }
+                    outputStream.use { it.write(backupJson.toByteArray()) }
                     backupSuccessfull = true
 
                     appSettingsManager.setLastBackupDate(ZonedDateTime.now())
