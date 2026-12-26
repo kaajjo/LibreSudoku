@@ -126,9 +126,9 @@ class QQWingControllerV2Test {
                 assertValidSolvedBoard(result.solution, type)
                 assertSolutionKeepsGivens(result.puzzle, result.solution)
 
-                val independentSolver = QQWing(type, GameDifficulty.Unspecified)
-                assertTrue(independentSolver.setPuzzle(result.puzzle))
-                assertEquals(1, independentSolver.countSolutionsLimited())
+                val solutions = IndependentOracle(ClassicGameTypes.geometryOf(type))
+                    .solve(result.puzzle, limit = 2)
+                assertArrayEquals(solutions.single(), result.solution)
             }
         }
     }

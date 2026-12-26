@@ -1,13 +1,12 @@
 package com.kaajjo.libresudoku.generation
 
 import com.kaajjo.libresudoku.core.generator.dlx.DlxGenerator
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
+import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.QQWing
+import com.kaajjo.libresudoku.generation.validation.IndependentOracle
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import kotlin.random.Random
@@ -111,7 +110,7 @@ class DlxGeneratorTest {
 
         assertEquals(0, puzzle.count { it == 0 })
         assertValidSolvedBoard(puzzle, GameType.Default9x9)
-        assertUniqueWithQQWing(puzzle, GameType.Default9x9)
+        assertUniqueWithOracle(puzzle, GameType.Default9x9)
     }
 
     @Test
@@ -124,7 +123,7 @@ class DlxGeneratorTest {
         )
 
         assertEquals(12, puzzle.count { it == 0 })
-        assertUniqueWithQQWing(puzzle, GameType.Default6x6)
+        assertUniqueWithOracle(puzzle, GameType.Default6x6)
     }
 
     private fun assertGeneratesValidPuzzles(type: GameType, targetEmpty: Int) {
@@ -140,13 +139,12 @@ class DlxGeneratorTest {
             assertEquals("Puzzle must have exactly one solution", 1, engine.solve(puzzle))
             assertValidSolvedBoard(engine.solvedBoard, type)
             assertSolutionKeepsGivens(puzzle, engine.solvedBoard)
-            assertUniqueWithQQWing(puzzle, type)
+            assertUniqueWithOracle(puzzle, type)
         }
     }
 
-    private fun assertUniqueWithQQWing(puzzle: IntArray, type: GameType) {
-        val qqWing = QQWing(type, GameDifficulty.Unspecified)
-        assertTrue("QQWing rejected a generated puzzle", qqWing.setPuzzle(puzzle))
-        assertEquals("QQWing found a non-unique puzzle", 1, qqWing.countSolutionsLimited())
+    private fun assertUniqueWithOracle(puzzle: IntArray, type: GameType) {
+        val solutions = IndependentOracle(ClassicGameTypes.geometryOf(type)).solve(puzzle, limit = 2)
+        assertEquals(1, solutions.size)
     }
 }

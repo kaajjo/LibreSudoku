@@ -1,12 +1,11 @@
 package com.kaajjo.libresudoku.generation
 
 import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
+import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.QQWing
+import com.kaajjo.libresudoku.generation.validation.IndependentOracle
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import kotlin.random.Random
@@ -36,10 +35,10 @@ class DlxEngineTest {
     }
 
     @Test
-    fun solve9x9_AgreesWithQQWing() = assertAgreesWithQQWing(PUZZLE_9X9, GameType.Default9x9)
+    fun solve9x9_AgreesWithOracle() = assertAgreesWithOracle(PUZZLE_9X9, GameType.Default9x9)
 
     @Test
-    fun solve12x12_AgreesWithQQWing() = assertAgreesWithQQWing(PUZZLE_12X12, GameType.Default12x12)
+    fun solve12x12_AgreesWithOracle() = assertAgreesWithOracle(PUZZLE_12X12, GameType.Default12x12)
 
     @Test
     fun engineReuse_RepeatedSolvesGiveIdenticalResults() {
@@ -169,24 +168,7 @@ class DlxEngineTest {
     }
 
     @Test
-    fun solve9x9_UniquePuzzle_MatchesQQWingSolution() {
-        val puzzle = parseBoardString(UNIQUE_9X9, GameType.Default9x9)
-        val engine = engineFor(GameType.Default9x9)
-
-        // both solvers can only agree on the grid when the puzzle is uniquely solvable
-        assertEquals("Puzzle is expected to be uniquely solvable", 1, engine.solve(puzzle))
-
-        val qqwing = QQWing(GameType.Default9x9, GameDifficulty.Unspecified)
-        qqwing.setPuzzle(puzzle)
-        assertTrue("QQWing must solve the puzzle", qqwing.solve())
-
-        assertArrayEquals(
-            "DLX and QQWing must agree on the unique solution",
-            qqwing.solution,
-            engine.solvedBoard
-        )
-        assertValidSolvedBoard(engine.solvedBoard, GameType.Default9x9)
-    }
+    fun solve9x9_UniquePuzzle_MatchesOracleSolution() = assertAgreesWithOracle(UNIQUE_9X9, GameType.Default9x9)
 
     @Test
     fun solve4x4_EmptyBoard_HasExactly288SolutionsAndEngineIsReusable() {
@@ -335,14 +317,14 @@ class DlxEngineTest {
         assertArrayEquals(expected, engine.solvedBoard)
     }
 
-    private fun assertAgreesWithQQWing(boardString: String, type: GameType) {
+    private fun assertAgreesWithOracle(boardString: String, type: GameType) {
         val puzzle = parseBoardString(boardString, type)
         val engine = engineFor(type)
         val solutions = engine.solve(puzzle)
 
-        val qqwing = QQWing(type, GameDifficulty.Unspecified)
-        qqwing.setPuzzle(puzzle)
-        assertEquals("DLX and QQWing must agree on solvability", qqwing.solve(), solutions > 0)
+        val expected = IndependentOracle(ClassicGameTypes.geometryOf(type)).solve(puzzle, limit = 2)
+        assertEquals(expected.size, solutions)
+        if (expected.size == 1) assertArrayEquals(expected.single(), engine.solvedBoard)
 
         if (solutions > 0) {
             assertValidSolvedBoard(engine.solvedBoard, type)
