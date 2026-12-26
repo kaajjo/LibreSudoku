@@ -1,9 +1,9 @@
 package com.kaajjo.libresudoku.core.utils
 
+import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.Note
-import com.kaajjo.libresudoku.core.qqwing.Cage
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 

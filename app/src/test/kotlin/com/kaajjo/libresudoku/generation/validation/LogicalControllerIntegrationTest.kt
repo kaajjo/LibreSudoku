@@ -1,5 +1,8 @@
 package com.kaajjo.libresudoku.generation.validation
 
+import com.kaajjo.libresudoku.core.ClassicGameTypes
+import com.kaajjo.libresudoku.core.GameDifficulty
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.generator.ClassicGenerationProfiles
 import com.kaajjo.libresudoku.core.generator.ClassicPuzzleController
 import com.kaajjo.libresudoku.core.generator.NoRatedPuzzleException
@@ -9,9 +12,6 @@ import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
 import com.kaajjo.libresudoku.core.generator.rating.LogicTier
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
 import com.kaajjo.libresudoku.core.generator.rating.RatingPolicy
-import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.solver.SolveResult
 import com.kaajjo.libresudoku.core.solver.SudokuSolver
 import kotlinx.coroutines.Dispatchers

@@ -1,9 +1,9 @@
 package com.kaajjo.libresudoku.core.generator
 
 import com.kaajjo.libresudoku.core.Cell
-import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.core.ClassicGameTypes
+import com.kaajjo.libresudoku.core.GameDifficulty
+import com.kaajjo.libresudoku.core.GameType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive

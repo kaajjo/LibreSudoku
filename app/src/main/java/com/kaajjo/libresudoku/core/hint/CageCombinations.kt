@@ -1,6 +1,8 @@
 package com.kaajjo.libresudoku.core.hint
 
+import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.generator.rating.CageStep
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationControl
@@ -11,8 +13,6 @@ import com.kaajjo.libresudoku.core.generator.rating.Topology
 import com.kaajjo.libresudoku.core.generator.rating.bit
 import com.kaajjo.libresudoku.core.generator.rating.firstValue
 import com.kaajjo.libresudoku.core.generator.rating.values
-import com.kaajjo.libresudoku.core.qqwing.Cage
-import com.kaajjo.libresudoku.core.qqwing.GameType
 
 /** One example sum for each digit that still fits the selected cell */
 class CageCombinations internal constructor(

@@ -1,8 +1,8 @@
 package com.kaajjo.libresudoku.core.generator.rating
 
-import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.core.ClassicGameTypes
+import com.kaajjo.libresudoku.core.GameDifficulty
+import com.kaajjo.libresudoku.core.GameType
 
 /**
  * Combines the logical report with the application-facing category and policy identifiers.

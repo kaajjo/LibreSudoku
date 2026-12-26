@@ -1,5 +1,12 @@
 package com.kaajjo.libresudoku.generation.validation
 
+import com.kaajjo.libresudoku.core.ClassicGameTypes
+import com.kaajjo.libresudoku.core.GameDifficulty.Challenge
+import com.kaajjo.libresudoku.core.GameDifficulty.Hard
+import com.kaajjo.libresudoku.core.GameDifficulty.Moderate
+import com.kaajjo.libresudoku.core.GameType.Default6x6
+import com.kaajjo.libresudoku.core.GameType.Default9x9
+import com.kaajjo.libresudoku.core.GameType.Killer9x9
 import com.kaajjo.libresudoku.core.generator.ClassicGenerationProfiles
 import com.kaajjo.libresudoku.core.generator.ClassicPuzzleController
 import com.kaajjo.libresudoku.core.generator.GamePuzzleGenerator
@@ -8,13 +15,6 @@ import com.kaajjo.libresudoku.core.generator.NoRatedPuzzleException
 import com.kaajjo.libresudoku.core.generator.rating.ClassicDifficultyAdapter
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
 import com.kaajjo.libresudoku.core.generator.rating.RatingMetadata
-import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty.Challenge
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty.Hard
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty.Moderate
-import com.kaajjo.libresudoku.core.qqwing.GameType.Default6x6
-import com.kaajjo.libresudoku.core.qqwing.GameType.Default9x9
-import com.kaajjo.libresudoku.core.qqwing.GameType.Killer9x9
 import kotlinx.coroutines.async
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking

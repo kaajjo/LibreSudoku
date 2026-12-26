@@ -1,7 +1,7 @@
 package com.kaajjo.libresudoku.domain.usecase
 
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.core.GameDifficulty
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.data.backup.BackupData
 import com.kaajjo.libresudoku.data.backup.decodeBackup
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard

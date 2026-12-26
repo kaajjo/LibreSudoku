@@ -20,12 +20,12 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.generator.rating.InferenceLink
 import com.kaajjo.libresudoku.core.generator.rating.LinkKind
-import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.ui.theme.SudokuBoardColorsImpl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

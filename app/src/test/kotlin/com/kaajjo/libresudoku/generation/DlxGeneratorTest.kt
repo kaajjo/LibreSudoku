@@ -1,8 +1,8 @@
 package com.kaajjo.libresudoku.generation
 
+import com.kaajjo.libresudoku.core.ClassicGameTypes
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.generator.dlx.DlxGenerator
-import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.generation.validation.IndependentOracle
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals

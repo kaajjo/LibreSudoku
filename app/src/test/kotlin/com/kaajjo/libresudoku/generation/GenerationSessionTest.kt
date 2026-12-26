@@ -1,12 +1,12 @@
 package com.kaajjo.libresudoku.generation
 
+import com.kaajjo.libresudoku.core.GameDifficulty
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.generator.ClassicPuzzleController
 import com.kaajjo.libresudoku.core.generator.GeneratedPuzzle
 import com.kaajjo.libresudoku.core.generator.GenerationProfile
 import com.kaajjo.libresudoku.core.generator.rating.LogicTier
 import com.kaajjo.libresudoku.core.generator.rating.RatingMetadata
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.ui.components.generation.GenerationSession
 import com.kaajjo.libresudoku.ui.components.generation.GenerationState
 import kotlinx.coroutines.CompletableDeferred

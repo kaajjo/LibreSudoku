@@ -1,6 +1,6 @@
 package com.kaajjo.libresudoku.ui.components.board
 
-import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.core.GameType
 
 fun getSectionHeightForSize(size: Int): Int {
     return when (size) {

@@ -1,7 +1,9 @@
 package com.kaajjo.libresudoku.ui.game.hint
 
 import com.kaajjo.libresudoku.R
+import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.generator.rating.BasicTechniques
 import com.kaajjo.libresudoku.core.generator.rating.Blockage
@@ -18,8 +20,6 @@ import com.kaajjo.libresudoku.core.hint.HintSettings
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.hint.SmartHintEngine
 import com.kaajjo.libresudoku.core.hint.inspectCage
-import com.kaajjo.libresudoku.core.qqwing.Cage
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.generation.validation.corpusCases
 import com.kaajjo.libresudoku.generation.validation.findTechnique

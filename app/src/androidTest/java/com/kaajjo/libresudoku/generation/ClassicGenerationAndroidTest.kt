@@ -4,13 +4,13 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.kaajjo.libresudoku.core.GameDifficulty
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.generator.ClassicPuzzleController
 import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.solver.SolveResult
 import com.kaajjo.libresudoku.core.solver.SudokuSolver
 import kotlinx.coroutines.CancellationException

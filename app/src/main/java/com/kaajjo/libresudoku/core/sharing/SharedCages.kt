@@ -1,7 +1,7 @@
 package com.kaajjo.libresudoku.core.sharing
 
+import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
-import com.kaajjo.libresudoku.core.qqwing.Cage
 
 internal class SharedCages(val links: IntArray, val sums: ByteArray) {
     fun toBoard(size: Int, solution: IntArray): List<Cage> {

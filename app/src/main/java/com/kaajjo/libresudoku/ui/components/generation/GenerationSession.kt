@@ -1,10 +1,10 @@
 package com.kaajjo.libresudoku.ui.components.generation
 
+import com.kaajjo.libresudoku.core.GameDifficulty
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.generator.GamePuzzleGenerator
 import com.kaajjo.libresudoku.core.generator.GeneratedPuzzle
 import com.kaajjo.libresudoku.core.generator.NoRatedPuzzleException
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope

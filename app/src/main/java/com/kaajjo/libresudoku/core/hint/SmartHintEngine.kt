@@ -1,6 +1,8 @@
 package com.kaajjo.libresudoku.core.hint
 
+import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.generator.rating.BasicTechniques
 import com.kaajjo.libresudoku.core.generator.rating.CageStep
@@ -19,8 +21,6 @@ import com.kaajjo.libresudoku.core.generator.rating.bit
 import com.kaajjo.libresudoku.core.generator.rating.blockageAfter
 import com.kaajjo.libresudoku.core.generator.rating.values
 import com.kaajjo.libresudoku.core.hint.SmartHint.Unavailable
-import com.kaajjo.libresudoku.core.qqwing.Cage
-import com.kaajjo.libresudoku.core.qqwing.GameType
 
 class SmartHintEngine(private val limits: EvaluationLimits = EvaluationLimits()) {
     private val rater = LogicalRater(limits)

@@ -17,10 +17,10 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.generator.rating.InferenceLink
 import com.kaajjo.libresudoku.core.generator.rating.LinkKind
-import com.kaajjo.libresudoku.core.qqwing.Cage
 
 /** Transient annotations in board coordinates, independent of the player's pencil marks */
 data class BoardHint(

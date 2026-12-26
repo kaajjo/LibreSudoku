@@ -1,13 +1,13 @@
 package com.kaajjo.libresudoku.generation
 
+import com.kaajjo.libresudoku.core.Cage
+import com.kaajjo.libresudoku.core.ClassicGameTypes
+import com.kaajjo.libresudoku.core.GameDifficulty
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.generator.ClassicPuzzleController
 import com.kaajjo.libresudoku.core.generator.GamePuzzleGenerator
 import com.kaajjo.libresudoku.core.generator.GeneratedPuzzle
 import com.kaajjo.libresudoku.core.generator.GenerationProfile
-import com.kaajjo.libresudoku.core.qqwing.Cage
-import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.generation.validation.IndependentOracle
 import com.kaajjo.libresudoku.ui.components.generation.GenerationSession

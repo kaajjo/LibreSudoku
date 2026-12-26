@@ -1,8 +1,8 @@
 package com.kaajjo.libresudoku.core.generator
 
+import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
-import com.kaajjo.libresudoku.core.qqwing.Cage
-import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.core.GameType
 import kotlin.random.Random
 
 class CageGenerator(

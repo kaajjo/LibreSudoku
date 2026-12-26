@@ -1,7 +1,7 @@
 package com.kaajjo.libresudoku.generation
 
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.solver.SolveResult
 import com.kaajjo.libresudoku.core.solver.SudokuSolver
 import kotlinx.coroutines.runBlocking

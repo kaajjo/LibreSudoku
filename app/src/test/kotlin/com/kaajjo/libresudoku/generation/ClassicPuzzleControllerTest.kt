@@ -1,13 +1,13 @@
 package com.kaajjo.libresudoku.generation
 
+import com.kaajjo.libresudoku.core.ClassicGameTypes
+import com.kaajjo.libresudoku.core.GameDifficulty
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.generator.ClassicGenerationProfiles
 import com.kaajjo.libresudoku.core.generator.ClassicPuzzleController
 import com.kaajjo.libresudoku.core.generator.GenerationProfile
 import com.kaajjo.libresudoku.core.generator.NoRatedPuzzleException
 import com.kaajjo.libresudoku.core.generator.rating.ClassicDifficultyAdapter
-import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.generation.validation.IndependentOracle
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout

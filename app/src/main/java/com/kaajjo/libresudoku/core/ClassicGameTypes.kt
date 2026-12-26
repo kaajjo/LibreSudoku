@@ -1,4 +1,4 @@
-package com.kaajjo.libresudoku.core.qqwing
+package com.kaajjo.libresudoku.core
 
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
 

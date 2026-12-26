@@ -5,8 +5,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.R
+import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.GameStatus
-import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.core.sharing.PuzzleCheckLimitException
 import com.kaajjo.libresudoku.core.sharing.PuzzleShareCodec
 import com.kaajjo.libresudoku.core.utils.SudokuParser

@@ -1,8 +1,8 @@
 package com.kaajjo.libresudoku.core.generator
 
+import com.kaajjo.libresudoku.core.Cage
+import com.kaajjo.libresudoku.core.GameDifficulty
 import com.kaajjo.libresudoku.core.generator.rating.RatingMetadata
-import com.kaajjo.libresudoku.core.qqwing.Cage
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 
 /**
  * Arrays are OWNED by the recipient.

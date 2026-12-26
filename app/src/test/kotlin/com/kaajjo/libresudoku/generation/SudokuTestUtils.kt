@@ -1,7 +1,7 @@
 package com.kaajjo.libresudoku.generation
 
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -1,9 +1,9 @@
 package com.kaajjo.libresudoku.core.generator.dlx
 
+import com.kaajjo.libresudoku.core.ClassicGameTypes
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.generator.RemovalOrder
 import com.kaajjo.libresudoku.core.generator.RemovalPlan
-import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import kotlin.random.Random
 
 object DlxGenerator {
