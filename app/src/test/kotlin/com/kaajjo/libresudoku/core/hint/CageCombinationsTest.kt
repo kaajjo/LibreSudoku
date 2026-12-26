@@ -1,6 +1,8 @@
 package com.kaajjo.libresudoku.core.hint
 
+import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.generator.rating.CageStep
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
@@ -8,8 +10,6 @@ import com.kaajjo.libresudoku.core.generator.rating.EvaluationControl
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
 import com.kaajjo.libresudoku.core.generator.rating.bit
 import com.kaajjo.libresudoku.core.generator.rating.values
-import com.kaajjo.libresudoku.core.qqwing.Cage
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

@@ -1,8 +1,8 @@
 package com.kaajjo.libresudoku.core.utils
 
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.Note
-import com.kaajjo.libresudoku.core.qqwing.GameType
 
 class SudokuUtils {
 

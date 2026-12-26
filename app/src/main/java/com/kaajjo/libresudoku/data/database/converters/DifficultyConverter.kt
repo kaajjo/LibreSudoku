@@ -1,7 +1,7 @@
 package com.kaajjo.libresudoku.data.database.converters
 
 import androidx.room.TypeConverter
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
+import com.kaajjo.libresudoku.core.GameDifficulty
 
 /**
  * Converts Game Difficulty

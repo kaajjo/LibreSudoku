@@ -2,8 +2,8 @@ package com.kaajjo.libresudoku.generation.validation
 
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationBudgetExceeded
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
+import com.kaajjo.libresudoku.core.generator.rating.LogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
-import com.kaajjo.libresudoku.core.generator.rating.QqWingLogicalRater
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -13,7 +13,7 @@ import org.junit.Test
 class CompactRatingParityTest {
     @Test
     fun compactAndCapturedPassesMatchIncludingStallsAndWorkBudgets() {
-        val rater = QqWingLogicalRater()
+        val rater = LogicalRater()
         for (case in corpusCases()) {
             for (simple in listOf(false, true)) {
                 val label = "${case.geometry.size}/${case.seed}, simple=$simple"
@@ -46,7 +46,7 @@ class CompactRatingParityTest {
     fun observersStillReceiveEveryMoveWithoutRetention() {
         val case = corpusCases().first { it.expectedTier == "CHAINS" }
         var moves = 0L
-        val rating = QqWingLogicalRater().rateObserved(
+        val rating = LogicalRater().rateObserved(
             case.puzzle,
             case.geometry,
             false,
@@ -66,10 +66,10 @@ class CompactRatingParityTest {
     @Test
     fun compactModeRespectsTheExactOperationLimit() {
         val case = corpusCases().first { it.expectedTier == "CHAINS" }
-        val trace = QqWingLogicalRater().rate(case.puzzle, case.geometry, captureSteps = true)
+        val trace = LogicalRater().rate(case.puzzle, case.geometry, captureSteps = true)
         val count = (trace as LogicalRating.Rated).report.operations
 
-        fun rate(limit: Long) = QqWingLogicalRater(EvaluationLimits(maxOperations = limit))
+        fun rate(limit: Long) = LogicalRater(EvaluationLimits(maxOperations = limit))
             .rate(case.puzzle, case.geometry)
         assertTrue(rate(count) is LogicalRating.Rated)
         try {

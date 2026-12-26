@@ -1,6 +1,8 @@
 package com.kaajjo.libresudoku.core.hint
 
+import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
 import com.kaajjo.libresudoku.core.generator.rating.Blockage
@@ -18,8 +20,6 @@ import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.generator.rating.Topology
 import com.kaajjo.libresudoku.core.generator.rating.bit
 import com.kaajjo.libresudoku.core.hint.SmartHint.Unavailable
-import com.kaajjo.libresudoku.core.qqwing.Cage
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.generation.validation.corpusCases
 import org.junit.Assert.assertEquals

@@ -1,7 +1,7 @@
 package com.kaajjo.libresudoku.data.database.converters
 
 import androidx.room.TypeConverter
-import com.kaajjo.libresudoku.core.qqwing.models.RatingMetadata
+import com.kaajjo.libresudoku.core.generator.rating.RatingMetadata
 import com.kaajjo.libresudoku.data.backup.serializer.RatingMetadataSerializer
 import kotlinx.serialization.json.Json
 

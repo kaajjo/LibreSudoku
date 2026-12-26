@@ -4,9 +4,9 @@ import android.app.Application
 import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.kaajjo.libresudoku.core.GameDifficulty
 import com.kaajjo.libresudoku.core.GameStatus
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.data.backup.decodeBackup
 import com.kaajjo.libresudoku.data.database.AppDatabase
 import com.kaajjo.libresudoku.data.database.model.Folder

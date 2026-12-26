@@ -10,7 +10,7 @@ package com.kaajjo.libresudoku.core.generator.rating
  *
  * @param limits Chain length, ALS size and operation limits for logical evaluation.
  */
-class QqWingLogicalRater(private val limits: EvaluationLimits = EvaluationLimits()) {
+class LogicalRater(private val limits: EvaluationLimits = EvaluationLimits()) {
     companion object {
         const val RATING_VERSION = "libresudoku-logic-v3.0.0"
     }

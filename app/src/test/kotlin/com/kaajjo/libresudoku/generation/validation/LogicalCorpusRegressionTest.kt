@@ -3,10 +3,10 @@ package com.kaajjo.libresudoku.generation.validation
 import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
 import com.kaajjo.libresudoku.core.generator.rating.LinkKind
 import com.kaajjo.libresudoku.core.generator.rating.LogicReport
+import com.kaajjo.libresudoku.core.generator.rating.LogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
 import com.kaajjo.libresudoku.core.generator.rating.LogicalState
 import com.kaajjo.libresudoku.core.generator.rating.LogicalStep
-import com.kaajjo.libresudoku.core.generator.rating.QqWingLogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
 import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.generator.rating.bit
@@ -62,7 +62,7 @@ class LogicalCorpusRegressionTest {
         val used = mutableMapOf<Technique, Int>()
         val distribution = mutableMapOf<String, Int>()
         val samples = ArrayList<Triple<IntArray, SudokuGeometry, String>>()
-        val rater = QqWingLogicalRater()
+        val rater = LogicalRater()
         val start = System.nanoTime()
 
         for ((idx, case) in rows.withIndex()) {

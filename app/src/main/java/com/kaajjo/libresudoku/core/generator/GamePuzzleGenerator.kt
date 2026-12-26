@@ -1,7 +1,9 @@
-package com.kaajjo.libresudoku.core.qqwing
+package com.kaajjo.libresudoku.core.generator
 
 import com.kaajjo.libresudoku.core.Cell
-import com.kaajjo.libresudoku.core.qqwing.models.QQWingResult
+import com.kaajjo.libresudoku.core.ClassicGameTypes
+import com.kaajjo.libresudoku.core.GameDifficulty
+import com.kaajjo.libresudoku.core.GameType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -15,7 +17,7 @@ import kotlinx.coroutines.withContext
  * @param classicalController Generator for the unique classical base, including the base used for Killer cages.
  */
 class GamePuzzleGenerator(
-    private val classicalController: QQWingControllerV2 = QQWingControllerV2()
+    private val classicalController: ClassicPuzzleController = ClassicPuzzleController()
 ) {
     /**
      * Generates the requested variant, adding solution-derived cages for Killer puzzles.
@@ -23,14 +25,8 @@ class GamePuzzleGenerator(
      * @param type Concrete classical or Killer variant; Unspecified is rejected.
      * @param targetDifficulty Required category of the classical base; Unspecified accepts any completed rating.
      */
-    suspend fun generate(type: GameType, targetDifficulty: GameDifficulty): QQWingResult {
-        val baseType = when (type) {
-            GameType.Killer6x6 -> GameType.Default6x6
-            GameType.Killer9x9 -> GameType.Default9x9
-            GameType.Killer12x12 -> GameType.Default12x12
-            GameType.Default6x6, GameType.Default9x9, GameType.Default12x12 -> type
-            GameType.Unspecified -> throw IllegalArgumentException("Concrete game type required")
-        }
+    suspend fun generate(type: GameType, targetDifficulty: GameDifficulty): GeneratedPuzzle {
+        val baseType = ClassicGameTypes.baseType(type)
         if (baseType == type) return classicalController.generate(type, targetDifficulty)
 
         // Keep weighted removal for Killer. The classic benchmarks did not measure

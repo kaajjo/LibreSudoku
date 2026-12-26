@@ -12,6 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -23,10 +26,10 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kaajjo.libresudoku.R
+import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.hint.SmartHintEngine
-import com.kaajjo.libresudoku.core.qqwing.Cage
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import com.kaajjo.libresudoku.ui.game.models.GameUiState
@@ -191,7 +194,10 @@ class SmartHintScreenTest {
         compose.runOnIdle { session = HintSession(SmartHintEngine().find(type, puzzle, answer, notes)) }
         label(R.string.hint_progress, 1, 3).assertIsDisplayed()
         label(R.string.hint_explain).assertIsDisplayed()
-        icon(R.string.hint_close).performClick()
+        compose.onNode(
+            hasContentDescription(compose.activity.getString(R.string.hint_close)) and
+                hasAnySibling(hasText(compose.activity.getString(R.string.hint_title)))
+        ).performClick()
         assertEvents(GameUiEvent.CancelAdvancedHint)
     }
 }

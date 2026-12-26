@@ -1,16 +1,18 @@
 package com.kaajjo.libresudoku.ui.game.hint
 
 import com.kaajjo.libresudoku.R
+import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.generator.rating.BasicTechniques
 import com.kaajjo.libresudoku.core.generator.rating.Blockage
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
 import com.kaajjo.libresudoku.core.generator.rating.ForcingChains
+import com.kaajjo.libresudoku.core.generator.rating.LogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
 import com.kaajjo.libresudoku.core.generator.rating.LogicalState
 import com.kaajjo.libresudoku.core.generator.rating.LogicalStep
-import com.kaajjo.libresudoku.core.generator.rating.QqWingLogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.generator.rating.values
 import com.kaajjo.libresudoku.core.hint.HintLevel
@@ -18,8 +20,6 @@ import com.kaajjo.libresudoku.core.hint.HintSettings
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.hint.SmartHintEngine
 import com.kaajjo.libresudoku.core.hint.inspectCage
-import com.kaajjo.libresudoku.core.qqwing.Cage
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.generation.validation.corpusCases
 import com.kaajjo.libresudoku.generation.validation.findTechnique
@@ -364,7 +364,7 @@ class HintGuideTest {
     @Test
     fun forcingChainKeepsEveryHypotheticalPlacementOutOfTheActualMove() {
         val case = corpusCases().first { it.expectedTier == "BEYOND" && it.seed == 43 }
-        val rating = QqWingLogicalRater().rate(case.puzzle, case.geometry) as LogicalRating.BeyondSupported
+        val rating = LogicalRater().rate(case.puzzle, case.geometry) as LogicalRating.BeyondSupported
         val state = fresh(case.geometry)
         val original = rating.report.solutionSnapshot()
         val masks = rating.report.candidateMasksSnapshot()

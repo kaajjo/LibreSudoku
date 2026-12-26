@@ -1,6 +1,6 @@
 package com.kaajjo.libresudoku.core.generator.rating
 
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
+import com.kaajjo.libresudoku.core.GameDifficulty
 
 /**
  * HoDoKu-inspired APP policy, not a reproduction of HoDoKu's solver or a human-time estimate.

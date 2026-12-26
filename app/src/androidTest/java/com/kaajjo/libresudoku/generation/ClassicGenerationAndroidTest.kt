@@ -4,16 +4,15 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.kaajjo.libresudoku.core.GameDifficulty
+import com.kaajjo.libresudoku.core.GameType
+import com.kaajjo.libresudoku.core.generator.ClassicPuzzleController
 import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
+import com.kaajjo.libresudoku.core.generator.rating.LogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
-import com.kaajjo.libresudoku.core.generator.rating.QqWingLogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.QQWing
-import com.kaajjo.libresudoku.core.qqwing.QQWingControllerV2
-import com.kaajjo.libresudoku.core.qqwing.Symmetry
-import com.kaajjo.libresudoku.core.qqwing.models.SolveResult
+import com.kaajjo.libresudoku.core.solver.SolveResult
+import com.kaajjo.libresudoku.core.solver.SudokuSolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -35,18 +34,6 @@ import kotlin.random.Random
 /** Small ART integration checks. Timings are diagnostics for the device running this test, not an SLA. */
 @RunWith(AndroidJUnit4::class)
 class ClassicGenerationAndroidTest {
-    @Test
-    fun legacyRandomSymmetryWorksOnSupportedAndroidVersions() = androidTest {
-        withContext(Dispatchers.Default) {
-            val solver = QQWing(GameType.Default9x9, GameDifficulty.Unspecified)
-            solver.setRandom(42)
-            assertTrue(solver.generatePuzzleSymmetry(Symmetry.RANDOM))
-            assertTrue(solver.solve())
-            assertValidSolution(solver.solution, GameType.Default9x9)
-            assertPreservesClues(solver.puzzle, solver.solution)
-        }
-    }
-
     @Test
     fun generate6x6AndVerifySolutionOnArt() = androidTest {
         generateAndVerify(GameType.Default6x6)
@@ -102,7 +89,7 @@ class ClassicGenerationAndroidTest {
 
     @Test
     fun cancelRaterAfterLogicalStepAndRateAgainOnArt() = androidTest {
-        val rater = QqWingLogicalRater()
+        val rater = LogicalRater()
         val board = CLASSIC_9X9.map { it.digitToInt() }.toIntArray()
         val geometry = SudokuGeometry(9, 3, 3)
         var appliedSteps = 0
@@ -138,7 +125,7 @@ class ClassicGenerationAndroidTest {
     }
 
     private suspend fun generateAndVerify(type: GameType) {
-        val controller = QQWingControllerV2(
+        val controller = ClassicPuzzleController(
             random = Random(42),
             maxGenerationAttempts = 3,
             maxGenerationMillis = 5_000
@@ -153,12 +140,12 @@ class ClassicGenerationAndroidTest {
         val metadata = generated.ratingMetadata
         assertNotNull(metadata)
         assertTrue(checkNotNull(metadata).logicallySolved)
-        assertTrue(metadata.version.startsWith(QqWingLogicalRater.RATING_VERSION))
+        assertTrue(metadata.version.startsWith(LogicalRater.RATING_VERSION))
         assertValidSolution(generated.solution, type)
         assertPreservesClues(generated.puzzle, generated.solution)
 
         val puzzleBeforeSolve = generated.puzzle.copyOf()
-        val solved = controller.solve(generated.puzzle, type)
+        val solved = SudokuSolver.solve(generated.puzzle, type)
         assertTrue(solved is SolveResult.Success)
         solved as SolveResult.Success
         assertEquals(1, solved.solutionCount)

@@ -1,7 +1,7 @@
 package com.kaajjo.libresudoku.data.database.converters
 
 import androidx.room.TypeConverter
-import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.core.GameType
 
 /**
  * Converts GameType

@@ -1,8 +1,8 @@
 package com.kaajjo.libresudoku.ui.sharing.models
 
 import androidx.annotation.StringRes
+import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
-import com.kaajjo.libresudoku.core.qqwing.Cage
 import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 

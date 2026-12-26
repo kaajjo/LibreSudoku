@@ -3,6 +3,7 @@ package com.kaajjo.libresudoku.ui.game.hint
 import androidx.annotation.StringRes
 import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.generator.rating.Blockage
 import com.kaajjo.libresudoku.core.generator.rating.CageStep
@@ -14,7 +15,6 @@ import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.generator.rating.Topology
 import com.kaajjo.libresudoku.core.hint.CageCombinations
 import com.kaajjo.libresudoku.core.hint.SmartHint
-import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.ui.components.board.BoardHint
 
 internal data class HintFrame(val text: String, val board: BoardHint, @StringRes val title: Int? = null)

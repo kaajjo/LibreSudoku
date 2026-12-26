@@ -9,11 +9,11 @@ import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kaajjo.libresudoku.core.GameDifficulty
 import com.kaajjo.libresudoku.core.parser.FileImportResult
 import com.kaajjo.libresudoku.core.parser.GsudokuParser
 import com.kaajjo.libresudoku.core.parser.OpenSudokuParser
 import com.kaajjo.libresudoku.core.parser.SdmParser
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.domain.usecase.ImportPuzzlesUseCase
 import com.kaajjo.libresudoku.navArgs
 import dagger.hilt.android.lifecycle.HiltViewModel

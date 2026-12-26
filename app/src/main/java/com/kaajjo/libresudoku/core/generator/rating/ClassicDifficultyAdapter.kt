@@ -1,8 +1,8 @@
 package com.kaajjo.libresudoku.core.generator.rating
 
-import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.core.ClassicGameTypes
+import com.kaajjo.libresudoku.core.GameDifficulty
+import com.kaajjo.libresudoku.core.GameType
 
 /**
  * Combines the logical report with the application-facing category and policy identifiers.
@@ -23,7 +23,7 @@ data class ClassicAssessment(
 )
 
 /**
- * Adapter to the application's existing enums. This does NOT call legacy QQWing.
+ * Adapter to the application's existing enums.
  * A distinct Killer evaluator needs cage membership, sums and rules; a size alone is insufficient.
  *
  * @param exposeSimple Whether naked-single-only puzzles may use the separate Simple category.
@@ -35,7 +35,7 @@ class ClassicDifficultyAdapter(
     private val captureSteps: Boolean = false,
     limits: EvaluationLimits = EvaluationLimits()
 ) {
-    private val rater = QqWingLogicalRater(limits)
+    private val rater = LogicalRater(limits)
 
     /** Shared rating version; [ratingVersion] with a type adds its geometry-specific policy. */
     val ratingVersion: String = rater.version +

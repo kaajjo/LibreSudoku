@@ -1,7 +1,7 @@
 package com.kaajjo.libresudoku.data.database.model
 
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.core.GameDifficulty
+import com.kaajjo.libresudoku.core.GameType
 import java.time.Duration
 import java.time.ZonedDateTime
 

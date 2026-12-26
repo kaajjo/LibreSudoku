@@ -76,6 +76,7 @@ internal class DlxEngine private constructor(
     }
 
     companion object {
+        const val DEFAULT_NODE_LIMIT = 2_000_000L
         private const val COVERED = -1
         private val layouts = ConcurrentHashMap<SudokuGeometry, Layout>()
 
@@ -162,7 +163,7 @@ internal class DlxEngine private constructor(
         initialBoard: IntArray,
         maxSolutions: Int = 2,
         checkpoint: () -> Unit = {},
-        maxSearchNodes: Long = 2_000_000L,
+        maxSearchNodes: Long = DEFAULT_NODE_LIMIT,
         saveFirstSolution: Boolean = true
     ): Int {
         resetForRequest()
@@ -185,7 +186,7 @@ internal class DlxEngine private constructor(
         removedCell: Int,
         removedValue: Int,
         checkpoint: () -> Unit = {},
-        maxSearchNodes: Long = 2_000_000L
+        maxSearchNodes: Long = DEFAULT_NODE_LIMIT
     ): Boolean {
         resetForRequest()
         require(board.size == cells)

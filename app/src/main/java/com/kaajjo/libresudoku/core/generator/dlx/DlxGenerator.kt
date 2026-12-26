@@ -1,9 +1,9 @@
 package com.kaajjo.libresudoku.core.generator.dlx
 
-import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
-import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.RemovalOrder
-import com.kaajjo.libresudoku.core.qqwing.RemovalPlan
+import com.kaajjo.libresudoku.core.ClassicGameTypes
+import com.kaajjo.libresudoku.core.GameType
+import com.kaajjo.libresudoku.core.generator.RemovalOrder
+import com.kaajjo.libresudoku.core.generator.RemovalPlan
 import kotlin.random.Random
 
 object DlxGenerator {
@@ -25,7 +25,7 @@ object DlxGenerator {
             return if (range.first == range.last) range.first else random.nextInt(range.first, range.last + 1)
         }
 
-        fun next(skipSingles: Boolean): GeneratedPuzzle? {
+        fun next(skipSingles: Boolean): GeneratedGrid? {
             if (plan.order == RemovalOrder.TOP_K) {
                 val puzzle = generateWithSolution(type, target(), random, topK, nodeLimit, checkpoint)
                 return puzzle.takeUnless { skipSingles && it.provenBySingles }
@@ -75,9 +75,9 @@ object DlxGenerator {
         targetEmptyCells: Int,
         random: Random = Random.Default,
         topK: Int = 4,
-        maxSearchNodesPerCheck: Long = 2_000_000L,
+        maxSearchNodesPerCheck: Long = DlxEngine.DEFAULT_NODE_LIMIT,
         checkpoint: () -> Unit = {}
-    ): GeneratedPuzzle {
+    ): GeneratedGrid {
         return ClassicPuzzleGenerator.generate(
             ClassicGameTypes.geometryOf(type),
             targetEmptyCells,

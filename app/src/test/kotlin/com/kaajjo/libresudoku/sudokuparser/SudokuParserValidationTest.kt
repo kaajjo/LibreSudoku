@@ -1,6 +1,6 @@
 package com.kaajjo.libresudoku.sudokuparser
 
-import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.utils.BoardParseException
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import org.junit.Assert.assertEquals

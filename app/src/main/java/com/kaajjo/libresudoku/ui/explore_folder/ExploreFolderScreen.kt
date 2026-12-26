@@ -99,9 +99,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaajjo.libresudoku.R
+import com.kaajjo.libresudoku.core.GameDifficulty
 import com.kaajjo.libresudoku.core.GameStatus
-import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
-import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.utils.toFormattedString
 import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.data.database.model.SavedGame
@@ -277,7 +277,7 @@ fun ExploreFolderScreen(
                             },
                             onPlayClick = {
                                 if (game.second == null) newGameUid = game.first.uid
-                                else viewModel.prepareSudokuToPlay(game.first)
+                                else navigator.navigate(GameScreenDestination(game.first.uid))
                             },
                             onEditClick = {
                                 navigator.navigate(
@@ -315,19 +315,10 @@ fun ExploreFolderScreen(
             streak = viewModel.winStreak,
             onStart = {
                 newGameUid = null
-                viewModel.prepareSudokuToPlay(pendingBoard)
+                navigator.navigate(GameScreenDestination(pendingBoard.uid))
             },
             onDismiss = { newGameUid = null }
         )
-    }
-
-    LaunchedEffect(viewModel.readyToPlay, viewModel.gameUidToPlay) {
-        if (viewModel.readyToPlay) {
-            viewModel.gameUidToPlay?.let {
-                navigator.navigate(GameScreenDestination(it))
-                viewModel.readyToPlay = false
-            }
-        }
     }
 
     LaunchedEffect(viewModel.selectedBoardsList) {
