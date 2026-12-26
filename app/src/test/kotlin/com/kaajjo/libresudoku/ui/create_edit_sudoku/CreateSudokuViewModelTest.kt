@@ -3,16 +3,29 @@ package com.kaajjo.libresudoku.ui.create_edit_sudoku
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.data.database.model.SudokuBoard
+import com.kaajjo.libresudoku.domain.repository.BoardRepository
+import com.kaajjo.libresudoku.generation.PUZZLE_6X6
+import com.kaajjo.libresudoku.generation.SEARCH_LIMIT_12X12
+import com.kaajjo.libresudoku.generation.SOLUTION_6X6
+import com.kaajjo.libresudoku.generation.UNSOLVABLE_6X6
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
+import com.kaajjo.libresudoku.ui.util.PuzzleError
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,6 +36,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CreateSudokuViewModelTest {
+    private val repository = mockk<BoardRepository>()
     private lateinit var viewModel: CreateSudokuViewModel
 
     @Before
@@ -32,7 +46,7 @@ class CreateSudokuViewModelTest {
             appSettingsManager = mockk(relaxed = true) {
                 every { inputMethod } returns flowOf(0)
             },
-            boardRepository = mockk(),
+            boardRepository = repository,
             savedStateHandle = SavedStateHandle(mapOf("gameUid" to -1L))
         )
     }
@@ -41,6 +55,48 @@ class CreateSudokuViewModelTest {
     fun tearDown() {
         viewModel.viewModelScope.cancel()
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun saveWaitsForTheDatabaseAndIgnoresRepeatedTaps() = runBlocking {
+        val inserted = CompletableDeferred<SudokuBoard>()
+        val commit = CompletableDeferred<Long>()
+        coEvery { repository.insert(any<SudokuBoard>()) } coAnswers {
+            inserted.complete(firstArg())
+            commit.await()
+        }
+        assertTrue(viewModel.setFromString(PUZZLE_6X6))
+        viewModel.saveGame()
+        val board = withTimeout(5_000) { inserted.await() }
+        assertEquals(PUZZLE_6X6, board.initialBoard)
+        assertEquals(SOLUTION_6X6, board.solvedBoard)
+        assertEquals(GameType.Default6x6, board.type)
+        assertEquals(EditorSaveState.Saving, viewModel.saveState.value)
+
+        viewModel.saveGame()
+        assertFalse(viewModel.setFromString("0".repeat(81)))
+        commit.complete(1L)
+        withTimeout(5_000) { viewModel.saveState.first { it == EditorSaveState.Saved } }
+        coVerify(exactly = 1) { repository.insert(any<SudokuBoard>()) }
+    }
+
+    @Test
+    fun retryDistinguishesSearchLimitFromInvalidPuzzlesWithoutSaving() = runBlocking {
+        suspend fun checkFailure(expected: PuzzleError) {
+            viewModel.saveGame()
+            val failure = withTimeout(5_000) {
+                viewModel.saveState.first { it is EditorSaveState.Failed }
+            } as EditorSaveState.Failed
+            assertEquals(expected, failure.error)
+        }
+
+        assertTrue(viewModel.setFromString(SEARCH_LIMIT_12X12))
+        checkFailure(PuzzleError.CheckLimit)
+        checkFailure(PuzzleError.MultipleSolutions)
+        viewModel.dismissSaveError()
+        assertTrue(viewModel.setFromString(UNSOLVABLE_6X6))
+        checkFailure(PuzzleError.NoSolution)
+        coVerify(exactly = 0) { repository.insert(any<SudokuBoard>()) }
     }
 
     @Test

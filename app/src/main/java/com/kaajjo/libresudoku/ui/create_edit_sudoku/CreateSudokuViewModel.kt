@@ -1,5 +1,6 @@
 package com.kaajjo.libresudoku.ui.create_edit_sudoku
 
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,7 +11,7 @@ import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.QQWingController
+import com.kaajjo.libresudoku.core.solver.SudokuSolver
 import com.kaajjo.libresudoku.core.utils.BoardParseException
 import com.kaajjo.libresudoku.core.utils.GameState
 import com.kaajjo.libresudoku.core.utils.SudokuParser
@@ -21,13 +22,25 @@ import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.navArgs
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
+import com.kaajjo.libresudoku.ui.util.PuzzleError
+import com.kaajjo.libresudoku.ui.util.uniqueSolutionOrElse
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+
+internal sealed interface EditorSaveState {
+    data object Idle : EditorSaveState
+    data object Saving : EditorSaveState
+    data object Saved : EditorSaveState
+    data class Failed(val error: PuzzleError, val attempt: Int) : EditorSaveState
+}
 
 @HiltViewModel
 class CreateSudokuViewModel @Inject constructor(
@@ -68,9 +81,9 @@ class CreateSudokuViewModel @Inject constructor(
 
     val funKeyboardOverNum = appSettingsManager.funKeyboardOverNumbers
 
-    var multipleSolutionsDialog by mutableStateOf(false)
-    var noSolutionsDialog by mutableStateOf(false)
-
+    private val _saveState = MutableStateFlow<EditorSaveState>(EditorSaveState.Idle)
+    internal val saveState = _saveState.asStateFlow()
+    private val isSaving get() = saveState.value == EditorSaveState.Saving
 
     var gameType by mutableStateOf(GameType.Default9x9)
     var gameDifficulty by mutableStateOf(GameDifficulty.Easy)
@@ -98,6 +111,7 @@ class CreateSudokuViewModel @Inject constructor(
         gameBoard.map { items -> items.map { item -> item.copy() } }
 
     fun processInput(cell: Cell): Boolean {
+        if (isSaving) return false
         currCell =
             if (currCell.row == cell.row && currCell.col == cell.col && digitFirstNumber == 0) {
                 Cell(-1, -1)
@@ -117,6 +131,7 @@ class CreateSudokuViewModel @Inject constructor(
     }
 
     fun processInputKeyboard(number: Int, longTap: Boolean = false) {
+        if (isSaving) return
         if (!longTap) {
             if (inputMethod.value == 0) {
                 overrideInputMethodDF = false
@@ -176,6 +191,7 @@ class CreateSudokuViewModel @Inject constructor(
     }
 
     fun toolbarClick(item: ToolBarItem) {
+        if (isSaving) return
         when (item) {
             ToolBarItem.Undo -> {
                 if (undoRedoManager.canUndo()) {
@@ -209,6 +225,7 @@ class CreateSudokuViewModel @Inject constructor(
     }
 
     fun changeGameType(gameType: GameType) {
+        if (isSaving) return
         if (this.gameType != gameType) {
             val board = List(gameType.size) { row -> List(gameType.size) { col -> Cell(row, col) } }
             replaceBoard(gameType, board)
@@ -216,6 +233,7 @@ class CreateSudokuViewModel @Inject constructor(
     }
 
     fun setFromString(puzzle: String): Boolean {
+        if (isSaving) return false
         val type = when (puzzle.length) {
             36 -> GameType.Default6x6
             81 -> GameType.Default9x9
@@ -240,70 +258,72 @@ class CreateSudokuViewModel @Inject constructor(
         undoRedoManager = UndoRedoManager(GameState(board, emptyList()))
     }
 
-    fun saveGame(): Boolean {
-        val result = checkGame()
-        when (result.second) {
-            0 -> noSolutionsDialog = true
-            1 -> saveToDb(result.first)
-            else -> multipleSolutionsDialog = true
-        }
-        return result.second == 1
+    fun dismissSaveError() {
+        if (saveState.value is EditorSaveState.Failed) _saveState.value = EditorSaveState.Idle
     }
 
-    private fun saveToDb(board: IntArray) {
-        viewModelScope.launch(Dispatchers.IO) {
-            var solvedBoard: String
-            var initialBoard: String
-            withContext(Dispatchers.Default) {
-                val sudokuParser = SudokuParser()
-                initialBoard = sudokuParser.boardToString(gameBoard)
-                val solvedBoardList =
-                    List(gameType.size) { row -> List(gameType.size) { col -> Cell(row, col, 0) } }
-                for (i in 0 until gameType.size) {
-                    for (j in 0 until gameType.size) {
-                        solvedBoardList[i][j].value = board[j + gameType.size * i]
-                    }
+    fun saveGame() {
+        val attempt = when (val state = saveState.value) {
+            EditorSaveState.Idle -> 0
+            is EditorSaveState.Failed -> when (state.error) {
+                PuzzleError.CheckLimit -> state.attempt + 1
+                PuzzleError.SaveFailed -> state.attempt
+                else -> return
+            }
+            EditorSaveState.Saving, EditorSaveState.Saved -> return
+        }
+        _saveState.value = EditorSaveState.Saving
+        val givens = gameBoard.flatten().map { it.value }.toIntArray()
+        val type = gameType
+        val difficulty = gameDifficulty
+        viewModelScope.launch {
+            try {
+                val solution = SudokuSolver.solve(givens, type, attempt).uniqueSolutionOrElse {
+                    _saveState.value = EditorSaveState.Failed(it, attempt)
+                    return@launch
                 }
-                solvedBoard = sudokuParser.boardToString(solvedBoardList)
-            }
-            if (gameUid != -1L) {
-                val oldBoard = boardRepository.get(gameUid)
-                boardRepository.update(
-                    oldBoard.copy(
-                        initialBoard = initialBoard,
-                        solvedBoard = solvedBoard,
-                        difficulty = gameDifficulty,
-                        type = gameType,
-                        ratingMetadata = if (oldBoard.initialBoard == initialBoard && oldBoard.type == gameType) {
-                            oldBoard.ratingMetadata
-                        } else null
-                    )
-                )
-            } else {
-                boardRepository.insert(
-                    SudokuBoard(
-                        uid = 0,
-                        initialBoard = initialBoard,
-                        solvedBoard = solvedBoard,
-                        difficulty = gameDifficulty,
-                        type = gameType,
-                        folderId = if (folderUid != -1L) folderUid else null
-                    )
-                )
+                val parser = SudokuParser()
+                saveToDb(parser.boardToString(givens), parser.boardToString(solution), type, difficulty)
+                _saveState.value = EditorSaveState.Saved
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("CreateSudokuViewModel", "Failed to save puzzle", e)
+                _saveState.value = EditorSaveState.Failed(PuzzleError.SaveFailed, attempt)
             }
         }
     }
 
-    private fun checkGame(): Pair<IntArray, Int> {
-        val qqWingController = QQWingController()
-        val solution = qqWingController.solve(
-            gameBoard.flatten().map { cell -> cell.value }.toIntArray(),
-            gameType
-        )
-        return Pair(solution, qqWingController.solutionCount)
+    private suspend fun saveToDb(initial: String, solved: String, type: GameType, difficulty: GameDifficulty) {
+        if (gameUid != -1L) {
+            val oldBoard = boardRepository.get(gameUid)
+            boardRepository.update(
+                oldBoard.copy(
+                    initialBoard = initial,
+                    solvedBoard = solved,
+                    difficulty = difficulty,
+                    type = type,
+                    ratingMetadata = oldBoard.ratingMetadata?.takeIf {
+                        oldBoard.initialBoard == initial && oldBoard.type == type
+                    }
+                )
+            )
+        } else {
+            boardRepository.insert(
+                SudokuBoard(
+                    uid = 0,
+                    initialBoard = initial,
+                    solvedBoard = solved,
+                    difficulty = difficulty,
+                    type = type,
+                    folderId = folderUid.takeUnless { it == -1L }
+                )
+            )
+        }
     }
 
     fun changeGameDifficulty(gameDifficulty: GameDifficulty) {
+        if (isSaving) return
         this.gameDifficulty = gameDifficulty
     }
 

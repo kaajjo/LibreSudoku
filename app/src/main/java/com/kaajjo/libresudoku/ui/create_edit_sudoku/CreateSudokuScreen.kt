@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -68,6 +70,11 @@ fun CreateSudokuScreen(
     navigator: DestinationsNavigator
 ) {
     var importStringDialog by remember { mutableStateOf(false) }
+    val saveState by viewModel.saveState.collectAsStateWithLifecycle()
+    val isSaving = saveState == EditorSaveState.Saving
+    LaunchedEffect(saveState) {
+        if (saveState == EditorSaveState.Saved) navigator.popBackStack()
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -90,7 +97,7 @@ fun CreateSudokuScreen(
                 actions = {
                     var showMenu by remember { mutableStateOf(false) }
                     Box {
-                        IconButton(onClick = { showMenu = !showMenu }) {
+                        IconButton(enabled = !isSaving, onClick = { showMenu = !showMenu }) {
                             Icon(
                                 Icons.Default.MoreVert,
                                 contentDescription = null
@@ -132,7 +139,10 @@ fun CreateSudokuScreen(
                     Box {
                         var difficultyMenu by remember { mutableStateOf(false) }
                         val dropDownIconRotation by animateFloatAsState(if (difficultyMenu) 180f else 0f)
-                        TextButton(onClick = { difficultyMenu = !difficultyMenu }) {
+                        TextButton(
+                            enabled = !isSaving,
+                            onClick = { difficultyMenu = !difficultyMenu }
+                        ) {
                             Text(stringResource(viewModel.gameDifficulty.resName))
                             Icon(
                                 modifier = Modifier.rotate(dropDownIconRotation),
@@ -153,7 +163,10 @@ fun CreateSudokuScreen(
                         Box {
                             var gameTypeMenuExpanded by remember { mutableStateOf(false) }
                             val dropDownIconRotation by animateFloatAsState(if (gameTypeMenuExpanded) 180f else 0f)
-                            TextButton(onClick = { gameTypeMenuExpanded = !gameTypeMenuExpanded }) {
+                            TextButton(
+                                enabled = !isSaving,
+                                onClick = { gameTypeMenuExpanded = !gameTypeMenuExpanded }
+                            ) {
                                 Text(stringResource(viewModel.gameType.resName))
                                 Icon(
                                     modifier = Modifier.rotate(dropDownIconRotation),
@@ -172,13 +185,14 @@ fun CreateSudokuScreen(
                     }
                 }
                 FilledTonalButton(
-                    enabled = !viewModel.gameBoard.flatten().all { it.value == 0 },
-                    onClick = {
-                        if (viewModel.saveGame()) {
-                            navigator.popBackStack()
-                        }
-                    }) {
-                    Text(stringResource(R.string.action_save))
+                    enabled = !isSaving && viewModel.gameBoard.any { row -> row.any { it.value != 0 } },
+                    onClick = viewModel::saveGame
+                ) {
+                    if (isSaving) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(stringResource(R.string.action_save))
+                    }
                 }
             }
 
@@ -259,33 +273,31 @@ fun CreateSudokuScreen(
                     },
                     onDismiss = { importStringDialog = false }
                 )
-            } else if (viewModel.multipleSolutionsDialog) {
+            }
+
+            (saveState as? EditorSaveState.Failed)?.error?.let { error ->
                 AlertDialog(
-                    title = { Text(stringResource(R.string.create_incorrect_puzzle)) },
-                    text = {
-                        Text(stringResource(R.string.multiple_solution_text))
+                    onDismissRequest = viewModel::dismissSaveError,
+                    title = if (error.canRetry) null else {
+                        { Text(stringResource(R.string.create_incorrect_puzzle)) }
                     },
-                    onDismissRequest = { viewModel.multipleSolutionsDialog = false },
+                    text = { Text(stringResource(error.message)) },
                     confirmButton = {
-                        TextButton(onClick = {
-                            viewModel.multipleSolutionsDialog = false
-                        }) {
-                            Text(stringResource(R.string.dialog_ok))
+                        if (error.canRetry) {
+                            TextButton(onClick = viewModel::saveGame) {
+                                Text(stringResource(R.string.action_retry))
+                            }
+                        } else {
+                            TextButton(onClick = viewModel::dismissSaveError) {
+                                Text(stringResource(R.string.dialog_ok))
+                            }
                         }
-                    }
-                )
-            } else if (viewModel.noSolutionsDialog) {
-                AlertDialog(
-                    title = { Text(stringResource(R.string.create_incorrect_puzzle)) },
-                    text = {
-                        Text(stringResource(R.string.no_solution_text))
                     },
-                    onDismissRequest = { viewModel.noSolutionsDialog = false },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            viewModel.noSolutionsDialog = false
-                        }) {
-                            Text(stringResource(R.string.dialog_ok))
+                    dismissButton = {
+                        if (error.canRetry) {
+                            TextButton(onClick = viewModel::dismissSaveError) {
+                                Text(stringResource(R.string.action_cancel))
+                            }
                         }
                     }
                 )
