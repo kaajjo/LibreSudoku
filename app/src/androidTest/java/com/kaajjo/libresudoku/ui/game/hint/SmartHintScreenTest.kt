@@ -12,6 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -191,7 +194,10 @@ class SmartHintScreenTest {
         compose.runOnIdle { session = HintSession(SmartHintEngine().find(type, puzzle, answer, notes)) }
         label(R.string.hint_progress, 1, 3).assertIsDisplayed()
         label(R.string.hint_explain).assertIsDisplayed()
-        icon(R.string.hint_close).performClick()
+        compose.onNode(
+            hasContentDescription(compose.activity.getString(R.string.hint_close)) and
+                hasAnySibling(hasText(compose.activity.getString(R.string.hint_title)))
+        ).performClick()
         assertEvents(GameUiEvent.CancelAdvancedHint)
     }
 }
