@@ -1,6 +1,5 @@
 package com.kaajjo.libresudoku.qqwing
 
-import com.kaajjo.libresudoku.core.generator.dlx.DlxGenerator
 import com.kaajjo.libresudoku.core.generator.rating.ClassicDifficultyAdapter
 import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
 import com.kaajjo.libresudoku.core.qqwing.ClassicGenerationProfiles
@@ -8,7 +7,6 @@ import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.qqwing.GenerationProfile
 import com.kaajjo.libresudoku.core.qqwing.NoRatedPuzzleException
-import com.kaajjo.libresudoku.core.qqwing.QQWing
 import com.kaajjo.libresudoku.core.qqwing.QQWingControllerV2
 import com.kaajjo.libresudoku.generation.assertNoUnitConflicts
 import com.kaajjo.libresudoku.generation.assertSolutionKeepsGivens
@@ -220,25 +218,6 @@ class QQWingControllerV2Test {
     }
 
     @Test
-    fun legacyDifficultyRating_DefaultAndKillerVariantsRetainSizeThresholds() {
-        val variants = listOf(
-            Triple(GameType.Default6x6, GameType.Killer6x6, 18),
-            Triple(GameType.Default9x9, GameType.Killer9x9, 45),
-            Triple(GameType.Default12x12, GameType.Killer12x12, 85)
-        )
-
-        variants.forEachIndexed { seed, (defaultType, killerType, targetEmpty) ->
-            val puzzle = DlxGenerator.generate(defaultType, targetEmpty, Random(seed.toLong()))
-
-            assertEquals(
-                "Difficulty thresholds differ for $defaultType and $killerType",
-                rateDifficulty(puzzle, defaultType),
-                rateDifficulty(puzzle, killerType)
-            )
-        }
-    }
-
-    @Test
     fun constructor_NonPositiveAttemptLimit_Throws() {
         for (limit in intArrayOf(0, -1)) {
             try {
@@ -247,13 +226,5 @@ class QQWingControllerV2Test {
             } catch (expected: IllegalArgumentException) {
             }
         }
-    }
-
-    private fun rateDifficulty(puzzle: IntArray, type: GameType): GameDifficulty {
-        val solver = QQWing(type, GameDifficulty.Unspecified)
-        assertTrue(solver.setPuzzle(puzzle))
-        solver.setRecordHistory(true)
-        assertTrue(solver.solve())
-        return solver.getDifficulty()
     }
 }

@@ -8,7 +8,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import kotlin.random.Random
 
-// Known-good boards, shared with QQWingTest and SudokuParserTest.
 // PUZZLE_6X6 is verified to have exactly one solution: SOLUTION_6X6.
 const val PUZZLE_6X6 = "500600000020053001100350040000001005"
 const val SOLUTION_6X6 = "532614416523653241124356345162261435"

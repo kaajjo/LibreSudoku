@@ -23,7 +23,7 @@ data class ClassicAssessment(
 )
 
 /**
- * Adapter to the application's existing enums. This does NOT call legacy QQWing.
+ * Adapter to the application's existing enums.
  * A distinct Killer evaluator needs cage membership, sums and rules; a size alone is insufficient.
  *
  * @param exposeSimple Whether naked-single-only puzzles may use the separate Simple category.

@@ -10,9 +10,7 @@ import com.kaajjo.libresudoku.core.generator.rating.QqWingLogicalRater
 import com.kaajjo.libresudoku.core.generator.rating.SudokuGeometry
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
-import com.kaajjo.libresudoku.core.qqwing.QQWing
 import com.kaajjo.libresudoku.core.qqwing.QQWingControllerV2
-import com.kaajjo.libresudoku.core.qqwing.Symmetry
 import com.kaajjo.libresudoku.core.solver.SolveResult
 import com.kaajjo.libresudoku.core.solver.SudokuSolver
 import kotlinx.coroutines.CancellationException
@@ -36,18 +34,6 @@ import kotlin.random.Random
 /** Small ART integration checks. Timings are diagnostics for the device running this test, not an SLA. */
 @RunWith(AndroidJUnit4::class)
 class ClassicGenerationAndroidTest {
-    @Test
-    fun legacyRandomSymmetryWorksOnSupportedAndroidVersions() = androidTest {
-        withContext(Dispatchers.Default) {
-            val solver = QQWing(GameType.Default9x9, GameDifficulty.Unspecified)
-            solver.setRandom(42)
-            assertTrue(solver.generatePuzzleSymmetry(Symmetry.RANDOM))
-            assertTrue(solver.solve())
-            assertValidSolution(solver.solution, GameType.Default9x9)
-            assertPreservesClues(solver.puzzle, solver.solution)
-        }
-    }
-
     @Test
     fun generate6x6AndVerifySolutionOnArt() = androidTest {
         generateAndVerify(GameType.Default6x6)
