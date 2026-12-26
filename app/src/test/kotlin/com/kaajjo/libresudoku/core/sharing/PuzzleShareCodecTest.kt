@@ -6,6 +6,8 @@ import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
+import com.kaajjo.libresudoku.generation.NON_UNIQUE_6X6
+import com.kaajjo.libresudoku.generation.SEARCH_LIMIT_12X12
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -115,6 +117,16 @@ class PuzzleShareCodecTest {
             classicBoard.copy(initialBoard = "X".repeat(36))
         )) {
             assertThrows(IllegalArgumentException::class.java) { codec.encode(invalid) }
+        }
+    }
+
+    @Test
+    fun distinguishesIncompleteChecksFromMultipleSolutions() {
+        assertThrows(PuzzleCheckLimitException::class.java) {
+            codec.encode(fixture(GameType.Default12x12).copy(initialBoard = SEARCH_LIMIT_12X12))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            codec.encode(fixture(GameType.Default6x6).copy(initialBoard = NON_UNIQUE_6X6))
         }
     }
 

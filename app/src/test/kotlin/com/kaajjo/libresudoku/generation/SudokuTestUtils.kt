@@ -23,6 +23,11 @@ const val UNIQUE_9X9 =
 const val PUZZLE_12X12 =
     "C00B6504710080000100000200502300089B0070000080B040600098105000000000090000B00000478300000000BC000000000500600800391062000027500630009610040B0000"
 
+// The default search order exceeds the node budget, while a retry finds two completions
+const val SEARCH_LIMIT_12X12 =
+    "0000b20000007960a0038000b00000080009000000800000205000c40030c00000900008" +
+        "00000b00310000c0800000900700000000c0002600410000000000005000000a00004000"
+
 fun parseBoardString(board: String, type: GameType): IntArray =
     SudokuParser().parseBoard(board = board, gameType = type, emptySeparator = '0')
         .flatten()

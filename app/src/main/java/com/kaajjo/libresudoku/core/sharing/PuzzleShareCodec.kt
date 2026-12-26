@@ -1,17 +1,17 @@
 package com.kaajjo.libresudoku.core.sharing
 
-import com.kaajjo.libresudoku.core.generator.dlx.DlxEngine
-import com.kaajjo.libresudoku.core.generator.dlx.DlxSearchBudgetExceeded
 import com.kaajjo.libresudoku.core.generator.rating.ClassicDifficultyAdapter
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationBudgetExceeded
+import com.kaajjo.libresudoku.core.qqwing.ClassicGameTypes
 import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
+import com.kaajjo.libresudoku.core.solver.SolveResult
+import com.kaajjo.libresudoku.core.solver.SudokuSolver
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import java.nio.ByteBuffer
 import java.util.Base64
 import java.util.zip.CRC32
-import kotlin.random.Random
 
 class PuzzleCheckLimitException : RuntimeException("Puzzle check budget exhausted")
 
@@ -24,7 +24,8 @@ object PuzzleShareCodec {
     // k12 prefix + unpadded Base64URL of 108 grid bytes, up to 144 sums and 4 CRC bytes
     const val MAX_URI_LENGTH = 364
 
-    private class Variant(val type: GameType, val classic: GameType = type) {
+    private class Variant(val type: GameType) {
+        val classic = ClassicGameTypes.baseType(type)
         val killer = type != classic
         val prefix = "libresudoku://p/1/${if (killer) "k" else "c"}${type.size}/"
         val cellCount = type.size * type.size
@@ -36,9 +37,9 @@ object PuzzleShareCodec {
         Variant(GameType.Default6x6),
         Variant(GameType.Default9x9),
         Variant(GameType.Default12x12),
-        Variant(GameType.Killer6x6, GameType.Default6x6),
-        Variant(GameType.Killer9x9, GameType.Default9x9),
-        Variant(GameType.Killer12x12, GameType.Default12x12)
+        Variant(GameType.Killer6x6),
+        Variant(GameType.Killer9x9),
+        Variant(GameType.Killer12x12)
     )
     private val encoder = Base64.getUrlEncoder().withoutPadding()
     private val parser = SudokuParser()
@@ -133,13 +134,13 @@ object PuzzleShareCodec {
     // LibreSudoku's Killer boards have a unique classical base, even without the cages
     private fun solve(variant: Variant, givens: IntArray, check: () -> Unit): IntArray {
         require(0 in givens && givens.any { it != 0 })
-        val type = variant.classic
-        val engine = DlxEngine(type.size, type.sectionHeight, type.sectionWidth, Random(0), check)
-        try {
-            require(engine.solve(givens, maxSolutions = 2, checkpoint = check) == 1)
-        } catch (_: DlxSearchBudgetExceeded) {
-            throw PuzzleCheckLimitException()
+        return when (val result = SudokuSolver.solveBlocking(givens, variant.type, checkpoint = check)) {
+            is SolveResult.Success -> {
+                require(result.solutionCount == 1)
+                result.solution
+            }
+            SolveResult.Impossible -> throw IllegalArgumentException("Puzzle has no solution")
+            SolveResult.BudgetExceeded -> throw PuzzleCheckLimitException()
         }
-        return engine.solvedBoard
     }
 }
