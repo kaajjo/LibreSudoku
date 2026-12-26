@@ -48,7 +48,7 @@ object ClassicPuzzleGenerator {
         targetEmptyCells: Int,
         random: Random = Random.Default,
         topK: Int = 4,
-        maxSearchNodesPerCheck: Long = 2_000_000L,
+        maxSearchNodesPerCheck: Long = DlxEngine.DEFAULT_NODE_LIMIT,
         checkpoint: () -> Unit = {}
     ): GeneratedPuzzle =
         generateInternal(geometry, targetEmptyCells, random, topK, maxSearchNodesPerCheck, checkpoint, true)

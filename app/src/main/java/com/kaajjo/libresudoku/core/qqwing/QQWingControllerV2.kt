@@ -10,7 +10,6 @@ import com.kaajjo.libresudoku.core.generator.rating.LogicalRating
 import com.kaajjo.libresudoku.core.generator.rating.RatingPolicy
 import com.kaajjo.libresudoku.core.qqwing.models.QQWingResult
 import com.kaajjo.libresudoku.core.qqwing.models.RatingMetadata
-import com.kaajjo.libresudoku.core.qqwing.models.SolveResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -32,7 +31,7 @@ class GenerationTimeBudgetExceeded : RuntimeException("Generation elapsed-time b
  * @param maxGenerationAttempts Optional positive attempt cap overriding the size/difficulty profile.
  * @param exposeSimple Whether naked-single-only puzzles may use the separate Simple category.
  * @param evaluationLimits Per-candidate logical evaluation limits; an exhausted candidate is discarded.
- * @param maxSearchNodesPerCheck Positive node budget for each full solve or uniqueness check
+ * @param maxSearchNodesPerCheck Positive node budget for each generation search or uniqueness check
  * @param maxGenerationMillis Positive elapsed-time budget in milliseconds for one generation call.
  * @param profileFor Supplies clue-removal ranges and attempt limits for a supported classical type.
  */
@@ -42,7 +41,7 @@ class QQWingControllerV2(
     private val maxGenerationAttempts: Int? = null,
     private val exposeSimple: Boolean = false,
     private val evaluationLimits: EvaluationLimits = EvaluationLimits(),
-    private val maxSearchNodesPerCheck: Long = 2_000_000L,
+    private val maxSearchNodesPerCheck: Long = DlxEngine.DEFAULT_NODE_LIMIT,
     private val maxGenerationMillis: Long = 10_000L,
     private val profileFor: (GameType) -> GenerationProfile = ClassicGenerationProfiles::forType
 ) {
@@ -180,36 +179,6 @@ class QQWingControllerV2(
             throw NoRatedPuzzleException(
                 "No rated puzzle for $targetDifficulty; attempts=$attempted, mismatched=$mismatched, beyond=$beyond, budgeted=$budgeted"
             )
-        }
-    }
-
-    /**
-     * Finds a solution and counts up to two classical completions.
-     *
-     * @param gameBoard Row-major givens, with zero for empty cells and 1..N for values. Copied before dispatch to the CPU worker.
-     * @param type Explicit classical variant defining the grid and rectangular box dimensions.
-     * @return Impossible for malformed or unsatisfiable boards; otherwise the first solution and capped count.
-     * @throws DlxSearchBudgetExceeded if uniqueness cannot be determined within the node budget.
-     */
-    suspend fun solve(gameBoard: IntArray, type: GameType): SolveResult {
-        require(ClassicGameTypes.isSupported(type)) { "This solver supports only explicit classical variants" }
-        // Take the snapshot before dispatch; caller must not mutate during this copy.
-        val input = gameBoard.copyOf()
-        return withContext(Dispatchers.Default) {
-            if (input.size != type.size * type.size || input.any { it !in 0..type.size }) {
-                return@withContext SolveResult.Impossible
-            }
-            val job = currentCoroutineContext().job
-            val checkpoint = { job.ensureActive() }
-
-            try {
-                val engine = DlxEngine.forSolving(type.size, type.sectionHeight, type.sectionWidth, checkpoint)
-                val count = engine.solve(input, 2, checkpoint, maxSearchNodesPerCheck)
-                if (count == 0) SolveResult.Impossible else SolveResult.Success(engine.solvedBoard, count)
-            } catch (_: IllegalArgumentException) {
-                SolveResult.Impossible
-            }
-            // Cancellation and budget exceptions deliberately propagate, not Impossible.
         }
     }
 }

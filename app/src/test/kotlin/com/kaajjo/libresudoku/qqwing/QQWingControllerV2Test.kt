@@ -10,13 +10,9 @@ import com.kaajjo.libresudoku.core.qqwing.GenerationProfile
 import com.kaajjo.libresudoku.core.qqwing.NoRatedPuzzleException
 import com.kaajjo.libresudoku.core.qqwing.QQWing
 import com.kaajjo.libresudoku.core.qqwing.QQWingControllerV2
-import com.kaajjo.libresudoku.core.qqwing.models.SolveResult
-import com.kaajjo.libresudoku.generation.SOLUTION_6X6
-import com.kaajjo.libresudoku.generation.UNIQUE_9X9
 import com.kaajjo.libresudoku.generation.assertNoUnitConflicts
 import com.kaajjo.libresudoku.generation.assertSolutionKeepsGivens
 import com.kaajjo.libresudoku.generation.assertValidSolvedBoard
-import com.kaajjo.libresudoku.generation.parseBoardString
 import com.kaajjo.libresudoku.generation.validation.IndependentOracle
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -221,53 +217,6 @@ class QQWingControllerV2Test {
             fail("Expected an unspecified game type to be rejected")
         } catch (expected: IllegalArgumentException) {
         }
-    }
-
-    @Test
-    fun solve_MalformedBoards_ReturnImpossible() = runBlocking {
-        val controller = QQWingControllerV2(Random(0))
-        val malformed = listOf(
-            IntArray(80),
-            IntArray(82),
-            IntArray(81).also { it[0] = -1 },
-            IntArray(81).also { it[0] = 10 },
-            IntArray(81).also {
-                it[0] = 5
-                it[1] = 5
-            }
-        )
-
-        malformed.forEach { board ->
-            assertTrue(controller.solve(board, GameType.Default9x9) is SolveResult.Impossible)
-        }
-        try {
-            controller.solve(IntArray(1), GameType.Unspecified)
-            fail("An unsupported type must be rejected independently of board solvability")
-        } catch (expected: IllegalArgumentException) {
-        }
-    }
-
-    @Test
-    fun solve_UniquePuzzle_ReturnsItsOnlySolution() = runBlocking {
-        val puzzle = parseBoardString(UNIQUE_9X9, GameType.Default9x9)
-        val result = QQWingControllerV2(Random(0)).solve(puzzle, GameType.Default9x9)
-
-        assertTrue(result is SolveResult.Success)
-        result as SolveResult.Success
-        assertEquals(1, result.solutionCount)
-        assertValidSolvedBoard(result.solution, GameType.Default9x9)
-        assertSolutionKeepsGivens(puzzle, result.solution)
-    }
-
-    @Test
-    fun solve_CompletedBoard_ReturnsOneSolution() = runBlocking {
-        val solved = parseBoardString(SOLUTION_6X6, GameType.Default6x6)
-        val result = QQWingControllerV2(Random(0)).solve(solved, GameType.Default6x6)
-
-        assertTrue(result is SolveResult.Success)
-        result as SolveResult.Success
-        assertEquals(1, result.solutionCount)
-        assertArrayEquals(solved, result.solution)
     }
 
     @Test

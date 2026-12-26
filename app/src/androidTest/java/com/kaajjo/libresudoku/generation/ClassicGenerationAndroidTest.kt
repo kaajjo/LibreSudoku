@@ -13,7 +13,8 @@ import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.qqwing.QQWing
 import com.kaajjo.libresudoku.core.qqwing.QQWingControllerV2
 import com.kaajjo.libresudoku.core.qqwing.Symmetry
-import com.kaajjo.libresudoku.core.qqwing.models.SolveResult
+import com.kaajjo.libresudoku.core.solver.SolveResult
+import com.kaajjo.libresudoku.core.solver.SudokuSolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -158,7 +159,7 @@ class ClassicGenerationAndroidTest {
         assertPreservesClues(generated.puzzle, generated.solution)
 
         val puzzleBeforeSolve = generated.puzzle.copyOf()
-        val solved = controller.solve(generated.puzzle, type)
+        val solved = SudokuSolver.solve(generated.puzzle, type)
         assertTrue(solved is SolveResult.Success)
         solved as SolveResult.Success
         assertEquals(1, solved.solutionCount)

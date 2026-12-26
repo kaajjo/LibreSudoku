@@ -1,7 +1,6 @@
 package com.kaajjo.libresudoku.generation.validation
 
 import com.kaajjo.libresudoku.core.generator.dlx.DlxGenerator
-import com.kaajjo.libresudoku.core.generator.dlx.DlxSearchBudgetExceeded
 import com.kaajjo.libresudoku.core.generator.rating.ClassicDifficultyAdapter
 import com.kaajjo.libresudoku.core.generator.rating.EvaluationLimits
 import com.kaajjo.libresudoku.core.generator.rating.LogicTier
@@ -13,7 +12,8 @@ import com.kaajjo.libresudoku.core.qqwing.GameDifficulty
 import com.kaajjo.libresudoku.core.qqwing.GameType
 import com.kaajjo.libresudoku.core.qqwing.NoRatedPuzzleException
 import com.kaajjo.libresudoku.core.qqwing.QQWingControllerV2
-import com.kaajjo.libresudoku.core.qqwing.models.SolveResult
+import com.kaajjo.libresudoku.core.solver.SolveResult
+import com.kaajjo.libresudoku.core.solver.SudokuSolver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -47,7 +47,7 @@ class LogicalControllerIntegrationTest {
                     again.effortScore == result.ratingMetadata?.effortScore &&
                         again.scorePolicy == result.ratingMetadata?.scorePolicy
                 )
-                val solved = controller.solve(result.puzzle, type) as SolveResult.Success
+                val solved = SudokuSolver.solve(result.puzzle, type) as SolveResult.Success
                 check(solved.solutionCount == 1 && solved.solution.contentEquals(result.solution))
             }
         }
@@ -88,11 +88,10 @@ class LogicalControllerIntegrationTest {
     }
 
     @Test
-    fun unsupportedVariantsAreRejectedAcrossAllEntryPoints() = runBlocking {
+    fun classicGenerationAndRatingRejectNonClassicVariants() = runBlocking {
         val controller = QQWingControllerV2(Random(2), maxGenerationAttempts = 1)
         for (type in listOf(GameType.Unspecified, GameType.Killer6x6, GameType.Killer9x9, GameType.Killer12x12)) {
             expectFailure<IllegalArgumentException> { controller.generate(type, GameDifficulty.Easy) }
-            expectFailure<IllegalArgumentException> { controller.solve(IntArray(type.size * type.size), type) }
             expectFailure<IllegalArgumentException> { DlxGenerator.generate(type, 1) }
             expectFailure<IllegalArgumentException> {
                 ClassicDifficultyAdapter().evaluateKnownUnique(type, IntArray(type.size * type.size))
@@ -125,9 +124,8 @@ class LogicalControllerIntegrationTest {
                 maxGenerationMillis = 60_000
             ).generate(GameType.Default6x6, GameDifficulty.Easy)
         }
-        expectFailure<DlxSearchBudgetExceeded> {
-            QQWingControllerV2(maxSearchNodesPerCheck = 1).solve(IntArray(36), GameType.Default6x6)
-        }
+        val result = SudokuSolver.solveBlocking(IntArray(36), GameType.Default6x6, maxSearchNodes = 1) {}
+        check(result == SolveResult.BudgetExceeded)
     }
 
     @Test
