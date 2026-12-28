@@ -15,42 +15,43 @@ import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.ui.util.PuzzleError
 
 /**
- * UI model for the Game screen. Changes are requested through [GameUiEvent].
+ * UI model for the Game screen. Changes are requested through [GameUiEvent]
  *
- * @property isLoading Whether the board, solution and saved progress are being loaded.
+ * @property isLoading Whether the board, solution and saved progress are being loaded
  * @property loadError Reason the board could not be opened, if any
- * @property settings Current preferences used to render and play the game.
- * @property gameType The loaded Sudoku variant, or [GameType.Unspecified] before loading.
- * @property gameDifficulty The loaded board difficulty, or [GameDifficulty.Unspecified] before loading.
- * @property gameBoard The player's current board, including locked clues and mistake flags.
- * @property solvedBoard The solution used for hints, mistake checking and the solution preview.
- * @property cages Killer Sudoku cages, or an empty list when the board has no cages.
- * @property notes Candidate notes currently present on the board.
- * @property currCell The selected cell; row and column are -1 when no board cell is selected.
- * @property remainingUsesList Remaining occurrences for each digit, indexed by digit minus one.
- * @property gamePlaying Whether the timer is running and game input is accepted.
+ * @property settings Current preferences used to render and play the game
+ * @property gameType The loaded Sudoku variant, or [GameType.Unspecified] before loading
+ * @property gameDifficulty The loaded board difficulty, or [GameDifficulty.Unspecified] before loading
+ * @property gameBoard The player's current board, including locked clues and mistake flags
+ * @property solvedBoard The solution used for hints, mistake checking and the solution preview
+ * @property cages Killer Sudoku cages, or an empty list when the board has no cages
+ * @property notes Candidate notes currently present on the board
+ * @property currCell The selected cell; row and column are -1 when no board cell is selected
+ * @property remainingUsesList Remaining occurrences for each digit, indexed by digit minus one
+ * @property gamePlaying Whether the timer is running and game input is accepted
  * @property status Current state or final outcome
- * @property timeText Formatted elapsed game time, including penalties from regular hints.
- * @property mistakesCount Persisted number of mistakes counted toward the enabled mistake limit.
+ * @property timeText Formatted elapsed game time, including penalties from regular hints
+ * @property mistakesCount Persisted number of mistakes counted toward the enabled mistake limit
  * @property hintsUsed Regular hints used across all branches, excluding advanced hints
  * @property mistakesMade Entries flagged across all branches, even with the mistake limit disabled
  * @property notesTaken Notes added manually across all branches, excluding computed notes
  * @property digitFirstNumber The selected digit for digit-first input; 0 means none, and -1 clears
- * number selection when erase mode is toggled.
- * @property notesToggled Whether number input adds or removes notes instead of entering a value.
- * @property eraseButtonToggled Whether tapping an editable cell erases its contents.
- * @property showSolution Whether to display [solvedBoard] instead of the player's board.
- * @property renderNotes Whether notes are visible on the player's board.
- * @property restartDialog Whether the restart confirmation dialog is visible.
- * @property giveUpDialog Whether the give-up confirmation dialog is visible.
- * @property showMenu Whether the game actions menu is expanded.
+ * number selection when erase mode is toggled
+ * @property notesToggled Whether number input adds or removes notes instead of entering a value
+ * @property eraseButtonToggled Whether tapping an editable cell erases its contents
+ * @property showSolution Whether to display [solvedBoard] instead of the player's board
+ * @property renderNotes Whether notes are visible on the player's board
+ * @property restartDialog Whether the restart confirmation dialog is visible
+ * @property giveUpDialog Whether the give-up confirmation dialog is visible
+ * @property showMenu Whether the game actions menu is expanded
  * @property boardToShare Original puzzle while the QR sheet is open, otherwise null
- * @property showNotesMenu Whether the notes actions menu is expanded.
- * @property showUndoRedoMenu Whether the undo/redo menu is expanded.
+ * @property showNotesMenu Whether the notes actions menu is expanded
+ * @property showUndoRedoMenu Whether the undo/redo menu is expanded
  * @property history Frozen tree while the player is browsing moves, null during normal play
  * @property hint The open walkthrough, or null during normal play
  * @property recordTimes best and average times for the current variant and difficulty
- * @property size The number of rows and columns in [gameBoard].
+ * @property size The number of rows and columns in [gameBoard]
+ * @property revealTarget Empty cell eligible for a timed reveal, or null
  */
 data class GameUiState(
     val isLoading: Boolean = true,

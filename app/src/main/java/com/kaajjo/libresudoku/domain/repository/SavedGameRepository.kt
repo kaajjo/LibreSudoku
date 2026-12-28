@@ -23,6 +23,13 @@ interface SavedGameRepository {
 
     suspend fun get(uid: Long): SavedGame?
 
+    /**
+     * Reads saved moves and checks their positions against the puzzle
+     *
+     * @param uid board ID
+     * @param clues grid of original givens
+     * @return moves in creation order, or an empty list for missing or invalid data
+     */
     suspend fun moves(uid: Long, clues: List<List<Cell>>): List<MoveNode>
 
     fun getWithBoards(): Flow<Map<SavedGame, SudokuBoard>>

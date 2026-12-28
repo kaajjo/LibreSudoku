@@ -80,6 +80,7 @@ data class SavedGameBackup(
 /**
  * Encodes a game independently of Room's column names
  *
+ * @param moves history rows in creation order, if available
  * @return saved progress including any recorded moves
  */
 internal fun SavedGame.toBackup(moves: List<GameMove> = emptyList()): SavedGameBackup = SavedGameBackup(

@@ -16,7 +16,15 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-/** Screen-space camera. A pinch keeps the nearest move under the fingers when the level changes */
+/**
+ * Positions the tree in the viewport and switches layouts as the player zooms
+ *
+ * @param tree history to display
+ * @param viewport canvas size in pixels
+ * @param density pixels per dp
+ * @param scope coroutine scope for camera animations
+ * @param initial move to bring into view on entry
+ */
 internal class TreeCamera(
     tree: HistoryTree,
     private val viewport: IntSize,
@@ -44,8 +52,20 @@ internal class TreeCamera(
     }
 
     private fun world(point: TreePoint) = Offset(point.column * lane, point.row * step)
+
+    /**
+     * Maps a tree point to the current viewport
+     *
+     * @param point visible node or collapsed run
+     * @return centre of the marker in canvas pixels
+     */
     fun screen(point: TreePoint) = offset + world(point)
 
+    /**
+     * Includes adjacent rows so connecting lines reach the viewport edges
+     *
+     * @return range of rows to draw
+     */
     fun visibleRows(): IntRange {
         val top = (-offset.y / step).toInt() - 1
         val bottom = ((viewport.height - offset.y) / step).toInt() + 2
@@ -57,6 +77,12 @@ internal class TreeCamera(
         return layout.rows[row].minBy { (screen(it) - point).getDistanceSquared() }
     }
 
+    /**
+     * Checks the nearest marker in the row under a touch
+     *
+     * @param point touch location in canvas pixels
+     * @return matching tree point, or null outside the touch target
+     */
     fun hit(point: Offset): TreePoint? = closest(point).takeIf {
         (screen(it) - point).getDistance() <= 26f * density
     }
@@ -92,6 +118,13 @@ internal class TreeCamera(
         }
     }
 
+    /**
+     * Pans and zooms around the nearest move, even when the layout changes
+     *
+     * @param focus gesture centre in canvas pixels
+     * @param pan translation in pixels since the previous gesture update
+     * @param zoom scale factor since the previous gesture update
+     */
     fun transform(focus: Offset, pan: Offset, zoom: Float) {
         motion?.cancel()
         val anchor = closest(focus)
@@ -102,6 +135,12 @@ internal class TreeCamera(
         offset = bounded(target - world(layout.points.getValue(anchor.id)))
     }
 
+    /**
+     * Animates the camera to a move, expanding its run when necessary
+     *
+     * @param id target move ID
+     * @param expand whether to show individual moves even for a visible target
+     */
     fun focus(id: Int, expand: Boolean = false) {
         motion?.cancel()
         val start = offset
@@ -126,6 +165,9 @@ internal class TreeCamera(
         return minOf(width / (152f * (graph.columns - 1)), height / (76f * graph.rows.lastIndex))
     }
 
+    /**
+     * Fits the entire tree in the viewport, collapsing long runs if necessary
+     */
     fun fit() {
         motion?.cancel()
         val groupedScale = fitScale(grouped)

@@ -661,6 +661,9 @@ class GameViewModelTest {
         assertTrue(next.priorEliminations.containsAll(hint.removals))
     }
 
+    /**
+     * Checks that the technique is identified while both cells in the pair are still empty
+     */
     @Test
     fun `history identifies a killer pair before its placement leaves just one empty cell`() = runGameTest {
         val cage = Cage(sum = 17, cells = listOf(Cell(0, 2), Cell(0, 3), Cell(0, 4)))
@@ -837,6 +840,9 @@ class GameViewModelTest {
         assertEquals(1, effects.count { it == GameUiSideEffect.NavigateBack })
     }
 
+    /**
+     * Verifies that browsing leaves play untouched and a jump persists the selected move ID
+     */
     @Test
     fun `preview is isolated and selecting an identical board still saves a different branch`() = runGameTest {
         val vm = loadedGame()
@@ -870,6 +876,9 @@ class GameViewModelTest {
         assertEquals(setOf(2), moveSaves.last().removed)
     }
 
+    /**
+     * Checks that redo retains the applied technique and a jump preserves hint usage
+     */
     @Test
     fun `resuming restores redo and the technique without rolling back session counters`() = runGameTest {
         val vm = loadedGame()
@@ -897,6 +906,9 @@ class GameViewModelTest {
         assertEquals(0, next.uiState.value.gameBoard[0][0].value)
     }
 
+    /**
+     * Checks that pruning leaves game totals intact and restarting clears them
+     */
     @Test
     fun `branch changes and reopening preserve totals even after pruning a wrong guess`() = runGameTest {
         stubSettings(GameSettings(inputMethod = 0, remainingUse = false, mistakesMethod = 2, mistakesLimit = false))

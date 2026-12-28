@@ -4,9 +4,35 @@ import com.kaajjo.libresudoku.core.history.HistoryTree
 import com.kaajjo.libresudoku.core.history.MoveKind
 import com.kaajjo.libresudoku.core.history.MoveNode
 
-internal enum class Detail { OVERVIEW, GROUP_NOTES, ALL }
+/**
+ * Which moves can share a point at the current zoom level
+ */
+internal enum class Detail {
+    /**
+     * Collapse linear runs between forks, bookmarks, endpoints and the active move
+     */
+    OVERVIEW,
 
-/** A dot or a run of moves. The last move represents a collapsed run */
+    /**
+     * Group consecutive manual edits that change only pencil marks
+     */
+    GROUP_NOTES,
+
+    /**
+     * Draw a separate point for every move
+     */
+    ALL
+}
+
+/**
+ * One visible move or a collapsed run represented by its last move
+ *
+ * @property id last move ID in the run
+ * @property parent ID of the preceding visible point, or null at the root
+ * @property column horizontal lane, fractional for centred forks
+ * @property row depth in the visible tree
+ * @property count number of moves represented
+ */
 internal data class TreePoint(
     val id: Int,
     val parent: Int?,
@@ -16,8 +42,11 @@ internal data class TreePoint(
 )
 
 /**
- * Coordinates are in lanes and rows, independent of pixel density and camera position
- * Only adjacent rows are connected, so a viewport can skip whole rows when drawing
+ * Tree coordinates in lanes and rows, independent of pixel density and camera position
+ *
+ * @property rows visible points grouped by depth for drawing
+ * @property points mapping from every move ID to its visible point
+ * @property columns number of leaf lanes
  */
 internal class TreeLayout private constructor(
     val rows: List<List<TreePoint>>,
@@ -25,6 +54,13 @@ internal class TreeLayout private constructor(
     val columns: Int
 ) {
     companion object {
+        /**
+         * Groups linear runs and centres each fork over its children
+         *
+         * @param tree history to arrange
+         * @param detail rules for collapsing moves
+         * @return layout with a lookup for every move, including hidden ones
+         */
         fun build(tree: HistoryTree, detail: Detail): TreeLayout {
             fun collapsible(node: MoveNode): Boolean {
                 if (detail == Detail.ALL || node.parent == null || node.id == tree.currentId ||

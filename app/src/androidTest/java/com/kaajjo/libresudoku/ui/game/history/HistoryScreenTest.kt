@@ -43,6 +43,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Exercises the move viewer with two continuations from a bookmarked position
+ */
 @RunWith(AndroidJUnit4::class)
 class HistoryScreenTest {
     @get:Rule
@@ -107,6 +110,9 @@ class HistoryScreenTest {
     private fun icon(id: Int) = compose.onNodeWithContentDescription(compose.activity.getString(id))
     private fun text(id: Int, vararg args: Any) = compose.onNodeWithText(compose.activity.getString(id, *args))
 
+    /**
+     * Checks that comparing two positions sends no game event until the player confirms a jump
+     */
     @Test
     fun compareBranchesAndJumpOnlyAfterConfirmation() {
         show()
@@ -121,6 +127,9 @@ class HistoryScreenTest {
         compose.runOnIdle { assertEquals(listOf(GameUiEvent.JumpToMove(3)), events) }
     }
 
+    /**
+     * Checks bookmark creation and confirmed pruning with larger text on a compact screen
+     */
     @Test
     fun compactViewKeepsBookmarkAndBranchDeletionReachable() {
         show(compact = true)
@@ -139,6 +148,9 @@ class HistoryScreenTest {
         }
     }
 
+    /**
+     * Checks that tapping an alternative branch scopes the mistake search to its path
+     */
     @Test
     fun tappingANodePreviewsAndFindingTheFirstMistakeFollowsOnlyThatBranch() {
         show()
@@ -153,6 +165,9 @@ class HistoryScreenTest {
         compose.runOnIdle { assertTrue(events.isEmpty()) }
     }
 
+    /**
+     * Verifies that a finished game still allows hint filtering and comparison without editing
+     */
     @Test
     fun finishedGameAllowsInspectingHintsWithoutEditing() {
         show(readOnly = true)

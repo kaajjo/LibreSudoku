@@ -10,12 +10,18 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
 
+/**
+ * Checks move grouping, lane placement and camera gestures
+ */
 class TreeLayoutTest {
     private val board = List(6) { r -> List(6) { c -> Cell(r, c) } }
     private val blank = Position.capture(board, emptyList())
 
     private fun note(value: Int) = Position.capture(board, listOf(Note(0, 0, value)))
 
+    /**
+     * Checks that collapsed runs retain a lookup for each hidden move
+     */
     @Test
     fun `collapsing notes preserves branch points bookmarks selection and both endpoints`() {
         val history = GameHistory(blank)
@@ -40,6 +46,9 @@ class TreeLayoutTest {
         for (row in detailed.rows) assertEquals(row.size, row.distinctBy { it.column }.size)
     }
 
+    /**
+     * Checks that the rightmost lane stays clear of the camera controls
+     */
     @Test
     fun `fitting wide trees leaves every lane reachable beside the controls`() = runTest {
         val history = GameHistory(blank)
@@ -59,6 +68,9 @@ class TreeLayoutTest {
         }
     }
 
+    /**
+     * Checks hit testing across a zoom level change followed by a drag
+     */
     @Test
     fun `pinch keeps the touched branch point in place when a run expands`() = runTest {
         val history = GameHistory(blank)
@@ -74,6 +86,9 @@ class TreeLayoutTest {
         assertEquals(19, camera.hit(anchor)?.id)
     }
 
+    /**
+     * Exercises layout and expansion of a ten-thousand-move path without recursion
+     */
     @Test
     fun `long games collapse without recursion and can expand to any individual move`() {
         val history = GameHistory(blank)

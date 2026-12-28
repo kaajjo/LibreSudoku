@@ -42,10 +42,30 @@ import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.history.HistoryTree
 import com.kaajjo.libresudoku.core.history.MoveNode
 
+/**
+ * Subset of the chronological move list to display
+ *
+ * @property title label for the filter chip
+ */
 private enum class MoveFilter(@StringRes val title: Int) {
+    /**
+     * Every recorded position, including the root
+     */
     ALL(R.string.move_history_all),
+
+    /**
+     * Forks and branch endpoints
+     */
     BRANCHES(R.string.move_history_branches),
+
+    /**
+     * Positions named by the player
+     */
     BOOKMARKS(R.string.move_history_bookmarks),
+
+    /**
+     * Applied hints, including reveals and corrections
+     */
     HINTS(R.string.move_history_techniques)
 }
 

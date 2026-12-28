@@ -14,6 +14,12 @@ import com.kaajjo.libresudoku.core.history.MoveNode
 import com.kaajjo.libresudoku.core.history.Position
 import com.kaajjo.libresudoku.ui.components.board.digitLabel
 
+/**
+ * Labels a position in the move list
+ *
+ * @param id move ID, with zero marking the root
+ * @return localized starting position or move number
+ */
 internal fun Resources.moveTitle(id: Int) = if (id == 0) getString(R.string.move_history_start)
     else getString(R.string.move_history_move, id)
 
@@ -24,14 +30,25 @@ private const val CAGE = "CAGE"
 private const val CAGE_PAIR = "CAGE_PAIR"
 private const val FORCING_CHAIN = "FORCING_CHAIN"
 
-/** Match the walkthrough title without persisting localized text or Android resource IDs */
+/**
+ * Identifies the technique using the position before the hint was applied
+ *
+ * @param before position shown in the hint walkthrough
+ * @return language-independent technique key for storage
+ */
 internal fun SmartHint.Deduction.historyTechnique(before: Position): String = when (val proof = step) {
     is LogicalStep -> proof.technique.name
     is ForcingChain -> FORCING_CHAIN
     is CageStep -> if (placement != null && proof.cells.count { before.value(it) == 0 } == 2) CAGE_PAIR else CAGE
 }
 
-/** Keep note-only actions distinct from an entry that also erased pencil marks */
+/**
+ * Describes the action that produced a position, including any applied hint
+ *
+ * @param tree history containing the move and its parent
+ * @param node move to describe
+ * @return localized description of the change
+ */
 internal fun Resources.describeMove(tree: HistoryTree, node: MoveNode): String {
     val parent = node.parent ?: return getString(R.string.move_history_start)
     val before = tree.nodes.getValue(parent).position

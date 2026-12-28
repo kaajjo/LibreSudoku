@@ -73,6 +73,9 @@ class SavedGameLifecycleTest {
 
     private suspend fun streak() = winStreak(games.getResults().first())
 
+    /**
+     * Checks that a backup retains the redo target, bookmark and hint on an inactive branch
+     */
     @Test
     fun backupPreservesAnInactiveBranchAndItsBookmark() = runBlocking {
         val repo = DatabaseRepositoryImpl(db)
@@ -98,6 +101,9 @@ class SavedGameLifecycleTest {
         assertEquals("CAGE", restored.current.technique)
     }
 
+    /**
+     * Verifies that importing a version 3 win preserves its record without inventing moves
+     */
     @Test
     fun versionThreeKeepsVisibleRecordsWithoutSynthesizingMoves() = runBlocking {
         val uid = db.boardDao().insert(board)
@@ -109,6 +115,9 @@ class SavedGameLifecycleTest {
         assertTrue(saved.moves.isEmpty())
     }
 
+    /**
+     * Checks that pruning, restarting and late saves keep the stored cursor and tree consistent
+     */
     @Test
     fun historyFollowsTheSavedCursorAcrossBranchesRestartsAndLateSaves() = runBlocking {
         val uid = db.boardDao().insert(board)

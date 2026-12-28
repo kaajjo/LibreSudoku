@@ -134,10 +134,14 @@ sealed interface GameUiEvent {
      */
     data class SetUndoRedoMenuVisible(val visible: Boolean) : GameUiEvent
 
-    /** Opens the move tree without changing the played position */
+    /**
+     * Opens the move tree without changing the played position
+     */
     data object OpenHistory : GameUiEvent
 
-    /** Returns to the played position without applying the preview */
+    /**
+     * Returns to the played position without applying the preview
+     */
     data object CloseHistory : GameUiEvent
 
     /**

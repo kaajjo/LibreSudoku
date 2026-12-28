@@ -37,15 +37,37 @@ abstract class SavedGameDao {
     @Query("SELECT * FROM saved_game WHERE board_uid = :uid")
     abstract suspend fun get(uid: Long): SavedGame?
 
+    /**
+     * Loads the entire tree for one saved game
+     *
+     * @param uid board ID
+     * @return move rows in increasing ID order
+     */
     @Query("SELECT * FROM game_move WHERE board_uid = :uid ORDER BY id")
     abstract suspend fun moves(uid: Long): List<GameMove>
 
+    /**
+     * Inserts new moves and replaces existing rows with matching board and move IDs
+     *
+     * @param moves rows to write
+     */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun putMoves(moves: List<GameMove>)
 
+    /**
+     * Clears the tree when a game restarts
+     *
+     * @param uid board ID
+     */
     @Query("DELETE FROM game_move WHERE board_uid = :uid")
     protected abstract suspend fun clearMoves(uid: Long)
 
+    /**
+     * Deletes pruned moves from one game
+     *
+     * @param uid board ID
+     * @param ids move IDs in this batch
+     */
     @Query("DELETE FROM game_move WHERE board_uid = :uid AND id IN (:ids)")
     protected abstract suspend fun deleteMoves(uid: Long, ids: List<Int>)
 

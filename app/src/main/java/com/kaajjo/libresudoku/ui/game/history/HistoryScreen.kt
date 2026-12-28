@@ -49,15 +49,28 @@ import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Transient overlays on the history screen. None of them change the played position */
+/**
+ * Overlays that leave the played position unchanged
+ */
 private enum class HistoryDialog {
-    /** Filter the chronological list by branches, bookmarks or hints */
+    /**
+     * Browse moves by branch, bookmark or applied hint
+     */
     LIST,
-    /** Name or remove a checkpoint on the selected move */
+
+    /**
+     * Name, rename or remove a bookmark
+     */
     BOOKMARK,
-    /** Confirm deletion of an inactive branch */
+
+    /**
+     * Confirm deletion of an inactive branch
+     */
     DELETE,
-    /** Enlarge a board and inspect individual changes */
+
+    /**
+     * Inspect a larger board and individual cell changes
+     */
     PREVIEW
 }
 

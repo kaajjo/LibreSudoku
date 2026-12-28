@@ -5,11 +5,17 @@ import com.kaajjo.libresudoku.core.Note
 import org.junit.Assert.*
 import org.junit.Test
 
+/**
+ * Checks branching, persistence and recovery of game positions
+ */
 class GameHistoryTest {
     private fun board(size: Int = 9) = List(size) { r -> List(size) { c -> Cell(r, c) } }
 
     private fun position(value: Int) = Position.capture(board().apply { this[0][0].value = value }, emptyList())
 
+    /**
+     * Verifies that revisiting a branch changes the redo path at each fork
+     */
     @Test
     fun `a different continuation does not erase the old one and redo follows the visited branch`() {
         val history = GameHistory(position(0))
@@ -34,6 +40,9 @@ class GameHistoryTest {
         assertEquals(position(4), history.redo())
     }
 
+    /**
+     * Checks that retrying a save cannot bring back a deleted branch
+     */
     @Test
     fun `a failed save followed by pruning retains the parent and surviving continuation`() {
         val history = GameHistory(position(0))
@@ -63,6 +72,9 @@ class GameHistoryTest {
         assertEquals(1, restored.snapshot().nodes.size)
     }
 
+    /**
+     * Checks that an unusable tree leaves the saved board available as the new root
+     */
     @Test
     fun `a stale current position or bad ancestry falls back to the real saved board`() {
         val history = GameHistory(position(0))
@@ -78,6 +90,9 @@ class GameHistoryTest {
         }
     }
 
+    /**
+     * Exercises the full note mask at each supported board size and checks snapshot isolation
+     */
     @Test
     fun `note order is irrelevant and packed positions never alias mutable game cells`() {
         for (size in listOf(6, 9, 12)) {
@@ -102,6 +117,9 @@ class GameHistoryTest {
         }
     }
 
+    /**
+     * Checks that an error in a sibling branch does not affect the selected path
+     */
     @Test
     fun `find the first wrong entry only along the previewed path`() {
         val history = GameHistory(position(0))

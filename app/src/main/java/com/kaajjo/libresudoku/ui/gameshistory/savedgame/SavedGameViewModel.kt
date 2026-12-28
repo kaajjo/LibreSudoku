@@ -58,6 +58,9 @@ class SavedGameViewModel
     var history by mutableStateOf<HistoryTree?>(null)
         private set
 
+    /**
+     * Loads the move tree of a finished game for read-only playback
+     */
     fun openHistory() {
         val saved = savedGame ?: return
         if (!saved.status.isFinished || saved.currentMove == null || parsedCurrentBoard.isEmpty()) return
@@ -68,6 +71,9 @@ class SavedGameViewModel
         }
     }
 
+    /**
+     * Closes the move viewer and releases its snapshot
+     */
     fun closeHistory() {
         history = null
     }
