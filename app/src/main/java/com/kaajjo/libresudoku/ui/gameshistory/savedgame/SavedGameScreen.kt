@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.AssistChip
@@ -64,6 +65,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.ui.game.history.HistoryScreen
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.core.utils.toFormattedString
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
@@ -105,6 +107,20 @@ fun SavedGameScreen(
             AppSettingsManager.dateFormat(dateFormat)
         )
     }
+    LaunchedEffect(Unit) { viewModel.updateGameDetails() }
+    viewModel.history?.let { tree ->
+        val entity = viewModel.boardEntity
+        val solution = remember(entity) {
+            entity?.takeIf { it.solvedBoard.isNotEmpty() }?.let {
+                SudokuParser().parseBoard(it.solvedBoard, it.type)
+            }
+        }
+        HistoryScreen(
+            tree, viewModel.parsedCurrentBoard, viewModel.killerCages, solution,
+            onClose = viewModel::closeHistory
+        )
+        return
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -118,6 +134,11 @@ fun SavedGameScreen(
                     }
                 },
                 actions = {
+                    if (viewModel.savedGame?.status?.isFinished == true && viewModel.savedGame?.currentMove != null) {
+                        IconButton(onClick = viewModel::openHistory) {
+                            Icon(Icons.Rounded.AccountTree, stringResource(R.string.move_history_title))
+                        }
+                    }
                     var showMenu by remember { mutableStateOf(false) }
                     Box {
                         IconButton(onClick = { showMenu = !showMenu }) {
@@ -155,8 +176,6 @@ fun SavedGameScreen(
             )
         },
     ) { innerPadding ->
-        LaunchedEffect(Unit) { viewModel.updateGameDetails() }
-
         if (viewModel.savedGame != null && viewModel.boardEntity != null &&
             viewModel.parsedCurrentBoard.isNotEmpty() && viewModel.parsedInitialBoard.isNotEmpty()
         ) {

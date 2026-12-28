@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.QrCode
 import androidx.compose.material3.AlertDialog
@@ -84,6 +85,7 @@ import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
 import com.kaajjo.libresudoku.ui.game.components.ToolbarItem
 import com.kaajjo.libresudoku.ui.game.components.UndoRedoMenu
 import com.kaajjo.libresudoku.ui.game.hint.SmartHintScreen
+import com.kaajjo.libresudoku.ui.game.history.HistoryScreen
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import com.kaajjo.libresudoku.ui.game.models.GameUiSideEffect
 import com.kaajjo.libresudoku.ui.game.models.GameUiState
@@ -177,6 +179,17 @@ private fun GameScreenContent(
     onEvent: (GameUiEvent) -> Unit,
     restartButtonAngle: Float
 ) {
+    if (uiState.history != null) {
+        HistoryScreen(
+            tree = uiState.history,
+            board = uiState.gameBoard,
+            cages = uiState.cages,
+            solution = uiState.solvedBoard.takeIf { uiState.status.isFinished || !uiState.settings.disableHints },
+            onClose = { onEvent(GameUiEvent.CloseHistory) },
+            edit = onEvent.takeUnless { uiState.status.isFinished }
+        )
+        return
+    }
     if (uiState.hint != null) {
         SmartHintScreen(uiState, uiState.hint, onEvent)
         return
@@ -263,12 +276,19 @@ private fun GameScreenContent(
                                 }
                                 GameMenu(
                                     expanded = uiState.showMenu,
+                                    historyEnabled = uiState.gamePlaying,
+                                    onHistoryClick = { onEvent(GameUiEvent.OpenHistory) },
                                     onDismiss = { onEvent(GameUiEvent.SetMenuVisible(false)) },
                                     onGiveUpClick = { onEvent(GameUiEvent.ShowGiveUpDialog) },
                                     onSettingsClick = { onEvent(GameUiEvent.OpenSettings) },
                                     onExportClick = { onEvent(GameUiEvent.ExportBoard) },
                                     onShareClick = { onEvent(GameUiEvent.SetShareSheetVisible(true)) }
                                 )
+                            }
+                        }
+                        AnimatedVisibility(visible = uiState.status.isFinished) {
+                            IconButton(onClick = { onEvent(GameUiEvent.OpenHistory) }) {
+                                Icon(Icons.Rounded.AccountTree, stringResource(R.string.move_history_title))
                             }
                         }
                         AnimatedVisibility(visible = uiState.status.isFinished) {
@@ -465,6 +485,7 @@ private fun GameControls(uiState: GameUiState, onEvent: (GameUiEvent) -> Unit) {
             Box(modifier = Modifier.weight(1f)) {
                 UndoRedoMenu(
                     expanded = uiState.showUndoRedoMenu,
+                    onHistoryClick = { onEvent(GameUiEvent.OpenHistory) },
                     onDismiss = { onEvent(GameUiEvent.SetUndoRedoMenuVisible(false)) },
                     onRedoClick = { onEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Redo)) }
                 )

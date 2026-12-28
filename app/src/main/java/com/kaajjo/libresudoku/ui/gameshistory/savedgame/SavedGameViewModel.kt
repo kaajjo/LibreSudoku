@@ -9,6 +9,9 @@ import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
+import com.kaajjo.libresudoku.core.history.GameHistory
+import com.kaajjo.libresudoku.core.history.HistoryTree
+import com.kaajjo.libresudoku.core.history.Position
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.data.database.model.SavedGame
@@ -51,6 +54,23 @@ class SavedGameViewModel
     var notes by mutableStateOf(emptyList<Note>())
 
     var exportDialog by mutableStateOf(false)
+
+    var history by mutableStateOf<HistoryTree?>(null)
+        private set
+
+    fun openHistory() {
+        val saved = savedGame ?: return
+        if (!saved.status.isFinished || saved.currentMove == null || parsedCurrentBoard.isEmpty()) return
+        viewModelScope.launch {
+            val moves = savedGameRepository.moves(boardUid, parsedInitialBoard)
+            val current = Position.capture(parsedCurrentBoard, notes)
+            history = GameHistory.restore(current, saved.currentMove, moves).snapshot()
+        }
+    }
+
+    fun closeHistory() {
+        history = null
+    }
 
     private val _gameFolder: MutableStateFlow<Folder?> = MutableStateFlow(null)
     val gameFolder = _gameFolder.asStateFlow()

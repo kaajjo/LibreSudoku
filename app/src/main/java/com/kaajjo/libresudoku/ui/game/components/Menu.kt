@@ -3,6 +3,7 @@ package com.kaajjo.libresudoku.ui.game.components
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
+import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -23,6 +24,8 @@ fun GameMenu(
     onSettingsClick: () -> Unit,
     onExportClick: () -> Unit,
     onShareClick: () -> Unit,
+    onHistoryClick: () -> Unit,
+    historyEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     MaterialTheme(shapes = MaterialTheme.shapes.copy(extraSmall = MaterialTheme.shapes.large)) {
@@ -31,6 +34,7 @@ fun GameMenu(
             expanded = expanded,
             onDismissRequest = onDismiss
         ) {
+            HistoryItem(historyEnabled, onHistoryClick)
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.action_give_up)) },
                 onClick = {
@@ -68,6 +72,7 @@ fun UndoRedoMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
     onRedoClick: () -> Unit,
+    onHistoryClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     MaterialTheme(shapes = MaterialTheme.shapes.copy(extraSmall = MaterialTheme.shapes.large)) {
@@ -89,8 +94,19 @@ fun UndoRedoMenu(
                     onDismiss()
                 }
             )
+            HistoryItem(true, onHistoryClick)
         }
     }
+}
+
+@Composable
+private fun HistoryItem(enabled: Boolean, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.move_history_title)) },
+        leadingIcon = { Icon(Icons.Rounded.AccountTree, null) },
+        enabled = enabled,
+        onClick = onClick
+    )
 }
 
 @Composable
