@@ -118,7 +118,7 @@ class ImportPuzzleViewModel @Inject constructor(
     }
 
     private suspend fun loadPreview(link: String) = withContext(Dispatchers.Default) {
-        val board = PuzzleShareCodec.decode(link) { ensureActive() }
+        val (board, progress) = PuzzleShareCodec.decode(link) { ensureActive() }
         val cages = board.killerCages?.let(parser::parseKillerSudokuCages)
         val layout = cages?.let(::cageLayout)
         val matches = boardRepository.findPuzzleMatches(board.type, board.initialBoard)
@@ -133,7 +133,11 @@ class ImportPuzzleViewModel @Inject constructor(
             }
         PuzzlePreview(
             board = board,
-            cells = parser.parseBoard(board.initialBoard, board.type, locked = true),
+            cells = progress?.board ?: parser.parseBoard(board.initialBoard, board.type).onEach { row ->
+                row.forEach { it.locked = it.value != 0 }
+            },
+            progress = progress,
+            isSolved = progress != null && parser.boardToString(progress.board) == board.solvedBoard,
             cages = cages.orEmpty(),
             resumeId = matches.firstOrNull { it.status == GameStatus.IN_PROGRESS }?.uid,
             foldersWithPuzzle = matches.mapNotNull { it.folderId }.toSet()
@@ -146,7 +150,11 @@ class ImportPuzzleViewModel @Inject constructor(
     }.toSet()
 
     private fun startGame() = importPuzzle { preview ->
-        val uid = boardRepository.insert(preview.board)
+        val uid = if (preview.progress != null && !preview.isSolved) {
+            boardRepository.insertWithProgress(preview.board, preview.progress)
+        } else {
+            boardRepository.insert(preview.board)
+        }
         ImportPuzzleUiSideEffect.OpenGame(uid)
     }
 

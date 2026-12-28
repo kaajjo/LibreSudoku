@@ -8,6 +8,7 @@ import com.kaajjo.libresudoku.core.GameDifficulty
 import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.PreferencesConstants
+import com.kaajjo.libresudoku.core.utils.GameState
 import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.data.database.model.GameResult
 import com.kaajjo.libresudoku.data.database.model.PuzzleMatch
@@ -158,6 +159,7 @@ class GameViewModelHintTest {
         override suspend fun insertInNewFolder(boards: List<SudokuBoard>, folder: Folder): Long = folder.uid
         override suspend fun insert(boards: List<SudokuBoard>): List<Long> = boards.map { it.uid }
         override suspend fun insert(board: SudokuBoard): Long = board.uid
+        override suspend fun insertWithProgress(board: SudokuBoard, progress: GameState): Long = board.uid
         override suspend fun removeFromFolder(folderUid: Long, ids: List<Long>) = Unit
         override suspend fun move(source: Long, destination: Long, ids: List<Long>) = Unit
         override suspend fun update(board: SudokuBoard) {

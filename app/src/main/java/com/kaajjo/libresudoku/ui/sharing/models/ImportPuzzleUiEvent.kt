@@ -12,13 +12,13 @@ sealed interface ImportPuzzleUiEvent {
      */
     data class PasteLink(val text: String?) : ImportPuzzleUiEvent
 
-    /** Starts a fresh game even if a matching save exists */
+    /** Opens the shared position in a new game, starting over for a solved board */
     data object StartGame : ImportPuzzleUiEvent
 
     /** Resumes the most recent unfinished game for this puzzle */
     data object ContinueGame : ImportPuzzleUiEvent
 
-    /** Opens the folder picker or the name editor if there are no folders */
+    /** Opens the folder picker for the original puzzle, without starting a game */
     data object ShowFolderDialog : ImportPuzzleUiEvent
 
     /** Discards the folder selection and any draft name */

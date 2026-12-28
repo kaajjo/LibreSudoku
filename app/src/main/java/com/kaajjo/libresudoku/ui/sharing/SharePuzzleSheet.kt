@@ -55,7 +55,9 @@ import androidx.compose.ui.unit.dp
 import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.sharing.PuzzleCheckLimitException
 import com.kaajjo.libresudoku.core.sharing.PuzzleShareCodec
+import com.kaajjo.libresudoku.core.utils.GameState
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
+import com.kaajjo.libresudoku.ui.components.AnimatedIconFilterChip
 import com.kaajjo.libresudoku.ui.components.qrcode.PuzzleQrRenderer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -66,21 +68,23 @@ private data class SharedQr(val link: String, val bitmap: Bitmap)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SharePuzzleSheet(board: SudokuBoard, onDismiss: () -> Unit) {
+fun SharePuzzleSheet(board: SudokuBoard, current: GameState, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val accent = MaterialTheme.colorScheme.primary
     val clipboard = LocalClipboardManager.current
-    var qr by remember(board, accent) { mutableStateOf<SharedQr?>(null) }
-    var error by remember(board, accent) { mutableStateOf<Int?>(null) }
+    var shareCurrent by rememberSaveable(board.uid) { mutableStateOf(false) }
+    val progress = current.takeIf { shareCurrent }
+    var qr by remember(board, progress, accent) { mutableStateOf<SharedQr?>(null) }
+    var error by remember(board, progress, accent) { mutableStateOf<Int?>(null) }
     var output by rememberSaveable { mutableStateOf<Uri?>(null) }
     val savePng = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("image/png")
     ) { output = it }
 
-    LaunchedEffect(board, accent) {
+    LaunchedEffect(board, progress, accent) {
         try {
             qr = withContext(Dispatchers.Default) {
-                val link = PuzzleShareCodec.encode(board) { ensureActive() }
+                val link = PuzzleShareCodec.encode(board, progress) { ensureActive() }
                 SharedQr(link, PuzzleQrRenderer.render(link, accent))
             }
         } catch (e: PuzzleCheckLimitException) {
@@ -113,10 +117,6 @@ fun SharePuzzleSheet(board: SudokuBoard, onDismiss: () -> Unit) {
             PuzzleDetails(board)
             val shared = qr
             val failure = error
-            if (failure != null) {
-                Text(stringResource(failure), modifier = Modifier.padding(top = 24.dp))
-                return@Column
-            }
             Surface(
                 modifier = Modifier
                     .padding(vertical = 16.dp)
@@ -124,9 +124,18 @@ fun SharePuzzleSheet(board: SudokuBoard, onDismiss: () -> Unit) {
                     .fillMaxWidth()
                     .aspectRatio(1f),
                 shape = MaterialTheme.shapes.extraLarge,
-                color = Color.White
+                color = if (failure == null) Color.White else MaterialTheme.colorScheme.errorContainer
             ) {
-                if (shared == null) {
+                if (failure != null) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = stringResource(failure),
+                            modifier = Modifier.padding(16.dp),
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                } else if (shared == null) {
                     Box(contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 } else {
                     Image(
@@ -136,8 +145,22 @@ fun SharePuzzleSheet(board: SudokuBoard, onDismiss: () -> Unit) {
                     )
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AnimatedIconFilterChip(
+                    selected = !shareCurrent,
+                    label = stringResource(R.string.qr_original),
+                    onClick = { if (output == null) shareCurrent = false }
+                )
+                AnimatedIconFilterChip(
+                    selected = shareCurrent,
+                    label = stringResource(R.string.saved_game_current),
+                    onClick = { if (output == null) shareCurrent = true }
+                )
+            }
             Text(
-                text = stringResource(R.string.qr_original_only),
+                text = stringResource(
+                    if (shareCurrent) R.string.qr_current_description else R.string.qr_original_description
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -160,7 +183,8 @@ fun SharePuzzleSheet(board: SudokuBoard, onDismiss: () -> Unit) {
                     }
                 }
                 QrAction(Modifier.weight(1f), Icons.Rounded.Download, R.string.qr_save_png, shared != null && output == null) {
-                    savePng.launch("LibreSudoku-${board.type.size}x${board.type.size}.png")
+                    val suffix = if (shareCurrent) "-current" else ""
+                    savePng.launch("LibreSudoku-${board.type.size}x${board.type.size}$suffix.png")
                 }
             }
         }

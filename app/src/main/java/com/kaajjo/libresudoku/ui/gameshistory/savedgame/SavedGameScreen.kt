@@ -64,6 +64,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.utils.GameState
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.core.utils.toFormattedString
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
@@ -142,7 +143,7 @@ fun SavedGameScreen(
                                 )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.share_qr_code)) },
-                                    enabled = viewModel.boardEntity != null,
+                                    enabled = viewModel.boardEntity != null && viewModel.parsedCurrentBoard.isNotEmpty(),
                                     onClick = {
                                         showMenu = false
                                         showShareSheet = true
@@ -336,7 +337,11 @@ fun SavedGameScreen(
 
         if (showShareSheet) {
             viewModel.boardEntity?.let { board ->
-                SharePuzzleSheet(board = board, onDismiss = { showShareSheet = false })
+                SharePuzzleSheet(
+                    board = board,
+                    current = GameState(viewModel.parsedCurrentBoard, viewModel.notes),
+                    onDismiss = { showShareSheet = false }
+                )
             }
         }
         if (viewModel.exportDialog) {

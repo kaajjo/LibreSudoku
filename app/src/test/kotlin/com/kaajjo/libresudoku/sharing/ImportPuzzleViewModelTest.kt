@@ -4,7 +4,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.GameStatus
+import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.sharing.PuzzleShareCodec
+import com.kaajjo.libresudoku.core.utils.GameState
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.data.database.model.PuzzleMatch
@@ -138,7 +140,7 @@ class ImportPuzzleViewModelTest {
     @Test
     fun `reordered cages match the saved game and resume without overwriting`() = runTest(dispatcher) {
         val parser = SudokuParser()
-        val cages = parser.parseKillerSudokuCages(PuzzleShareCodec.decode(link).killerCages!!)
+        val cages = parser.parseKillerSudokuCages(PuzzleShareCodec.decode(link).board.killerCages!!)
         val reordered = parser.killerSudokuCagesToString(cages.reversed())
         val other = parser.killerSudokuCagesToString(cages.drop(1))
         coEvery { boards.findPuzzleMatches(any(), any()) } returns listOf(
@@ -156,6 +158,44 @@ class ImportPuzzleViewModelTest {
         model.sendEvent(ImportPuzzleUiEvent.ContinueGame)
         assertEquals(ImportPuzzleUiSideEffect.OpenGame(2), model.effect.first())
         coVerify(exactly = 0) { boards.insert(any<SudokuBoard>()) }
+    }
+
+    @Test
+    fun `shared position previews mistakes and opens a copy even when a local save matches`() = runTest(dispatcher) {
+        val board = PuzzleShareCodec.decode(link).board
+        val cells = SudokuParser().parseBoard(board.initialBoard, board.type)
+        cells[0][0].value = 6
+        val notes = listOf(Note(1, 1, 2), Note(1, 1, 5))
+        val shared = PuzzleShareCodec.encode(board, GameState(cells, notes))
+        coEvery { boards.findPuzzleMatches(any(), any()) } returns listOf(
+            PuzzleMatch(42, null, board.killerCages, GameStatus.IN_PROGRESS)
+        )
+        val preview = loadPreview(shared)
+        assertEquals(42L, preview.resumeId)
+        assertFalse(preview.cells[0][0].locked)
+        assertEquals(6, preview.cells[0][0].value)
+        assertTrue(preview.cells[0][1].locked)
+        val progress = requireNotNull(preview.progress)
+        assertEquals(notes, progress.notes)
+        coVerify(exactly = 0) { boards.insertWithProgress(any(), any()) }
+        coEvery { boards.insertWithProgress(board, progress) } returns 43
+        model.sendEvent(ImportPuzzleUiEvent.StartGame)
+        assertEquals(ImportPuzzleUiSideEffect.OpenGame(43), model.effect.first())
+        coVerify(exactly = 1) { boards.insertWithProgress(board, progress) }
+        coVerify(exactly = 0) { boards.insert(any<SudokuBoard>()) }
+    }
+
+    @Test
+    fun `a shared solution can be viewed but starts a fresh game`() = runTest(dispatcher) {
+        val board = PuzzleShareCodec.decode(link).board
+        val solved = SudokuParser().parseBoard(board.solvedBoard, board.type)
+        val preview = loadPreview(PuzzleShareCodec.encode(board, GameState(solved, emptyList())))
+        assertTrue(preview.isSolved)
+        assertEquals(board.solvedBoard, SudokuParser().boardToString(preview.cells))
+        coEvery { boards.insert(board) } returns 44
+        model.sendEvent(ImportPuzzleUiEvent.StartGame)
+        assertEquals(ImportPuzzleUiSideEffect.OpenGame(44), model.effect.first())
+        coVerify(exactly = 0) { boards.insertWithProgress(any(), any()) }
     }
 
     @Test
@@ -214,8 +254,8 @@ class ImportPuzzleViewModelTest {
         runCurrent()
     }
 
-    private suspend fun TestScope.loadPreview(): PuzzlePreview {
-        model.sendEvent(ImportPuzzleUiEvent.PasteLink(link))
+    private suspend fun TestScope.loadPreview(uri: String = link): PuzzlePreview {
+        model.sendEvent(ImportPuzzleUiEvent.PasteLink(uri))
         runCurrent()
         val state = model.uiState.first { !it.isChecking }
         return requireNotNull(state.preview) { "Preview failed with error ${state.error}" }

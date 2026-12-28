@@ -3,15 +3,13 @@ package com.kaajjo.libresudoku.core.sharing
 import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
 
-internal class SharedCages(val links: IntArray, val sums: ByteArray) {
+internal class SharedCages(val links: IntArray) {
     fun toBoard(size: Int, solution: IntArray): List<Cage> {
         val owners = components(size, links)
         require(links.contentEquals(linksFor(size, owners)))
         val groups = owners.indices.groupBy { owners[it] }.values
-        require(groups.size == sums.size)
         return groups.mapIndexed { id, indices ->
-            val sum = sums[id].toInt()
-            checkSum(indices, sum, solution)
+            val sum = cageSum(indices, solution)
             Cage(id, sum, indices.map { Cell(it / size, it % size, solution[it]) })
         }
     }
@@ -31,19 +29,19 @@ internal class SharedCages(val links: IntArray, val sums: ByteArray) {
                     owners[index] = id
                     index
                 }
-                checkSum(indices, cage.sum, solution)
+                require(cageSum(indices, solution) == cage.sum)
             }
             require(-1 !in owners)
             val links = linksFor(size, owners)
             // Disconnected cages would split into multiple groups on import
             require(components(size, links).distinct().size == cages.size)
-            val order = owners.distinct()
-            return SharedCages(links, ByteArray(order.size) { cages[order[it]].sum.toByte() })
+            return SharedCages(links)
         }
 
-        private fun checkSum(indices: List<Int>, sum: Int, solution: IntArray) {
+        private fun cageSum(indices: List<Int>, solution: IntArray): Int {
             val values = indices.map { solution[it] }
-            require(values.distinct().size == values.size && values.sum() == sum)
+            require(values.distinct().size == values.size)
+            return values.sum()
         }
 
         private fun linksFor(size: Int, owners: IntArray) = IntArray(owners.size) { i ->

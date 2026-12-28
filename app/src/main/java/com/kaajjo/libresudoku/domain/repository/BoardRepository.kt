@@ -1,6 +1,7 @@
 package com.kaajjo.libresudoku.domain.repository
 
 import com.kaajjo.libresudoku.core.GameType
+import com.kaajjo.libresudoku.core.utils.GameState
 import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.data.database.model.PuzzleMatch
 import com.kaajjo.libresudoku.data.database.model.SavedGame
@@ -35,6 +36,15 @@ interface BoardRepository {
     suspend fun insert(boards: List<SudokuBoard>): List<Long>
 
     suspend fun insert(board: SudokuBoard): Long
+
+    /**
+     * Inserts a new board and its progress in a single transaction
+     *
+     * @param board original puzzle, copied without its ID or folder
+     * @param progress current entries and notes
+     * @return new board identifier
+     */
+    suspend fun insertWithProgress(board: SudokuBoard, progress: GameState): Long
 
     /**
      * Removes selected puzzles while preserving any play history

@@ -382,7 +382,9 @@
     <string name="generation_retry">Try again</string>
     <string name="generation_saved_progress">Puzzles already added to the folder will be kept</string>
     <string name="share_qr_code">Share QR code</string>
-    <string name="qr_original_only">Only the original puzzle is shared</string>
+    <string name="qr_original">Original</string>
+    <string name="qr_original_description">The puzzle without your entries or notes</string>
+    <string name="qr_current_description">The puzzle with your entries and notes</string>
     <string name="qr_share_link">Share link</string>
     <string name="qr_copy_link">Copy link</string>
     <string name="qr_save_png">Save PNG</string>
@@ -397,6 +399,10 @@
     <string name="puzzle_checking">Checking puzzle…</string>
     <string name="puzzle_shared">Shared puzzle</string>
     <string name="puzzle_existing">You have an unfinished game with this puzzle.</string>
+    <string name="puzzle_play_position">Play from this position</string>
+    <string name="puzzle_play_original">Play from the start</string>
+    <string name="puzzle_continue_mine">Continue my game</string>
+    <string name="puzzle_add_original">Add original puzzle to folder</string>
     <string name="puzzle_folder_duplicate">This puzzle is already in the folder</string>
     <string name="puzzle_folder_saved">Puzzle added to folder</string>
     <string name="hint_in_row">in row %1$s</string>

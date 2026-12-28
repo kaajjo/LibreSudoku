@@ -72,6 +72,7 @@ import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.PreferencesConstants
+import com.kaajjo.libresudoku.core.utils.GameState
 import com.kaajjo.libresudoku.destinations.SettingsAdvancedHintScreenDestination
 import com.kaajjo.libresudoku.destinations.SettingsCategoriesScreenDestination
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
@@ -409,7 +410,11 @@ private fun GameScreenContent(
         )
     }
     uiState.boardToShare?.let { board ->
-        SharePuzzleSheet(board = board, onDismiss = { onEvent(GameUiEvent.SetShareSheetVisible(false)) })
+        SharePuzzleSheet(
+            board = board,
+            current = GameState(uiState.gameBoard, uiState.notes),
+            onDismiss = { onEvent(GameUiEvent.SetShareSheetVisible(false)) }
+        )
     }
     if (uiState.restartDialog) {
         AlertDialog(

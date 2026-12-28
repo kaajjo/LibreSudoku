@@ -3,7 +3,6 @@ package com.kaajjo.libresudoku.di
 import android.app.Application
 import android.content.Context
 import com.kaajjo.libresudoku.data.database.AppDatabase
-import com.kaajjo.libresudoku.data.database.dao.BoardDao
 import com.kaajjo.libresudoku.data.database.dao.FolderDao
 import com.kaajjo.libresudoku.data.database.dao.SavedGameDao
 import com.kaajjo.libresudoku.data.database.repository.BoardRepositoryImpl
@@ -47,12 +46,7 @@ class AppModule {
 
     @Singleton
     @Provides
-    fun provideBoardRepository(boardDao: BoardDao): BoardRepository = BoardRepositoryImpl(boardDao)
-
-    @Singleton
-    @Provides
-    fun provideBoardDao(appDatabase: AppDatabase): BoardDao = appDatabase.boardDao()
-
+    fun provideBoardRepository(appDatabase: AppDatabase): BoardRepository = BoardRepositoryImpl(appDatabase)
 
     @Singleton
     @Provides

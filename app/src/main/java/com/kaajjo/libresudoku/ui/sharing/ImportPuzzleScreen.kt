@@ -183,13 +183,25 @@ private fun ImportPreview(uiState: ImportPuzzleUiState, onEvent: (ImportPuzzleUi
     PuzzleDetails(preview.board)
     Board(
         board = preview.cells,
+        notes = preview.progress?.notes,
         cages = preview.cages,
         selectedCell = Cell(-1, -1),
         onClick = {},
         enabled = false
     )
     uiState.error?.let { ErrorMessage(it) }
-    if (preview.resumeId != null) {
+    val shared = preview.progress != null
+    if (shared) {
+        val label = if (preview.isSolved) R.string.puzzle_play_original else R.string.puzzle_play_position
+        Button(onClick = { onEvent(ImportPuzzleUiEvent.StartGame) }, enabled = !uiState.isSaving) {
+            Text(stringResource(label))
+        }
+        if (preview.resumeId != null) {
+            FilledTonalButton(onClick = { onEvent(ImportPuzzleUiEvent.ContinueGame) }, enabled = !uiState.isSaving) {
+                Text(stringResource(R.string.puzzle_continue_mine))
+            }
+        }
+    } else if (preview.resumeId != null) {
         Text(stringResource(R.string.puzzle_existing), textAlign = TextAlign.Center)
         Button(onClick = { onEvent(ImportPuzzleUiEvent.ContinueGame) }, enabled = !uiState.isSaving) {
             Text(stringResource(R.string.action_continue))
@@ -203,7 +215,7 @@ private fun ImportPreview(uiState: ImportPuzzleUiState, onEvent: (ImportPuzzleUi
         }
     }
     TextButton(onClick = { onEvent(ImportPuzzleUiEvent.ShowFolderDialog) }, enabled = !uiState.isSaving) {
-        Text(stringResource(R.string.add_to_folder))
+        Text(stringResource(if (shared) R.string.puzzle_add_original else R.string.add_to_folder))
     }
 }
 

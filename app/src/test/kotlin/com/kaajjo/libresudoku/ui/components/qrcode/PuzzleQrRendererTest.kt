@@ -8,6 +8,11 @@ import com.google.zxing.BinaryBitmap
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
+import com.kaajjo.libresudoku.core.sharing.PuzzleShareCodec
+import com.kaajjo.libresudoku.core.utils.GameState
+import com.kaajjo.libresudoku.core.utils.SudokuParser
+import com.kaajjo.libresudoku.core.utils.SudokuUtils
+import com.kaajjo.libresudoku.ui.sharing.puzzleLinkFromText
 import io.nayuki.qrcodegen.QrCode
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -21,6 +26,24 @@ import kotlin.random.Random
 @Config(sdk = [34], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PuzzleQrRendererTest {
+    @Test
+    fun killerWith102AnnotatedCellsSurvivesScanningAndImport() {
+        // 12x12 seed 11 from the rating corpus, with pairs of horizontal cells as cages
+        val original = "libresudoku://p/1/k12/qACkCQCAOAGACACsCEKACASAaACAOwCACACACAWMCACACAeACACACAmASAWACACYKAuc" +
+            "CACACICACAWACACACACACACgCMCYGoaACACACICwCAqAyACACACMmECACACAeACACACAGoCMCACIRs4dTQ"
+        val board = PuzzleShareCodec.decode(original).board
+        val cells = SudokuParser().parseBoard(board.initialBoard, board.type)
+        val notes = SudokuUtils().computeNotes(cells, board.type)
+        val link = PuzzleShareCodec.encode(board, GameState(cells, notes))
+        assertEquals(376, link.length)
+        val bitmap = PuzzleQrRenderer.render(link, Color(0xFF6750A4))
+        assertEquals(link, decode(bitmap))
+        val scanned = decode(Bitmap.createScaledBitmap(bitmap, 360, 360, true))
+        val imported = PuzzleShareCodec.decode(puzzleLinkFromText(scanned))
+        assertEquals(board, imported.board)
+        assertEquals(notes, imported.progress?.notes)
+    }
+
     @Test
     fun styledCodesScanAtExportAndDisplaySizes() {
         val samples = listOf(
