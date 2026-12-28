@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,8 +31,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -39,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.kaajjo.libresudoku.R
@@ -59,12 +66,12 @@ internal fun HistoryInspector(
     cages: List<Cage>,
     playing: Boolean,
     editable: Boolean,
-    side: Boolean,
+    availableHeight: Dp,
     onSelect: (Int) -> Unit,
     onPlay: () -> Unit,
     onBookmark: () -> Unit,
     onCompare: () -> Unit,
-    onPreview: () -> Unit,
+    onPreview: (Int) -> Unit,
     onJump: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -117,20 +124,23 @@ internal fun HistoryInspector(
                 }
                 controls()
             }
-            if (side) {
-                PositionBoard(node.position, clues, cages, changes, onPreview, Modifier.widthIn(max = 316.dp))
+            if (availableHeight >= 560.dp) {
+                PositionBoard(node.position, clues, cages, changes, { onPreview(node.id) }, Modifier.widthIn(max = 316.dp))
                 info()
             } else {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val width = (maxWidth * 0.44f).coerceAtMost(212.dp)
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        PositionBoard(node.position, clues, cages, changes, onPreview, Modifier.size(width))
+                        PositionBoard(node.position, clues, cages, changes, { onPreview(node.id) }, Modifier.size(width))
                         Column(Modifier.weight(1f)) { info() }
                     }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onCompare, modifier = Modifier.weight(1f), enabled = tree.nodes.size > 1) {
+                OutlinedButton(
+                    onClick = onCompare, modifier = Modifier.weight(1f), enabled = tree.nodes.size > 1,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp)
+                ) {
                     Icon(Icons.Rounded.Compare, null, Modifier.size(18.dp))
                     Text(stringResource(R.string.move_history_compare), Modifier.padding(start = 6.dp))
                 }
@@ -155,11 +165,13 @@ internal fun HistoryInspector(
                     Icon(Icons.Rounded.Close, stringResource(R.string.move_history_compare_exit))
                 }
             }
-            Row(Modifier.widthIn(max = 500.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val pairWidth = ((availableHeight - 160.dp) * 2).coerceIn(200.dp, 500.dp)
+            Row(Modifier.widthIn(max = pairWidth), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (move in listOf(reference, node)) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(resources.moveTitle(move.id), style = MaterialTheme.typography.labelLarge)
-                        PositionBoard(move.position, clues, cages, changes, onPreview)
+                        val other = if (move == node) reference else node
+                        PositionBoard(move.position, clues, cages, changes, { onPreview(move.id) }, other = other.position)
                     }
                 }
             }
@@ -175,15 +187,22 @@ private fun PositionBoard(
     cages: List<Cage>,
     changes: List<Int>,
     onPreview: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    other: Position? = null
 ) {
     val board = remember(position, clues) { position.board(clues) }
     val notes = remember(position) { position.notes() }
+    val uniqueNotes = remember(notes, other) {
+        if (other == null) emptyList() else notes.filter {
+            other.mask(it.row * position.size + it.col) and (1 shl (it.value - 1)) == 0
+        }
+    }
     val description = stringResource(R.string.move_history_preview)
     Box(modifier.aspectRatio(1f).semantics { contentDescription = description }.clickable(onClick = onPreview)) {
         Board(
             board = board, notes = notes, selectedCell = Cell(-1, -1), cages = cages, enabled = false,
             cellsToHighlight = changes.map { board[it / position.size][it % position.size] },
+            notesToHighlight = uniqueNotes,
             onClick = { onPreview() }
         )
     }
@@ -194,26 +213,39 @@ internal fun PositionDialog(
     tree: HistoryTree,
     node: MoveNode,
     reference: MoveNode?,
+    initial: Int,
     clues: List<List<Cell>>,
     cages: List<Cage>,
     onDismiss: () -> Unit
 ) {
     val resources = LocalResources.current
+    var zoomed by rememberSaveable { mutableIntStateOf(initial) }
+    val active = tree.nodes.getValue(zoomed)
+    val other = if (active == node) reference else node
     val before = reference ?: node.parent?.let(tree.nodes::get)
     val changes = before?.position?.differences(node.position).orEmpty()
     Dialog(onDismissRequest = onDismiss) {
         Surface(shape = MaterialTheme.shapes.extraLarge) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(node.bookmark ?: resources.moveTitle(node.id), Modifier.weight(1f),
+                    Text(active.bookmark ?: resources.moveTitle(active.id), Modifier.weight(1f),
                         style = MaterialTheme.typography.titleMedium)
+                    if (other != null && other.id != zoomed) {
+                        TextButton(onClick = { zoomed = other.id }) {
+                            Text(resources.moveTitle(other.id))
+                        }
+                    }
                     IconButton(onClick = onDismiss) {
                         Icon(Icons.Rounded.Close, stringResource(R.string.move_history_close))
                     }
                 }
-                PositionBoard(node.position, clues, cages, changes, onDismiss)
-                Text(resources.describeMove(tree, node), Modifier.padding(vertical = 8.dp))
+                PositionBoard(active.position, clues, cages, changes, onDismiss, other = other?.position)
+                Text(resources.describeMove(tree, active), Modifier.padding(vertical = 8.dp))
                 if (before != null) {
+                    if (reference != null) {
+                        Text("${resources.moveTitle(reference.id)} → ${resources.moveTitle(node.id)}",
+                            style = MaterialTheme.typography.titleSmall)
+                    }
                     for (i in changes) {
                         val n = node.position.size
                         val cell = "R${i / n + 1}C${i % n + 1}"

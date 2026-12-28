@@ -1,5 +1,7 @@
 package com.kaajjo.libresudoku.ui.game.history
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -26,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -70,7 +74,13 @@ internal fun HistoryCanvas(
         val density = LocalDensity.current.density
         val viewport = IntSize(constraints.maxWidth, constraints.maxHeight)
         val camera = remember(tree, viewport, density) { TreeCamera(tree, viewport, density, scope, selected) }
-        LaunchedEffect(camera, selected) { camera.focus(selected) }
+        val labels = remember(camera) { mutableMapOf<TreePoint, Rect>() }
+        val selection = remember { Animatable(1f) }
+        LaunchedEffect(camera, selected) {
+            camera.focus(selected)
+            selection.snapTo(0f)
+            selection.animateTo(1f, tween(280))
+        }
 
         Canvas(
             Modifier.fillMaxSize()
@@ -79,16 +89,19 @@ internal fun HistoryCanvas(
                     detectTransformGestures { focus, pan, zoom, _ -> camera.transform(focus, pan, zoom) }
                 }
                 .pointerInput(camera) {
+                    fun hit(point: Offset) = camera.hit(point)
+                        ?: labels.entries.firstOrNull { point in it.value }?.key
                     detectTapGestures(
                         onTap = { point ->
-                            val hit = camera.hit(point) ?: return@detectTapGestures
-                            select(hit.id)
-                            if (hit.count > 1 || camera.scale < 0.55f) camera.focus(hit.id, expand = true)
+                            val target = hit(point) ?: return@detectTapGestures
+                            select(target.id)
+                            if (target.count > 1 || camera.scale < 0.55f) camera.focus(target.id, expand = true)
                         },
-                        onLongPress = { point -> camera.hit(point)?.let { longPress(it.id) } }
+                        onLongPress = { point -> hit(point)?.let { longPress(it.id) } }
                     )
                 }
         ) {
+            labels.clear()
             val layout = camera.layout
             val radius = 9.dp.toPx() * camera.scale.coerceIn(0.35f, 1.35f)
             val rows = camera.visibleRows()
@@ -135,30 +148,43 @@ internal fun HistoryCanvas(
                     point.id in preview -> colors.tertiary
                     else -> colors.outline
                 }
-                if (chosen) drawCircle(color.copy(alpha = 0.15f), radius * 2.45f, at)
+                if (chosen) {
+                    val ring = 2.45f + (1f - selection.value) * 1.2f
+                    drawCircle(color.copy(alpha = 0.15f), radius * ring, at)
+                }
                 if (chosen || point == pinnedPoint) {
                     drawCircle(color, radius * 1.85f, at, style = Stroke(radius * 0.24f))
                 }
                 drawMarker(at, radius, color, node.bookmark != null, node.isHint, current, colors.surfaceContainerLow)
 
+                val margin = radius * 2.65f
+                val lastLane = point.column == layout.columns - 1f
+                val right = if (at.y > size.height - 128.dp.toPx()) 62.dp else 6.dp
+                val available = size.width - at.x - margin - right.toPx()
+                val width = if (lastLane) available else minOf(camera.lane - margin * 2, available)
+                if (width < 32.dp.toPx()) continue
+                val compact = width < 86.dp.toPx() * fontScale
                 val label = when {
-                    point.count > 1 && camera.scale > 0.36f -> resources.getString(R.string.move_history_group, point.count)
-                    camera.scale < 0.53f -> null
+                    point.count > 1 && camera.scale > 0.36f -> if (compact) "×${point.count}"
+                        else resources.getString(R.string.move_history_group, point.count)
+                    camera.scale < 0.53f -> continue
+                    compact -> "#${point.id}"
                     node.bookmark != null -> node.bookmark
                     current -> resources.getString(R.string.move_history_current)
                     point.id == 0 -> resources.moveTitle(0)
-                    camera.scale >= 1.15f || node.isHint -> resources.describeMove(tree, node)
+                    camera.scale >= 0.95f || node.isHint -> resources.describeMove(tree, node)
                     else -> resources.moveTitle(point.id)
-                } ?: continue
-                val margin = radius * 2.65f
-                val width = minOf(camera.lane - margin * 2, size.width - at.x - margin - 6.dp.toPx())
-                if (width < 32.dp.toPx()) continue
+                }
                 val text = measurer.measure(
-                    label, textStyle, overflow = TextOverflow.Ellipsis, maxLines = 1,
+                    label, textStyle, overflow = TextOverflow.Ellipsis, maxLines = if (camera.scale >= 0.95f) 2 else 1,
                     constraints = Constraints(maxWidth = width.toInt())
                 )
-                drawText(text, color = if (chosen || current) color else colors.onSurfaceVariant,
-                    topLeft = Offset(at.x + margin, at.y - text.size.height / 2f))
+                val topLeft = Offset(at.x + margin, at.y - text.size.height / 2f)
+                labels[point] = Rect(
+                    at.x, at.y - minOf(22.dp.toPx(), camera.step / 2),
+                    topLeft.x + text.size.width, at.y + minOf(22.dp.toPx(), camera.step / 2)
+                )
+                drawText(text, color = if (chosen || current) color else colors.onSurfaceVariant, topLeft = topLeft)
             }
         }
 
@@ -190,7 +216,7 @@ private fun DrawScope.drawMarker(
     when {
         bookmarked -> rotate(45f, at) {
             val side = radius * 1.8f
-            drawRect(color, at - Offset(side / 2, side / 2), androidx.compose.ui.geometry.Size(side, side))
+            drawRect(color, at - Offset(side / 2, side / 2), Size(side, side))
         }
         hint -> {
             drawCircle(color, radius * 1.18f, at)

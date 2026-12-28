@@ -35,8 +35,13 @@ internal class TreeCamera(
         private set
     val lane get() = 152f * density * scale
     val step get() = 76f * density * scale
-    var offset by mutableStateOf(centre - world(layout.points.getValue(initial)))
+    var offset by mutableStateOf(framed(initial))
         private set
+
+    init {
+        // Show all alternatives on entry if they fit without collapsing the tree
+        if (grouped.columns > 1 && fitScale(grouped) in 0.68f..1f) fit()
+    }
 
     private fun world(point: TreePoint) = Offset(point.column * lane, point.row * step)
     fun screen(point: TreePoint) = offset + world(point)
@@ -56,9 +61,26 @@ internal class TreeCamera(
         (screen(it) - point).getDistance() <= 26f * density
     }
 
+    // Reserve room on the right for the labels. Keep short trees still when selecting
+    // neighbours and avoid leaving half a screen empty at the start or end of a path
+    private fun framed(id: Int): Offset {
+        val target = world(layout.points.getValue(id))
+        fun axis(span: Float, content: Float, focus: Float, start: Float, end: Float): Float {
+            val room = span - start - end
+            return if (content <= room) start + (room - content) / 2
+            else (start + room / 2 - focus).coerceIn(span - end - content, start)
+        }
+        val inset = minOf(44f * density, viewport.height / 5f)
+        val labels = minOf((lane * 0.9f).coerceIn(92f * density, 140f * density), viewport.width * 0.38f)
+        return Offset(
+            axis(viewport.width.toFloat(), (layout.columns - 1) * lane, target.x, 36f * density, labels),
+            axis(viewport.height.toFloat(), layout.rows.lastIndex * step, target.y, inset, inset)
+        )
+    }
+
     private fun bounded(origin: Offset) = Offset(
-        origin.x.coerceIn(centre.x - (layout.columns - 1) * lane, centre.x),
-        origin.y.coerceIn(centre.y - layout.rows.lastIndex * step, centre.y)
+        origin.x.coerceIn(centre.x * 0.6f - (layout.columns - 1) * lane, centre.x * 1.4f),
+        origin.y.coerceIn(centre.y * 0.6f - layout.rows.lastIndex * step, centre.y * 1.4f)
     )
 
     private fun applyZoom(zoom: Float) {
@@ -82,26 +104,32 @@ internal class TreeCamera(
 
     fun focus(id: Int, expand: Boolean = false) {
         motion?.cancel()
-        val start = screen(layout.points.getValue(id))
+        val start = offset
         val from = scale
         val end = if (expand || layout.points.getValue(id).count > 1) maxOf(scale, 1.2f) else scale
+        if (from == end && offset == framed(id)) return
+        val anchor = screen(layout.points.getValue(id))
         motion = scope.launch {
             animate(0f, 1f, animationSpec = tween(260)) { fraction, _ ->
                 applyZoom(lerp(from, end, fraction))
-                offset = bounded(lerp(start, centre, fraction) - world(layout.points.getValue(id)))
+                val origin = if (from == end) start else anchor - world(layout.points.getValue(id))
+                offset = lerp(origin, framed(id), fraction)
             }
         }
     }
 
+    private fun fitScale(graph: TreeLayout): Float {
+        // Leave the last lane clear of the two buttons in the bottom right corner
+        val width = (viewport.width / density - 36f - minOf(140f, viewport.width / density * 0.38f))
+            .coerceAtLeast(1f)
+        val height = (viewport.height / density - 88f).coerceAtLeast(1f)
+        return minOf(width / (152f * (graph.columns - 1)), height / (76f * graph.rows.lastIndex))
+    }
+
     fun fit() {
         motion?.cancel()
-        fun fitScale(graph: TreeLayout): Float {
-            val width = (viewport.width / density - 72f).coerceAtLeast(1f)
-            val height = (viewport.height / density - 72f).coerceAtLeast(1f)
-            return minOf(width / (152f * (graph.columns - 1)), height / (76f * graph.rows.lastIndex))
-        }
         val groupedScale = fitScale(grouped)
         applyZoom(if (groupedScale >= 0.68f) minOf(1f, groupedScale) else minOf(0.65f, fitScale(overview)))
-        offset = centre - Offset((layout.columns - 1) * lane, layout.rows.lastIndex * step) / 2f
+        offset = framed(0)
     }
 }

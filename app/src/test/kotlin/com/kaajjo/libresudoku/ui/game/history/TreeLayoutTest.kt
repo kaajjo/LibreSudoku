@@ -1,9 +1,12 @@
 package com.kaajjo.libresudoku.ui.game.history
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.history.GameHistory
 import com.kaajjo.libresudoku.core.history.Position
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -35,6 +38,40 @@ class TreeLayoutTest {
         val detailed = TreeLayout.build(tree, Detail.ALL)
         assertEquals(tree.nodes.size, detailed.rows.sumOf { it.size })
         for (row in detailed.rows) assertEquals(row.size, row.distinctBy { it.column }.size)
+    }
+
+    @Test
+    fun `fitting wide trees leaves every lane reachable beside the controls`() = runTest {
+        val history = GameHistory(blank)
+        for (i in 1..6) {
+            history.select(0)
+            history.record(note(i))
+            history.record(blank)
+        }
+        val tree = history.snapshot()
+        val camera = TreeCamera(tree, IntSize(340, 380), 1f, this, tree.currentId)
+        camera.fit()
+        for (point in camera.layout.points.values) {
+            val screen = camera.screen(point)
+            assertTrue(screen.x in 20f..270f)
+            assertTrue(screen.y in 20f..360f)
+            assertEquals(point, camera.hit(screen))
+        }
+    }
+
+    @Test
+    fun `pinch keeps the touched branch point in place when a run expands`() = runTest {
+        val history = GameHistory(blank)
+        repeat(30) { history.record(note(1 + it % 6)) }
+        history.bookmark(20, "Explore")
+        val camera = TreeCamera(history.snapshot(), IntSize(400, 450), 1f, this, 20)
+        val anchor = camera.screen(camera.layout.points.getValue(20))
+        assertTrue(camera.layout.points.getValue(10).count > 1)
+        camera.transform(anchor, Offset.Zero, 1.3f)
+        assertEquals(1, camera.layout.points.getValue(10).count)
+        assertEquals(20, camera.hit(anchor)?.id)
+        camera.transform(anchor, Offset(0f, 100f), 1f)
+        assertEquals(19, camera.hit(anchor)?.id)
     }
 
     @Test

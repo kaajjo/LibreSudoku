@@ -50,7 +50,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Transient overlays on the history screen. None of them change the played position */
-private enum class HistoryDialog { LIST, BOOKMARK, DELETE, PREVIEW }
+private enum class HistoryDialog {
+    /** Filter the chronological list by branches, bookmarks or hints */
+    LIST,
+    /** Name or remove a checkpoint on the selected move */
+    BOOKMARK,
+    /** Confirm deletion of an inactive branch */
+    DELETE,
+    /** Enlarge a board and inspect individual changes */
+    PREVIEW
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,6 +79,7 @@ internal fun HistoryScreen(
     var dialog by rememberSaveable { mutableStateOf<HistoryDialog?>(null) }
     var menu by remember { mutableStateOf(false) }
     var playing by remember { mutableStateOf(false) }
+    var zoomed by rememberSaveable { mutableIntStateOf(selected) }
     val node = tree.nodes.getValue(selected)
     val reference = pinned?.let(tree.nodes::get)
     val active = remember(tree) { tree.pathTo(tree.currentId).toSet() }
@@ -161,11 +171,13 @@ internal fun HistoryScreen(
     ) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             val side = maxWidth >= 640.dp && maxWidth > maxHeight * 0.88f
+            val inspectorHeight = if (side) maxHeight else maxHeight * 0.56f
             val graph: @Composable (Modifier) -> Unit = { modifier ->
                 HistoryCanvas(
                     tree, selected, pinned, ::select,
                     onLongPress = {
                         select(it)
+                        zoomed = it
                         dialog = if (edit == null || reference != null) HistoryDialog.PREVIEW else HistoryDialog.BOOKMARK
                     },
                     modifier
@@ -173,7 +185,7 @@ internal fun HistoryScreen(
             }
             val inspector: @Composable (Modifier) -> Unit = { modifier ->
                 HistoryInspector(
-                    tree, node, reference, clues, cages, playing, edit != null, side,
+                    tree, node, reference, clues, cages, playing, edit != null, inspectorHeight,
                     onSelect = ::select,
                     onPlay = { playing = !playing },
                     onBookmark = {
@@ -186,6 +198,7 @@ internal fun HistoryScreen(
                     },
                     onPreview = {
                         playing = false
+                        zoomed = it
                         dialog = HistoryDialog.PREVIEW
                     },
                     onJump = { edit?.invoke(GameUiEvent.JumpToMove(selected)) },
@@ -199,10 +212,9 @@ internal fun HistoryScreen(
                     inspector(Modifier.width(width).fillMaxHeight())
                 }
             } else {
-                val limit = maxHeight * 0.56f
                 Column {
                     graph(Modifier.weight(1f).fillMaxWidth())
-                    inspector(Modifier.fillMaxWidth().heightIn(max = limit))
+                    inspector(Modifier.fillMaxWidth().heightIn(max = inspectorHeight))
                 }
             }
         }
@@ -224,7 +236,7 @@ internal fun HistoryScreen(
             edit?.invoke(GameUiEvent.DeleteBranch(id))
             dismiss()
         }
-        HistoryDialog.PREVIEW -> PositionDialog(tree, node, reference, clues, cages, dismiss)
+        HistoryDialog.PREVIEW -> PositionDialog(tree, node, reference, zoomed, clues, cages, dismiss)
         null -> Unit
     }
 }
