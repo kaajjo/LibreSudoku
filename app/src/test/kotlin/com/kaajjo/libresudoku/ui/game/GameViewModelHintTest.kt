@@ -4,10 +4,13 @@ import android.app.Application
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
+import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.GameDifficulty
 import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.PreferencesConstants
+import com.kaajjo.libresudoku.core.history.HistoryUpdate
+import com.kaajjo.libresudoku.core.history.MoveNode
 import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.data.database.model.GameResult
 import com.kaajjo.libresudoku.data.database.model.PuzzleMatch
@@ -177,7 +180,8 @@ class GameViewModelHintTest {
             flowOf(emptyList())
         override fun getRecordTimes(difficulty: GameDifficulty?, type: GameType?): Flow<RecordTimes?> = flowOf(null)
         override suspend fun hideRecord(uid: Long) = Unit
-        override suspend fun save(game: SavedGame) {
+        override suspend fun moves(uid: Long, clues: List<List<Cell>>) = emptyList<MoveNode>()
+        override suspend fun save(game: SavedGame, history: HistoryUpdate) {
             savedGame = game
         }
     }

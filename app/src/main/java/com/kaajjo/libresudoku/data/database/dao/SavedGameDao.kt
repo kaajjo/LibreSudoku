@@ -2,12 +2,15 @@ package com.kaajjo.libresudoku.data.database.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import com.kaajjo.libresudoku.core.GameDifficulty
 import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.GameType
+import com.kaajjo.libresudoku.core.history.HistoryUpdate
+import com.kaajjo.libresudoku.data.database.model.GameMove
 import com.kaajjo.libresudoku.data.database.model.GameResult
 import com.kaajjo.libresudoku.data.database.model.RecentGame
 import com.kaajjo.libresudoku.data.database.model.Record
@@ -33,6 +36,18 @@ abstract class SavedGameDao {
 
     @Query("SELECT * FROM saved_game WHERE board_uid = :uid")
     abstract suspend fun get(uid: Long): SavedGame?
+
+    @Query("SELECT * FROM game_move WHERE board_uid = :uid ORDER BY id")
+    abstract suspend fun moves(uid: Long): List<GameMove>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract suspend fun putMoves(moves: List<GameMove>)
+
+    @Query("DELETE FROM game_move WHERE board_uid = :uid")
+    protected abstract suspend fun clearMoves(uid: Long)
+
+    @Query("DELETE FROM game_move WHERE board_uid = :uid AND id IN (:ids)")
+    protected abstract suspend fun deleteMoves(uid: Long, ids: List<Int>)
 
     @Query("SELECT * FROM saved_game JOIN board ON board_uid = board.uid ORDER BY start_order DESC")
     abstract fun getSavedWithBoards(): Flow<Map<SavedGame, SudokuBoard>>
@@ -83,22 +98,29 @@ abstract class SavedGameDao {
      * Starts or advances a game without reopening a finished game on a late autosave
      *
      * @param game snapshot from the game screen
+     * @param history move changes captured with this snapshot
      */
     @Transaction
-    open suspend fun save(game: SavedGame) {
+    open suspend fun save(game: SavedGame, history: HistoryUpdate? = null) {
         val previous = get(game.uid)
+        if (previous?.status?.isFinished == true) return
+        val saved = game.copy(currentMove = history?.currentId)
         if (previous == null) {
             interruptStreak(GameStatus.IN_PROGRESS)
-            insert(game.copy(startOrder = nextStartOrder()))
-        } else if (!previous.status.isFinished) {
+            insert(saved.copy(startOrder = nextStartOrder()))
+        } else {
             update(
-                game.copy(
+                saved.copy(
                     startedAt = previous.startedAt,
                     startOrder = previous.startOrder,
                     streakInterrupted = previous.streakInterrupted
                 )
             )
         }
+        if (history == null) return
+        if (history.reset) clearMoves(game.uid)
+        else history.removed.chunked(900).forEach { deleteMoves(game.uid, it) }
+        if (history.changed.isNotEmpty()) putMoves(history.changed.map { GameMove.from(game.uid, it) })
     }
 
     @Insert

@@ -21,14 +21,16 @@ class Position private constructor(val size: Int, private val bytes: ByteArray) 
         }
     }
 
-    fun notes(): List<Note> = buildList {
+    fun notes(): List<Note> {
+        val result = mutableListOf<Note>()
         for (cell in indices) {
             var bits = mask(cell)
             while (bits != 0) {
-                add(Note(cell / size, cell % size, bits.countTrailingZeroBits() + 1))
+                result += Note(cell / size, cell % size, bits.countTrailingZeroBits() + 1)
                 bits = bits and (bits - 1)
             }
         }
+        return result
     }
 
     fun differences(other: Position): List<Int> {

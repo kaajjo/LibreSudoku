@@ -7,6 +7,11 @@ import androidx.test.core.app.ApplicationProvider
 import com.kaajjo.libresudoku.core.GameDifficulty
 import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.GameType
+import com.kaajjo.libresudoku.core.Note
+import com.kaajjo.libresudoku.core.history.GameHistory
+import com.kaajjo.libresudoku.core.history.MoveKind
+import com.kaajjo.libresudoku.core.history.Position
+import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.backup.decodeBackup
 import com.kaajjo.libresudoku.data.database.AppDatabase
 import com.kaajjo.libresudoku.data.database.model.Folder
@@ -67,6 +72,49 @@ class SavedGameLifecycleTest {
     private suspend fun records() = games.getRecords(null, null, 5).first()
 
     private suspend fun streak() = winStreak(games.getResults().first())
+
+    @Test
+    fun historyFollowsTheSavedCursorAcrossBranchesRestartsAndLateSaves() = runBlocking {
+        val uid = db.boardDao().insert(board)
+        val parser = SudokuParser()
+        val clues = parser.parseBoard(board.initialBoard, board.type)
+        val start = Position.capture(clues, emptyList())
+        val history = GameHistory(start)
+        val left = Position.capture(clues, listOf(Note(0, 0, 4)))
+        val right = Position.capture(clues, listOf(Note(0, 0, 6)))
+        suspend fun save() {
+            val notes = parser.notesToString(history.current.position.notes())
+            games.save(snapshot(uid, 1).copy(notes = notes), history.takeUpdate())
+        }
+        save()
+        history.record(left)
+        history.bookmark(1, "Left")
+        save()
+        history.undo()
+        history.record(right, MoveKind.DEDUCTION, "CAGE")
+        save()
+        history.select(1)
+        save()
+        val rows = games.moves(uid).map { it.toNode(clues) }
+        val restored = GameHistory.restore(left, games.get(uid)!!.currentMove, rows)
+        assertEquals("Left", restored.current.bookmark)
+        assertEquals("CAGE", rows.last().technique)
+        assertEquals(start, restored.undo())
+        assertEquals(left, restored.redo())
+        history.prune(2)
+        save()
+        assertEquals(listOf(0, 1), games.moves(uid).map { it.id })
+        val restart = GameHistory(start)
+        games.save(snapshot(uid, 2), restart.takeUpdate())
+        assertEquals(listOf(0), games.moves(uid).map { it.id })
+        restart.record(Position.capture(parser.parseBoard(board.solvedBoard, board.type), emptyList()))
+        games.save(snapshot(uid, 3, GameStatus.WON), restart.takeUpdate())
+        games.save(snapshot(uid, 4), GameHistory(start).takeUpdate())
+        assertEquals(1, games.get(uid)!!.currentMove)
+        assertEquals(listOf(0, 1), games.moves(uid).map { it.id })
+        db.databaseDao().clearSavedGames()
+        assertTrue(games.moves(uid).isEmpty())
+    }
 
     @Test
     fun recordsRespectFiltersAndCountAllVisibleTimes() = runBlocking {

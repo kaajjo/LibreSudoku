@@ -25,6 +25,7 @@ import java.time.ZonedDateTime
  * @property startedAt first play, if known
  * @property finishedAt time of the final move, if known
  * @property recordHidden whether the player removed this win from the records list
+ * @property currentMove active history node, null for games saved before move tracking
  */
 @Entity(
     tableName = "saved_game",
@@ -54,4 +55,5 @@ data class SavedGame(
     @ColumnInfo(name = "started_at") val startedAt: ZonedDateTime? = null,
     @ColumnInfo(name = "finished_at") val finishedAt: ZonedDateTime? = null,
     @ColumnInfo(name = "record_hidden", defaultValue = "0") val recordHidden: Boolean = false,
+    @ColumnInfo(name = "current_move") val currentMove: Int? = null,
 )

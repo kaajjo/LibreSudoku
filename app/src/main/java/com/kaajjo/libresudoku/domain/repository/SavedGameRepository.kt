@@ -1,6 +1,9 @@
 package com.kaajjo.libresudoku.domain.repository
 
+import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.GameDifficulty
+import com.kaajjo.libresudoku.core.history.HistoryUpdate
+import com.kaajjo.libresudoku.core.history.MoveNode
 import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.data.database.model.GameResult
 import com.kaajjo.libresudoku.data.database.model.RecentGame
@@ -19,6 +22,8 @@ interface SavedGameRepository {
     fun getResults(): Flow<List<GameResult>>
 
     suspend fun get(uid: Long): SavedGame?
+
+    suspend fun moves(uid: Long, clues: List<List<Cell>>): List<MoveNode>
 
     fun getWithBoards(): Flow<Map<SavedGame, SudokuBoard>>
 
@@ -54,6 +59,7 @@ interface SavedGameRepository {
      * The first save marks other unfinished games as breaks in the win streak
      *
      * @param game progress to save
+     * @param history history changes for this position
      */
-    suspend fun save(game: SavedGame)
+    suspend fun save(game: SavedGame, history: HistoryUpdate)
 }

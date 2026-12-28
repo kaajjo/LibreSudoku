@@ -8,15 +8,20 @@ import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.PreferencesConstants
+import com.kaajjo.libresudoku.core.generator.rating.CageStep
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
+import com.kaajjo.libresudoku.core.generator.rating.ForcingChain
+import com.kaajjo.libresudoku.core.generator.rating.LogicalStep
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.hint.SmartHintEngine
 import com.kaajjo.libresudoku.core.hint.inspectCage
+import com.kaajjo.libresudoku.core.history.GameHistory
+import com.kaajjo.libresudoku.core.history.HistoryUpdate
+import com.kaajjo.libresudoku.core.history.MoveKind
+import com.kaajjo.libresudoku.core.history.Position
 import com.kaajjo.libresudoku.core.solver.SudokuSolver
-import com.kaajjo.libresudoku.core.utils.GameState
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.core.utils.SudokuUtils
-import com.kaajjo.libresudoku.core.utils.UndoRedoManager
 import com.kaajjo.libresudoku.core.utils.toFormattedString
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
@@ -83,7 +88,7 @@ class GameViewModel @Inject constructor(
     private val settingsReady = CompletableDeferred<Unit>()
     private var boardEntity: SudokuBoard? = null
     private var initialBoard: List<List<Cell>> = emptyList()
-    private var undoRedoManager = UndoRedoManager(GameState(emptyList(), emptyList()))
+    private lateinit var history: GameHistory
     private var accumulatedDuration = Duration.ZERO
     private var startedAt: TimeMark? = null
     private var timerJob: Job? = null
@@ -103,11 +108,16 @@ class GameViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            var pending: HistoryUpdate? = null
             for (request in saves) {
+                val snapshot = request.snapshot
+                val changes = pending?.followedBy(snapshot.history) ?: snapshot.history
                 try {
-                    saveGame(request.snapshot)
+                    saveGame(snapshot.copy(history = changes))
+                    pending = null
                 } catch (e: Exception) {
                     currentCoroutineContext().ensureActive()
+                    pending = changes
                     produceSideEffect(GameUiSideEffect.SaveFailed)
                 } finally {
                     request.completed.complete(Unit)
@@ -309,13 +319,13 @@ class GameViewModel @Inject constructor(
     private fun computeNotes() {
         if (!state.gamePlaying) return
         _uiState.update { it.copy(notes = sudokuUtils.computeNotes(it.gameBoard, it.gameType)) }
-        rememberMove()
+        rememberMove(MoveKind.COMPUTE_NOTES)
     }
 
     private fun clearNotes() {
         if (!state.gamePlaying) return
         _uiState.update { it.copy(notes = emptyList()) }
-        rememberMove()
+        rememberMove(MoveKind.CLEAR_NOTES)
     }
 
     private fun exportBoard() {
@@ -345,6 +355,8 @@ class GameViewModel @Inject constructor(
                 isCompleted() -> finishGame(GameStatus.WON)
                 else -> queueSave()
             }
+        } else if (::history.isInitialized && history.hasChanges) {
+            queueSave()
         }
     }
 
@@ -376,6 +388,9 @@ class GameViewModel @Inject constructor(
                 val restoredBoard = board.mapIndexed { row, cells ->
                     cells.mapIndexed { col, cell -> cell.copy(locked = initial[row][col].locked) }
                 }
+                val notes = saved?.let { parser.parseNotes(it.notes) }.orEmpty()
+                val moves = if (saved?.currentMove != null) savedGameRepository.moves(entity.uid, initial) else emptyList()
+                history = GameHistory.restore(Position.capture(restoredBoard, notes), saved?.currentMove, moves)
                 boardEntity = boardWithSolution
                 initialBoard = initial
                 accumulatedDuration = saved?.timer?.toKotlinDuration() ?: Duration.ZERO
@@ -387,7 +402,7 @@ class GameViewModel @Inject constructor(
                         gameBoard = restoredBoard,
                         solvedBoard = solved,
                         cages = entity.killerCages?.let(parser::parseKillerSudokuCages) ?: emptyList(),
-                        notes = saved?.let { game -> parser.parseNotes(game.notes) } ?: emptyList(),
+                        notes = notes,
                         timeText = accumulatedDuration.toFormattedString(),
                         mistakesCount = saved?.mistakes ?: 0,
                         status = saved?.status ?: GameStatus.IN_PROGRESS,
@@ -395,7 +410,6 @@ class GameViewModel @Inject constructor(
                     )
                 }
                 checkMistakesAll()
-                undoRedoManager = UndoRedoManager(GameState(state.gameBoard, state.notes))
                 if (state.status == GameStatus.WON) observeRecordTimes()
                 if (!state.status.isFinished) queueSave()
                 startTimer()
@@ -538,15 +552,15 @@ class GameViewModel @Inject constructor(
     private fun countRemainingUses(board: List<List<Cell>>) =
         (1..board.size).map { board.size - sudokuUtils.countNumberInBoard(board, it) }
 
-    private fun rememberMove() {
-        undoRedoManager.addState(GameState(state.gameBoard, state.notes))
+    private fun rememberMove(kind: MoveKind = MoveKind.INPUT, technique: String? = null) {
+        history.record(Position.capture(state.gameBoard, state.notes), kind, technique)
     }
 
     private fun toolbarClick(item: ToolBarItem) {
         if (!state.gamePlaying) return
         when (item) {
-            ToolBarItem.Undo -> if (undoRedoManager.canUndo()) restoreMove(undoRedoManager.undo())
-            ToolBarItem.Redo -> if (undoRedoManager.canRedo()) undoRedoManager.redo()?.let(::restoreMove)
+            ToolBarItem.Undo -> history.undo()?.let(::restoreMove)
+            ToolBarItem.Redo -> history.redo()?.let(::restoreMove)
             ToolBarItem.Hint -> if (!state.settings.disableHints) useHint()
             ToolBarItem.Note -> _uiState.update { it.copy(notesToggled = !it.notesToggled, eraseButtonToggled = false) }
             ToolBarItem.Remove -> {
@@ -560,11 +574,12 @@ class GameViewModel @Inject constructor(
         }
     }
 
-    private fun restoreMove(move: GameState) {
-        val board = checkedBoard(move.board)
+    private fun restoreMove(move: Position) {
+        val board = checkedBoard(move.board(initialBoard))
+        val notes = move.notes()
         _uiState.update {
             it.copy(
-                gameBoard = board, notes = move.notes, remainingUsesList = countRemainingUses(board),
+                gameBoard = board, notes = notes, remainingUsesList = countRemainingUses(board),
                 currCell = board.getOrNull(it.currCell.row)?.getOrNull(it.currCell.col)?.copy() ?: it.currCell
             )
         }
@@ -586,7 +601,7 @@ class GameViewModel @Inject constructor(
         accumulatedDuration += 30.seconds
         val elapsed = currentDuration()
         _uiState.update { it.copy(timeText = elapsed.toFormattedString(), hintsUsed = it.hintsUsed + 1) }
-        rememberMove()
+        rememberMove(MoveKind.REVEAL)
     }
 
     private fun resetGame() {
@@ -602,7 +617,7 @@ class GameViewModel @Inject constructor(
                 renderNotes = it.renderNotes
             )
         }
-        undoRedoManager = UndoRedoManager(GameState(state.gameBoard, state.notes))
+        history = GameHistory(Position.capture(board, emptyList()))
         playRequested = true
         startTimer()
         queueSave()
@@ -670,7 +685,8 @@ class GameViewModel @Inject constructor(
             notes = current.notes,
             duration = currentDuration(),
             mistakesCount = current.mistakesCount,
-            status = current.status
+            status = current.status,
+            history = history.takeUpdate()
         )
         val request = SaveRequest(snapshot)
         return if (saves.trySend(request).isSuccess) request.completed else null
@@ -713,14 +729,21 @@ class GameViewModel @Inject constructor(
         if (!state.gamePlaying) return
         when (val hint = state.hint?.result) {
             null, is SmartHint.Unavailable -> return
-            is SmartHint.Correction -> applyValue(hint.wrong, erase = true)
-            is SmartHint.Deduction -> if (hint.placement != null) {
-                applyValue(hint.placement)
-            } else {
-                _uiState.update { it.copy(notes = hint.updateNotes(it.notes)) }
+            is SmartHint.Correction -> {
+                applyValue(hint.wrong, erase = true)
+                rememberMove(MoveKind.CORRECTION)
+            }
+            is SmartHint.Deduction -> {
+                if (hint.placement != null) applyValue(hint.placement)
+                else _uiState.update { it.copy(notes = hint.updateNotes(it.notes)) }
+                val technique = when (val step = hint.step) {
+                    is LogicalStep -> step.technique.name
+                    is CageStep -> "CAGE"
+                    is ForcingChain -> "FORCING_CHAIN"
+                }
+                rememberMove(MoveKind.DEDUCTION, technique)
             }
         }
-        rememberMove()
         cancelAdvancedHint()
     }
 

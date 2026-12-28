@@ -80,7 +80,7 @@ class GameViewModelTest {
         coEvery { boardRepository.get(BOARD_ID) } returns board()
         every { savedGameRepository.getRecordTimes(any(), any()) } returns flowOf(null)
         coEvery { savedGameRepository.get(BOARD_ID) } answers { persistedGame }
-        coEvery { savedGameRepository.save(any()) } answers {
+        coEvery { savedGameRepository.save(any(), any()) } answers {
             persistedGame = firstArg()
             savedGames += firstArg<SavedGame>()
         }
@@ -139,7 +139,7 @@ class GameViewModelTest {
             assertFalse(state.gamePlaying)
         }
         coVerify(exactly = 0) { boardRepository.update(any()) }
-        coVerify(exactly = 0) { savedGameRepository.save(any()) }
+        coVerify(exactly = 0) { savedGameRepository.save(any(), any()) }
     }
 
     @Test
@@ -153,7 +153,7 @@ class GameViewModelTest {
         model.sendEvent(GameUiEvent.RetryLoading)
         assertEquals(PuzzleError.MultipleSolutions, model.uiState.first { !it.isLoading }.loadError)
         coVerify(exactly = 0) { boardRepository.update(any()) }
-        coVerify(exactly = 0) { savedGameRepository.save(any()) }
+        coVerify(exactly = 0) { savedGameRepository.save(any(), any()) }
     }
 
     @Test
@@ -796,7 +796,7 @@ class GameViewModelTest {
         val effects = mutableListOf<GameUiSideEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effect.toList(effects) }
         val releaseSave = CompletableDeferred<Unit>()
-        coEvery { savedGameRepository.save(any()) } coAnswers {
+        coEvery { savedGameRepository.save(any(), any()) } coAnswers {
             releaseSave.await()
             persistedGame = firstArg()
             savedGames += firstArg<SavedGame>()
@@ -820,7 +820,7 @@ class GameViewModelTest {
         val effects = mutableListOf<GameUiSideEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.effect.toList(effects) }
         var failNextSave = true
-        coEvery { savedGameRepository.save(any()) } answers {
+        coEvery { savedGameRepository.save(any(), any()) } answers {
             if (failNextSave) {
                 failNextSave = false
                 throw IllegalStateException("Storage unavailable")

@@ -3,6 +3,7 @@ package com.kaajjo.libresudoku.domain.usecase
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.Note
+import com.kaajjo.libresudoku.core.history.HistoryUpdate
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
@@ -20,6 +21,7 @@ import kotlin.time.toJavaDuration
  * @property duration elapsed play time
  * @property mistakesCount counted mistakes
  * @property status current state or final outcome
+ * @property history changes to commit atomically with the board
  */
 data class GameSnapshot(
     val boardUid: Long,
@@ -27,7 +29,8 @@ data class GameSnapshot(
     val notes: List<Note>,
     val duration: Duration,
     val mistakesCount: Int,
-    val status: GameStatus
+    val status: GameStatus,
+    val history: HistoryUpdate
 )
 
 /**
@@ -56,6 +59,6 @@ class SaveGameUseCase @Inject constructor(
             startedAt = now,
             finishedAt = now.takeIf { snapshot.status.isFinished }
         )
-        savedGameRepository.save(saved)
+        savedGameRepository.save(saved, snapshot.history)
     }
 }
