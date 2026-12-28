@@ -48,7 +48,6 @@ zxing = "3.5.3"
 # Android tests
 androidxTestRunner = "1.6.2"
 androidxJunit = "1.2.1"
-espressoCore = "3.6.1"
 
 [libraries]
 # AndroidX
@@ -67,8 +66,6 @@ ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
 ui-util = { module = "androidx.compose.ui:ui-util" }
 ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
-foundation-android = { module = "androidx.compose.foundation:foundation-android" }
-material = { module = "androidx.compose.material:material" }
 material3 = { module = "androidx.compose.material3:material3" }
 material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
 graphics-shape = { module = "androidx.graphics:graphics-shapes", version.ref = "graphicsShape" }
@@ -111,14 +108,12 @@ zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 # Android tests
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxJunit" }
-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espressoCore" }
 room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
 ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
-androidLibrary = { id = "com.android.library", version.ref = "agp" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

@@ -81,7 +81,6 @@ dependencies {
 
     // Compose
     implementation(platform(libs.compose.bom))
-    implementation(project(":Color-Picker"))
     implementation(libs.ui)
     implementation(libs.ui.graphics)
     implementation(libs.ui.util)

@@ -23,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -56,6 +55,7 @@ import com.kaajjo.libresudoku.ui.settings.SetDateFormatPatternDialog
 import com.kaajjo.libresudoku.ui.settings.SettingsScaffoldLazyColumn
 import com.kaajjo.libresudoku.ui.settings.components.AppThemePreviewItem
 import com.kaajjo.libresudoku.ui.settings.components.ColorPickerDialog
+import com.kaajjo.libresudoku.ui.settings.components.HsvColor
 import com.kaajjo.libresudoku.ui.theme.LibreSudokuTheme
 import com.materialkolor.PaletteStyle
 import com.materialkolor.rememberDynamicColorScheme
@@ -365,12 +365,12 @@ fun SettingsAppearanceScreen(
     } else if (colorPickerDialog) {
         val clipboardManager = LocalClipboardManager.current
         var currentColor by remember {
-            mutableIntStateOf(currentSeedColor.toArgb())
+            mutableStateOf(HsvColor.fromArgb(currentSeedColor.toArgb()))
         }
         ColorPickerDialog(
             currentColor = currentColor,
             onConfirm = {
-                viewModel.updateCurrentSeedColor(Color(currentColor))
+                viewModel.updateCurrentSeedColor(Color(currentColor.argb))
                 colorPickerDialog = false
             },
             onDismiss = {
@@ -379,14 +379,14 @@ fun SettingsAppearanceScreen(
             onHexColorClick = {
                 clipboardManager.setText(
                     AnnotatedString(
-                        "#" + currentColor.toHexString(
+                        "#" + currentColor.argb.toHexString(
                             HexFormat.UpperCase
                         )
                     )
                 )
             },
             onRandomColorClick = {
-                currentColor = (Math.random() * 16777215).toInt() or (0xFF shl 24)
+                currentColor = HsvColor.fromArgb((Math.random() * 16777215).toInt() or (0xFF shl 24))
             },
             onColorChange = {
                 currentColor = it
@@ -404,7 +404,7 @@ fun SettingsAppearanceScreen(
                     }
                 }
                 if (parsedColor != null) {
-                    currentColor = parsedColor
+                    currentColor = HsvColor.fromArgb(parsedColor)
                 } else {
                     Toast
                         .makeText(
