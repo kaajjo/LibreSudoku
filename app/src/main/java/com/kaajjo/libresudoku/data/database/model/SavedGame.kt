@@ -26,6 +26,9 @@ import java.time.ZonedDateTime
  * @property finishedAt time of the final move, if known
  * @property recordHidden whether the player removed this win from the records list
  * @property currentMove active history node, null for games saved before move tracking
+ * @property hintsUsed regular hints used across all branches
+ * @property mistakesMade all flagged entries, including those outside the mistake limit
+ * @property notesTaken notes added manually across all branches
  */
 @Entity(
     tableName = "saved_game",
@@ -56,4 +59,7 @@ data class SavedGame(
     @ColumnInfo(name = "finished_at") val finishedAt: ZonedDateTime? = null,
     @ColumnInfo(name = "record_hidden", defaultValue = "0") val recordHidden: Boolean = false,
     @ColumnInfo(name = "current_move") val currentMove: Int? = null,
+    @ColumnInfo(name = "hints_used", defaultValue = "0") val hintsUsed: Int = 0,
+    @ColumnInfo(name = "mistakes_made", defaultValue = "0") val mistakesMade: Int = 0,
+    @ColumnInfo(name = "notes_taken", defaultValue = "0") val notesTaken: Int = 0,
 )

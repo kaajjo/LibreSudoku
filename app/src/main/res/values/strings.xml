@@ -608,7 +608,7 @@
     <string name="move_history_empty_bookmarks">Select a move and tap the bookmark icon to save it here.</string>
     <string name="move_history_empty_hints">No hints applied yet</string>
     <string name="move_history_delete">Delete branch</string>
-    <string name="move_history_delete_confirm">Delete move %1$d and all moves that follow it on this branch? You can’t undo this.</string>
+    <string name="move_history_delete_confirm">Delete this branch starting at move %1$d? You can’t undo this.</string>
     <string name="move_history_jump">Go to move</string>
     <string name="move_history_fit">Show entire tree</string>
     <string name="move_history_center">Go to current position</string>

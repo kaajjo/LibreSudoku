@@ -22,6 +22,9 @@ import kotlin.time.toJavaDuration
  * @property mistakesCount counted mistakes
  * @property status current state or final outcome
  * @property history changes to commit atomically with the board
+ * @property hintsUsed regular hints used across all branches
+ * @property mistakesMade all flagged entries, including those outside the mistake limit
+ * @property notesTaken notes added manually across all branches
  */
 data class GameSnapshot(
     val boardUid: Long,
@@ -30,7 +33,10 @@ data class GameSnapshot(
     val duration: Duration,
     val mistakesCount: Int,
     val status: GameStatus,
-    val history: HistoryUpdate
+    val history: HistoryUpdate,
+    val hintsUsed: Int,
+    val mistakesMade: Int,
+    val notesTaken: Int
 )
 
 /**
@@ -54,6 +60,9 @@ class SaveGameUseCase @Inject constructor(
             notes = parser.notesToString(snapshot.notes),
             timer = snapshot.duration.toJavaDuration(),
             mistakes = snapshot.mistakesCount,
+            hintsUsed = snapshot.hintsUsed,
+            mistakesMade = snapshot.mistakesMade,
+            notesTaken = snapshot.notesTaken,
             status = snapshot.status,
             lastPlayed = now,
             startedAt = now,

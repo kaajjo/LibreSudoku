@@ -8,10 +8,7 @@ import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.PreferencesConstants
-import com.kaajjo.libresudoku.core.generator.rating.CageStep
 import com.kaajjo.libresudoku.core.generator.rating.Candidate
-import com.kaajjo.libresudoku.core.generator.rating.ForcingChain
-import com.kaajjo.libresudoku.core.generator.rating.LogicalStep
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.hint.SmartHintEngine
 import com.kaajjo.libresudoku.core.hint.inspectCage
@@ -31,6 +28,7 @@ import com.kaajjo.libresudoku.domain.usecase.GameSnapshot
 import com.kaajjo.libresudoku.domain.usecase.SaveGameUseCase
 import com.kaajjo.libresudoku.navArgs
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
+import com.kaajjo.libresudoku.ui.game.history.historyTechnique
 import com.kaajjo.libresudoku.ui.game.models.GameSettings
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import com.kaajjo.libresudoku.ui.game.models.GameUiSideEffect
@@ -436,6 +434,9 @@ class GameViewModel @Inject constructor(
                         notes = notes,
                         timeText = accumulatedDuration.toFormattedString(),
                         mistakesCount = saved?.mistakes ?: 0,
+                        hintsUsed = saved?.hintsUsed ?: 0,
+                        mistakesMade = saved?.let { maxOf(it.mistakesMade, it.mistakes) } ?: 0,
+                        notesTaken = saved?.notesTaken ?: 0,
                         status = saved?.status ?: GameStatus.IN_PROGRESS,
                         remainingUsesList = countRemainingUses(restoredBoard)
                     )
@@ -716,6 +717,9 @@ class GameViewModel @Inject constructor(
             notes = current.notes,
             duration = currentDuration(),
             mistakesCount = current.mistakesCount,
+            hintsUsed = current.hintsUsed,
+            mistakesMade = current.mistakesMade,
+            notesTaken = current.notesTaken,
             status = current.status,
             history = history.takeUpdate()
         )
@@ -765,13 +769,9 @@ class GameViewModel @Inject constructor(
                 rememberMove(MoveKind.CORRECTION)
             }
             is SmartHint.Deduction -> {
+                val technique = hint.historyTechnique(history.current.position)
                 if (hint.placement != null) applyValue(hint.placement)
                 else _uiState.update { it.copy(notes = hint.updateNotes(it.notes)) }
-                val technique = when (val step = hint.step) {
-                    is LogicalStep -> step.technique.name
-                    is CageStep -> "CAGE"
-                    is ForcingChain -> "FORCING_CHAIN"
-                }
                 rememberMove(MoveKind.DEDUCTION, technique)
             }
         }

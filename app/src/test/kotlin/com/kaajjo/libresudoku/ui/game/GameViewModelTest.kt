@@ -662,6 +662,25 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `history identifies a killer pair before its placement leaves just one empty cell`() = runGameTest {
+        val cage = Cage(sum = 17, cells = listOf(Cell(0, 2), Cell(0, 3), Cell(0, 4)))
+        coEvery { boardRepository.get(BOARD_ID) } returns board().copy(
+            type = GameType.Killer9x9,
+            initialBoard = "984001000100584709007900418049010070016427890070690104708000941600149087491000030",
+            solvedBoard = "984761352132584769567932418249815673316427895875693124728356941653149287491278536",
+            killerCages = SudokuParser().killerSudokuCagesToString(listOf(cage))
+        )
+        val vm = loadedGame(timeSource = TestTimeSource())
+        requestHint(vm)
+        vm.sendEvent(GameUiEvent.ApplyAdvancedHint)
+        vm.sendEvent(GameUiEvent.OpenHistory)
+        val tree = vm.uiState.value.history!!
+        val move = tree.nodes.getValue(tree.currentId)
+        assertEquals(7, move.position.value(3))
+        assertEquals("CAGE_PAIR", move.technique)
+    }
+
+    @Test
     fun `killer eliminations are saved and undo restores the entire group`() = runGameTest {
         val cage = Cage(sum = 6, cells = List(3) { Cell(0, it) })
         coEvery { boardRepository.get(BOARD_ID) } returns board().copy(
@@ -876,6 +895,40 @@ class GameViewModelTest {
         next.sendEvent(GameUiEvent.JumpToMove(0))
         assertEquals(1, next.uiState.value.hintsUsed)
         assertEquals(0, next.uiState.value.gameBoard[0][0].value)
+    }
+
+    @Test
+    fun `branch changes and reopening preserve totals even after pruning a wrong guess`() = runGameTest {
+        stubSettings(GameSettings(inputMethod = 0, remainingUse = false, mistakesMethod = 2, mistakesLimit = false))
+        val vm = loadedGame()
+        vm.sendEvent(GameUiEvent.CellTapped(0, 0))
+        vm.sendEvent(GameUiEvent.NumberTapped(4))
+        vm.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Undo))
+        vm.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Note))
+        vm.sendEvent(GameUiEvent.NumberTapped(5))
+        vm.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Hint))
+        vm.sendEvent(GameUiEvent.OpenHistory)
+        vm.sendEvent(GameUiEvent.DeleteBranch(1))
+        vm.sendEvent(GameUiEvent.JumpToMove(0))
+        runCurrent()
+        val changes = moveSaves.reduce(HistoryUpdate::followedBy)
+        assertEquals(listOf(0, 2, 3), changes.changed.map { it.id })
+        val saved = persistedGame!!.copy(currentMove = changes.currentId)
+        coEvery { savedGameRepository.get(BOARD_ID) } returns saved
+        coEvery { savedGameRepository.moves(BOARD_ID, any()) } returns changes.changed
+        val next = loadedGame()
+        val state = next.uiState.value
+        assertEquals(0, state.gameBoard[0][0].value)
+        assertEquals(1, state.mistakesMade)
+        assertEquals(0, state.mistakesCount)
+        assertEquals(1, state.notesTaken)
+        assertEquals(1, state.hintsUsed)
+        next.sendEvent(GameUiEvent.ShowRestartDialog)
+        next.sendEvent(GameUiEvent.ConfirmRestart)
+        runCurrent()
+        assertEquals(0, persistedGame!!.mistakesMade)
+        assertEquals(0, persistedGame!!.notesTaken)
+        assertEquals(0, persistedGame!!.hintsUsed)
     }
 
     @Test

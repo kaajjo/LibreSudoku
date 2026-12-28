@@ -26,6 +26,9 @@ import java.time.ZonedDateTime
  * @property recordHidden win excluded from the leaderboard
  * @property currentMove active branch position in version 4
  * @property moves snapshots and bookmarks in creation order
+ * @property hintsUsed regular hints used across all branches
+ * @property mistakesMade all flagged entries, including those outside the mistake limit
+ * @property notesTaken notes added manually across all branches
  */
 @Serializable
 data class SavedGameBackup(
@@ -42,7 +45,10 @@ data class SavedGameBackup(
     val finishedAt: Long?,
     val recordHidden: Boolean = false,
     val currentMove: Int? = null,
-    val moves: List<MoveBackup> = emptyList()
+    val moves: List<MoveBackup> = emptyList(),
+    val hintsUsed: Int = 0,
+    val mistakesMade: Int = 0,
+    val notesTaken: Int = 0
 ) {
     /**
      * Restores the saved progress and original streak participation
@@ -62,7 +68,10 @@ data class SavedGameBackup(
         startedAt = startedAt?.toDateTime(),
         finishedAt = finishedAt?.toDateTime(),
         recordHidden = recordHidden,
-        currentMove = currentMove
+        currentMove = currentMove,
+        hintsUsed = hintsUsed,
+        mistakesMade = mistakesMade,
+        notesTaken = notesTaken
     )
 
     private fun Long.toDateTime(): ZonedDateTime = Instant.ofEpochSecond(this).atZone(ZoneId.systemDefault())
@@ -87,5 +96,8 @@ internal fun SavedGame.toBackup(moves: List<GameMove> = emptyList()): SavedGameB
     finishedAt = finishedAt?.toEpochSecond(),
     recordHidden = recordHidden,
     currentMove = currentMove,
-    moves = moves.map(MoveBackup::from)
+    moves = moves.map(MoveBackup::from),
+    hintsUsed = hintsUsed,
+    mistakesMade = mistakesMade,
+    notesTaken = notesTaken
 )

@@ -32,9 +32,9 @@ import com.kaajjo.libresudoku.ui.util.PuzzleError
  * @property status Current state or final outcome
  * @property timeText Formatted elapsed game time, including penalties from regular hints.
  * @property mistakesCount Persisted number of mistakes counted toward the enabled mistake limit.
- * @property hintsUsed Regular hints used in the current session; advanced hints do not increase it.
- * @property mistakesMade Entries flagged as mistakes in the current session, even when the mistake limit is disabled.
- * @property notesTaken Notes added manually in the current session; computed notes do not increase it.
+ * @property hintsUsed Regular hints used across all branches, excluding advanced hints
+ * @property mistakesMade Entries flagged across all branches, even with the mistake limit disabled
+ * @property notesTaken Notes added manually across all branches, excluding computed notes
  * @property digitFirstNumber The selected digit for digit-first input; 0 means none, and -1 clears
  * number selection when erase mode is toggled.
  * @property notesToggled Whether number input adds or removes notes instead of entering a value.
