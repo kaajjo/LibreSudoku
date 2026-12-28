@@ -20,9 +20,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
-import java.io.InputStreamReader
+import java.util.zip.GZIPOutputStream
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ImportFromFileViewModelTest {
@@ -54,6 +55,28 @@ class ImportFromFileViewModelTest {
         assertFalse(viewModel.importError.value)
         assertFalse(viewModel.isLoading)
         assertTrue(stream.closed)
+    }
+
+    @Test
+    fun detectsGzippedOpenSudokuAndRejectsTruncatedExport() = runTest(dispatcher) {
+        val puzzle = "530070000600195000098000060800060003400803001700020006060000280000419005000080079"
+        val content = """{"format":"opensudoku","version":4,"app":"5.1.8","puzzleCount":1,
+            "folders":[{"name":"Advent","puzzles":[{"givens":"$puzzle"}]}]}"""
+        val output = ByteArrayOutputStream()
+        GZIPOutputStream(output).use { it.write(content.toByteArray()) }
+        val bytes = output.toByteArray()
+        val stream = TrackingStream(bytes)
+        read(stream)
+
+        assertEquals(listOf(puzzle), viewModel.sudokuListToImport.value)
+        assertFalse(viewModel.importError.value)
+        assertTrue(stream.closed)
+
+        val truncated = TrackingStream(bytes.copyOf(bytes.size - 1))
+        read(truncated)
+        assertTrue(viewModel.importError.value)
+        assertTrue(viewModel.sudokuListToImport.value.isEmpty())
+        assertTrue(truncated.closed)
     }
 
     @Test
@@ -91,7 +114,7 @@ class ImportFromFileViewModelTest {
     }
 
     private suspend fun read(stream: InputStream) {
-        viewModel.readData(InputStreamReader(stream, Charsets.UTF_8))
+        viewModel.readData(stream)
         viewModel.viewModelScope.coroutineContext.job.children.toList().joinAll()
     }
 

@@ -11,20 +11,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.core.GameDifficulty
 import com.kaajjo.libresudoku.core.parser.FileImportResult
-import com.kaajjo.libresudoku.core.parser.GsudokuParser
-import com.kaajjo.libresudoku.core.parser.OpenSudokuParser
-import com.kaajjo.libresudoku.core.parser.SdmParser
+import com.kaajjo.libresudoku.core.parser.readPuzzleFile
 import com.kaajjo.libresudoku.domain.usecase.ImportPuzzlesUseCase
 import com.kaajjo.libresudoku.navArgs
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.BufferedReader
-import java.io.InputStreamReader
+import java.io.InputStream
 import javax.inject.Inject
 
 @HiltViewModel
@@ -53,31 +51,24 @@ class ImportFromFileViewModel @Inject constructor(
     private val _importingError = MutableStateFlow(false)
     val importError = _importingError.asStateFlow()
 
-    fun readData(inputStream: InputStreamReader) {
+    /**
+     * Reads the puzzles to preview before import
+     *
+     * @param inputStream file stream closed after reading
+     */
+    fun readData(inputStream: InputStream) {
         viewModelScope.launch {
             isLoading = true
             _importingError.value = false
             _sudokuListToImport.value = emptyList()
             try {
-                val result = withContext(Dispatchers.IO) {
-                    val contentText = BufferedReader(inputStream).use { it.readText() }
-
-                    val parser = when {
-                        contentText.contains("<opensudoku") -> OpenSudokuParser()
-
-                        contentText.contains("<onegravitysudoku") -> GsudokuParser()
-
-                        else -> SdmParser()
-                    }
-                    parser.toBoards(contentText)
-                }
+                val result = withContext(Dispatchers.IO) { readPuzzleFile(inputStream) }
                 when (result) {
                     is FileImportResult.Success -> _sudokuListToImport.value = result.boards
                     FileImportResult.Failure -> _importingError.value = true
                 }
-            } catch (e: CancellationException) {
-                throw e
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 e.printStackTrace()
                 _importingError.value = true
             } finally {

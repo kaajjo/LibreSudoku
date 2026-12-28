@@ -77,7 +77,6 @@ import com.kaajjo.libresudoku.ui.util.isScrollingUp
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.launch
-import java.io.InputStreamReader
 
 @Destination(
     navArgsDelegate = ImportFromFileScreenNavArgs::class,
@@ -100,10 +99,7 @@ fun ImportFromFileScreen(
 
     LaunchedEffect(viewModel.fileUri) {
         viewModel.fileUri?.let { fileUri ->
-            val inputStream = context.contentResolver.openInputStream(fileUri)
-            inputStream?.let { stream ->
-                viewModel.readData(InputStreamReader(stream))
-            }
+            context.contentResolver.openInputStream(fileUri)?.let(viewModel::readData)
         }
     }
 
