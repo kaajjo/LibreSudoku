@@ -18,7 +18,10 @@ class DatabaseRepositoryImpl(
             createdAt = ZonedDateTime.now(),
             boards = appDatabase.boardDao().getAll(),
             folders = appDatabase.folderDao().getAll(),
-            savedGames = appDatabase.savedGameDao().getAll().map { it.toBackup() }
+            savedGames = appDatabase.savedGameDao().getAll().map { game ->
+                val moves = if (game.currentMove != null) appDatabase.savedGameDao().moves(game.uid) else emptyList()
+                game.toBackup(moves)
+            }
         )
     }
 
@@ -39,6 +42,9 @@ class DatabaseRepositoryImpl(
             appDatabase.folderDao().insert(backup.folders)
             appDatabase.boardDao().insert(backup.boards)
             appDatabase.savedGameDao().restore(backup.savedGames.map { it.toSavedGame() })
+            for (game in backup.savedGames) {
+                if (game.moves.isNotEmpty()) appDatabase.savedGameDao().putMoves(game.moves.map { it.toMove(game.uid) })
+            }
         }
     }
 }

@@ -162,7 +162,7 @@ class GameStatusMigrationTest {
         assertEquals(old, decodeBackup(source.replace(
             "\"appVersionName\"", "\"backupSchemeVersion\":1,\"appVersionName\""
         )))
-        assertEquals(3, old.backupSchemeVersion)
+        assertEquals(4, old.backupSchemeVersion)
         assertTrue(old.savedGames.single { it.uid == 2L }.recordHidden)
         assertEquals(
             listOf(GameStatus.IN_PROGRESS, GameStatus.WON, GameStatus.LOST, GameStatus.IN_PROGRESS, GameStatus.IN_PROGRESS),
@@ -171,7 +171,7 @@ class GameStatusMigrationTest {
         assertEquals(listOf(1L, 4L), old.savedGames.filter { it.streakInterrupted }.map { it.uid })
         assertEquals("0,0,1;", old.savedGames.first().notes)
         assertTrue(old.savedGames.all { it.finishedAt == null })
-        assertThrows(IllegalStateException::class.java) { decodeBackup("""{"backupSchemeVersion":4}""") }
+        assertThrows(IllegalStateException::class.java) { decodeBackup("""{"backupSchemeVersion":5}""") }
         assertThrows(SerializationException::class.java) {
             decodeBackup(source.replace("\"appVersionName\"", "\"backupSchemeVersion\":2,\"appVersionName\""))
         }
@@ -245,7 +245,7 @@ class GameStatusMigrationTest {
                     {"board_uid":1,"type":"Default6x6","difficulty":"Easy","date":40,"time":65},
                     {"board_uid":3,"type":"Default6x6","difficulty":"Easy","date":14,"time":20}]}"""
             )
-            assertEquals(3, backup.backupSchemeVersion)
+            assertEquals(4, backup.backupSchemeVersion)
             val upgraded = backup.savedGames.associateBy { it.uid }
             assertEquals(65L, upgraded.getValue(1).timer)
             assertEquals(40L, upgraded.getValue(1).finishedAt)

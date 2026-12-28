@@ -15,7 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
-const val BACKUP_SCHEME_VERSION = 3
+const val BACKUP_SCHEME_VERSION = 4
 
 typealias BackupData = BackupFile<SavedGameBackup>
 
@@ -81,7 +81,9 @@ internal fun decodeBackup(source: String): BackupData {
     val json = Json { ignoreUnknownKeys = true }
     val root = json.parseToJsonElement(source).jsonObject
     val version = root["backupSchemeVersion"]?.jsonPrimitive?.int ?: 1
-    if (version == BACKUP_SCHEME_VERSION) return json.decodeFromJsonElement<BackupData>(root)
+    if (version in 3..BACKUP_SCHEME_VERSION) {
+        return json.decodeFromJsonElement<BackupData>(root).copy(backupSchemeVersion = BACKUP_SCHEME_VERSION)
+    }
     check(version == 1 || version == 2) { "Unsupported backup version $version" }
     val records = root["records"]?.let {
         json.decodeFromJsonElement<List<LegacyRecord>>(it).associateBy { record -> record.boardUid }

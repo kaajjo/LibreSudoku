@@ -74,6 +74,38 @@ class SavedGameLifecycleTest {
     private suspend fun streak() = winStreak(games.getResults().first())
 
     @Test
+    fun backupPreservesAnInactiveBranchAndItsBookmark() = runBlocking {
+        val repo = DatabaseRepositoryImpl(db)
+        val uid = db.boardDao().insert(board)
+        val clues = SudokuParser().parseBoard(board.initialBoard, board.type)
+        val start = Position.capture(clues, emptyList())
+        val history = GameHistory(start)
+        history.record(Position.capture(clues, listOf(Note(1, 2, 6))), MoveKind.DEDUCTION, "CAGE")
+        history.bookmark(1, "Проверить 6")
+        history.undo()
+        games.save(snapshot(uid, 10), history.takeUpdate())
+        val exported = json.encodeToString(repo.snapshot())
+        repo.clearHistory()
+        repo.restore(decodeBackup(exported))
+        val restored = GameHistory.restore(start, games.get(uid)!!.currentMove, games.moves(uid).map { it.toNode(clues) })
+        assertEquals(0, restored.current.id)
+        assertEquals(listOf(Note(1, 2, 6)), restored.redo()?.notes())
+        assertEquals("Проверить 6", restored.current.bookmark)
+        assertEquals("CAGE", restored.current.technique)
+    }
+
+    @Test
+    fun versionThreeKeepsVisibleRecordsWithoutSynthesizingMoves() = runBlocking {
+        val uid = db.boardDao().insert(board)
+        games.save(snapshot(uid, 12, GameStatus.WON))
+        val legacy = Json.encodeToString(DatabaseRepositoryImpl(db).snapshot().copy(backupSchemeVersion = 3))
+        val saved = decodeBackup(legacy).savedGames.single()
+        assertFalse(saved.recordHidden)
+        assertNull(saved.currentMove)
+        assertTrue(saved.moves.isEmpty())
+    }
+
+    @Test
     fun historyFollowsTheSavedCursorAcrossBranchesRestartsAndLateSaves() = runBlocking {
         val uid = db.boardDao().insert(board)
         val parser = SudokuParser()

@@ -1,6 +1,7 @@
 package com.kaajjo.libresudoku.data.backup
 
 import com.kaajjo.libresudoku.core.GameStatus
+import com.kaajjo.libresudoku.data.database.model.GameMove
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import kotlinx.serialization.Serializable
 import java.time.Duration
@@ -9,7 +10,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 /**
- * Saved game in backup versions 2 and 3
+ * Saved game in backup versions 2 through 4
  *
  * @property uid board identifier
  * @property currentBoard saved player entries
@@ -23,6 +24,8 @@ import java.time.ZonedDateTime
  * @property startedAt first play in epoch seconds
  * @property finishedAt end of play in epoch seconds
  * @property recordHidden win excluded from the leaderboard
+ * @property currentMove active branch position in version 4
+ * @property moves snapshots and bookmarks in creation order
  */
 @Serializable
 data class SavedGameBackup(
@@ -37,7 +40,9 @@ data class SavedGameBackup(
     val lastPlayed: Long?,
     val startedAt: Long?,
     val finishedAt: Long?,
-    val recordHidden: Boolean = false
+    val recordHidden: Boolean = false,
+    val currentMove: Int? = null,
+    val moves: List<MoveBackup> = emptyList()
 ) {
     /**
      * Restores the saved progress and original streak participation
@@ -56,7 +61,8 @@ data class SavedGameBackup(
         lastPlayed = lastPlayed?.toDateTime(),
         startedAt = startedAt?.toDateTime(),
         finishedAt = finishedAt?.toDateTime(),
-        recordHidden = recordHidden
+        recordHidden = recordHidden,
+        currentMove = currentMove
     )
 
     private fun Long.toDateTime(): ZonedDateTime = Instant.ofEpochSecond(this).atZone(ZoneId.systemDefault())
@@ -65,9 +71,9 @@ data class SavedGameBackup(
 /**
  * Encodes a game independently of Room's column names
  *
- * @return saved progress for backup version 3
+ * @return saved progress including any recorded moves
  */
-internal fun SavedGame.toBackup(): SavedGameBackup = SavedGameBackup(
+internal fun SavedGame.toBackup(moves: List<GameMove> = emptyList()): SavedGameBackup = SavedGameBackup(
     uid = uid,
     currentBoard = currentBoard,
     notes = notes,
@@ -79,5 +85,7 @@ internal fun SavedGame.toBackup(): SavedGameBackup = SavedGameBackup(
     lastPlayed = lastPlayed?.toEpochSecond(),
     startedAt = startedAt?.toEpochSecond(),
     finishedAt = finishedAt?.toEpochSecond(),
-    recordHidden = recordHidden
+    recordHidden = recordHidden,
+    currentMove = currentMove,
+    moves = moves.map(MoveBackup::from)
 )
