@@ -134,6 +134,34 @@ sealed interface GameUiEvent {
      */
     data class SetUndoRedoMenuVisible(val visible: Boolean) : GameUiEvent
 
+    /** Opens the move tree without changing the played position */
+    data object OpenHistory : GameUiEvent
+
+    /** Returns to the played position without applying the preview */
+    data object CloseHistory : GameUiEvent
+
+    /**
+     * Resumes an unfinished game at a recorded position
+     *
+     * @property id selected move in this game
+     */
+    data class JumpToMove(val id: Int) : GameUiEvent
+
+    /**
+     * Adds, renames or removes a checkpoint
+     *
+     * @property id move to bookmark
+     * @property name user label or null to remove it
+     */
+    data class BookmarkMove(val id: Int, val name: String?) : GameUiEvent
+
+    /**
+     * Removes a confirmed alternative branch and its descendants
+     *
+     * @property id first move to remove
+     */
+    data class DeleteBranch(val id: Int) : GameUiEvent
+
     /**
      * Shows or hides notes without changing the notes stored on the board.
      */

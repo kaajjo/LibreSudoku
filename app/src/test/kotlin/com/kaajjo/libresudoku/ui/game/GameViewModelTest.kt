@@ -10,6 +10,8 @@ import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.hint.HintSettings
 import com.kaajjo.libresudoku.core.hint.SmartHint
+import com.kaajjo.libresudoku.core.history.HistoryUpdate
+import com.kaajjo.libresudoku.core.history.MoveKind
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.database.model.RecordTimes
 import com.kaajjo.libresudoku.data.database.model.SavedGame
@@ -71,6 +73,7 @@ class GameViewModelTest {
     private val appSettings = mockk<AppSettingsManager>()
     private val viewModels = mutableListOf<GameViewModel>()
     private val savedGames = mutableListOf<SavedGame>()
+    private val moveSaves = mutableListOf<HistoryUpdate>()
     private var persistedGame: SavedGame? = null
 
     @Before
@@ -82,6 +85,7 @@ class GameViewModelTest {
         coEvery { savedGameRepository.get(BOARD_ID) } answers { persistedGame }
         coEvery { savedGameRepository.save(any(), any()) } answers {
             persistedGame = firstArg()
+            moveSaves += secondArg<HistoryUpdate>()
             savedGames += firstArg<SavedGame>()
         }
     }
@@ -815,6 +819,66 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `preview is isolated and selecting an identical board still saves a different branch`() = runGameTest {
+        val vm = loadedGame()
+        vm.sendEvent(GameUiEvent.CellTapped(0, 0))
+        vm.sendEvent(GameUiEvent.NumberTapped(5))
+        vm.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Undo))
+        vm.sendEvent(GameUiEvent.NumberTapped(5))
+        runCurrent()
+        val position = vm.uiState.value
+        val before = moveSaves.size
+        vm.sendEvent(GameUiEvent.OpenHistory)
+        assertEquals(listOf(1, 2), vm.uiState.value.history!!.children[0])
+        vm.sendEvent(GameUiEvent.NumberTapped(4))
+        vm.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Undo))
+        vm.sendEvent(GameUiEvent.CloseHistory)
+        runCurrent()
+        assertEquals(position, vm.uiState.value)
+        assertEquals(before, moveSaves.size)
+        vm.sendEvent(GameUiEvent.OpenHistory)
+        vm.sendEvent(GameUiEvent.BookmarkMove(1, "First"))
+        vm.sendEvent(GameUiEvent.JumpToMove(1))
+        runCurrent()
+        assertNull(vm.uiState.value.history)
+        assertEquals(position.gameBoard, vm.uiState.value.gameBoard)
+        assertEquals(1, moveSaves.last().currentId)
+        assertEquals(1, moveSaves.last().changed.single().preferredChild)
+        vm.sendEvent(GameUiEvent.OpenHistory)
+        assertEquals("First", vm.uiState.value.history!!.nodes[1]?.bookmark)
+        vm.sendEvent(GameUiEvent.DeleteBranch(2))
+        runCurrent()
+        assertEquals(setOf(2), moveSaves.last().removed)
+    }
+
+    @Test
+    fun `resuming restores redo and the technique without rolling back session counters`() = runGameTest {
+        val vm = loadedGame()
+        requestHint(vm)
+        vm.sendEvent(GameUiEvent.ApplyAdvancedHint)
+        vm.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Undo))
+        runCurrent()
+        val history = moveSaves.reduce(HistoryUpdate::followedBy)
+        val saved = persistedGame!!.copy(currentMove = history.currentId)
+        coEvery { savedGameRepository.get(BOARD_ID) } returns saved
+        coEvery { savedGameRepository.moves(BOARD_ID, any()) } returns history.changed
+        val next = loadedGame()
+        next.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Redo))
+        assertEquals(5, next.uiState.value.gameBoard[0][0].value)
+        next.sendEvent(GameUiEvent.OpenHistory)
+        val hint = next.uiState.value.history!!.nodes.getValue(1)
+        assertEquals(MoveKind.DEDUCTION, hint.kind)
+        assertTrue(hint.technique != null)
+        next.sendEvent(GameUiEvent.JumpToMove(0))
+        next.sendEvent(GameUiEvent.CellTapped(0, 0))
+        next.sendEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Hint))
+        next.sendEvent(GameUiEvent.OpenHistory)
+        next.sendEvent(GameUiEvent.JumpToMove(0))
+        assertEquals(1, next.uiState.value.hintsUsed)
+        assertEquals(0, next.uiState.value.gameBoard[0][0].value)
+    }
+
+    @Test
     fun `one failed save reports an effect and does not stop later saves`() = runGameTest {
         val viewModel = loadedGame()
         val effects = mutableListOf<GameUiSideEffect>()
@@ -825,6 +889,7 @@ class GameViewModelTest {
                 failNextSave = false
                 throw IllegalStateException("Storage unavailable")
             }
+            moveSaves += secondArg<HistoryUpdate>()
             persistedGame = firstArg()
             savedGames += firstArg<SavedGame>()
         }
@@ -836,6 +901,7 @@ class GameViewModelTest {
         viewModel.sendEvent(GameUiEvent.NumberTapped(5))
         runCurrent()
         assertEquals("50" + SOLUTION.drop(2), persistedGame?.currentBoard)
+        assertEquals(listOf(0, 1, 2), moveSaves.last().changed.map { it.id })
         assertEquals(1, effects.count { it == GameUiSideEffect.SaveFailed })
     }
 

@@ -9,6 +9,7 @@ import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.core.hint.CageCombinations
 import com.kaajjo.libresudoku.core.hint.SmartHint
+import com.kaajjo.libresudoku.core.history.HistoryTree
 import com.kaajjo.libresudoku.data.database.model.RecordTimes
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.ui.util.PuzzleError
@@ -46,6 +47,7 @@ import com.kaajjo.libresudoku.ui.util.PuzzleError
  * @property boardToShare Original puzzle while the QR sheet is open, otherwise null
  * @property showNotesMenu Whether the notes actions menu is expanded.
  * @property showUndoRedoMenu Whether the undo/redo menu is expanded.
+ * @property history Frozen tree while the player is browsing moves, null during normal play
  * @property hint The open walkthrough, or null during normal play
  * @property recordTimes best and average times for the current variant and difficulty
  * @property size The number of rows and columns in [gameBoard].
@@ -80,6 +82,7 @@ data class GameUiState(
     val boardToShare: SudokuBoard? = null,
     val showNotesMenu: Boolean = false,
     val showUndoRedoMenu: Boolean = false,
+    val history: HistoryTree? = null,
     val hint: HintSession? = null,
     val recordTimes: RecordTimes? = null
 ) {

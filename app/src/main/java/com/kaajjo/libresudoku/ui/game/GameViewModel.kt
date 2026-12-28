@@ -198,6 +198,20 @@ class GameViewModel @Inject constructor(
             is GameUiEvent.SetMenuVisible -> setMenuVisible(event.visible)
             is GameUiEvent.SetNotesMenuVisible -> setNotesMenuVisible(event.visible)
             is GameUiEvent.SetUndoRedoMenuVisible -> setUndoRedoMenuVisible(event.visible)
+            GameUiEvent.OpenHistory -> openHistory()
+            GameUiEvent.CloseHistory -> _uiState.update { it.copy(history = null) }
+            is GameUiEvent.JumpToMove -> {
+                history.select(event.id)?.let(::restoreMove)
+                _uiState.update { it.copy(history = null, currCell = Cell(-1, -1)) }
+            }
+            is GameUiEvent.BookmarkMove -> {
+                history.bookmark(event.id, event.name)
+                _uiState.update { it.copy(history = history.snapshot()) }
+            }
+            is GameUiEvent.DeleteBranch -> {
+                history.prune(event.id)
+                _uiState.update { it.copy(history = history.snapshot()) }
+            }
             GameUiEvent.ToggleRenderNotes -> toggleRenderNotes()
             GameUiEvent.ComputeNotes -> computeNotes()
             GameUiEvent.ClearNotes -> clearNotes()
@@ -208,7 +222,18 @@ class GameViewModel @Inject constructor(
         onGameStateChanged(previous)
     }
 
-    private fun canHandleEvent(event: GameUiEvent): Boolean = when (event) {
+    private fun canHandleEvent(event: GameUiEvent): Boolean {
+        if (state.history != null) return when (event) {
+            GameUiEvent.ScreenResumed, GameUiEvent.ScreenPaused, GameUiEvent.CloseHistory -> true
+            is GameUiEvent.JumpToMove, is GameUiEvent.BookmarkMove, is GameUiEvent.DeleteBranch ->
+                state.gamePlaying && !state.status.isFinished
+            else -> false
+        }
+        return canHandleGameEvent(event)
+    }
+
+    private fun canHandleGameEvent(event: GameUiEvent): Boolean = when (event) {
+        is GameUiEvent.JumpToMove, is GameUiEvent.BookmarkMove, is GameUiEvent.DeleteBranch -> false
         GameUiEvent.ScreenResumed,
         GameUiEvent.ScreenPaused,
         GameUiEvent.NavigateBack,
@@ -310,6 +335,12 @@ class GameViewModel @Inject constructor(
 
     private fun setUndoRedoMenuVisible(visible: Boolean) {
         _uiState.update { it.copy(showUndoRedoMenu = visible && it.gamePlaying) }
+    }
+
+    private fun openHistory() {
+        if (state.hint != null || (!state.gamePlaying && !state.status.isFinished)) return
+        val tree = history.snapshot()
+        _uiState.update { it.copy(history = tree, showMenu = false, showUndoRedoMenu = false) }
     }
 
     private fun toggleRenderNotes() {
