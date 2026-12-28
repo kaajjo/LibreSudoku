@@ -1,112 +1,126 @@
 [versions]
-agp = "8.6.1"
-kotlin = "2.0.21"
-kxml2 = "2.3.0"
-room = "2.6.1"
-aboutLibraries = '10.6.1'
-compose = '1.7.5'
-hilt = "2.52"
-hilt-navigation = "1.2.0"
-datastore-preferences = "1.1.1"
+# Build tools
+agp = "9.3.3"
+kotlin = "2.4.21"
+ksp = "2.3.16"
+
+# AndroidX
+activityCompose = "1.9.3"
 appcompat = "1.7.0"
-lifecycle-runtime = "2.8.7"
-core-ktx = "1.15.0"
-activity-compose = "1.9.3"
-material3 = "1.3.1"
-accompanist-pager = "0.28.0"
-accompanist-systemuicontroller = "0.28.0"
-ksp = "2.0.21-1.0.25"
-compose-destinations = "1.11.6"
-navigation-compose = "2.8.9"
-serialization-json = "1.6.3"
+coreKtx = "1.18.0"
 documentFile = "1.0.1"
+lifecycleRuntime = "2.9.4"
 workRuntimeKtx = "2.10.0"
-hilt-work = "1.2.0"
-hilt-common = "1.2.0"
+
+# Compose
+composeBom = "2026.03.00"
+graphicsShape = "1.0.1"
 materialKolor = "2.0.0"
+accompanistPager = "0.28.0"
+accompanistSystemUiController = "0.28.0"
+
+# Navigation
+navigationCompose = "2.9.0"
+composeDestinations = "1.11.6"
+
+# Dependency injection
+hilt = "2.61"
+androidxHilt = "1.3.0"
+
+# Storage and serialization
+datastorePreferences = "1.1.1"
+room = "2.8.5"
+serializationJson = "1.11.0"
+
+# Licenses and sharing
+aboutLibraries = "14.2.1"
+qrcodegen = "1.8.0"
+
+# JVM tests
 junit = "4.13.2"
-junitVersion = "1.2.1"
-espressoCore = "3.6.1"
+mockk = "1.13.13"
 robolectric = "4.16"
 coroutinesTest = "1.9.0"
 androidxTestCore = "1.6.1"
-foundationAndroid = "1.7.5"
-graphicsShape = "1.0.1"
-qrcodegen = "1.8.0"
+kxml2 = "2.3.0"
 zxing = "3.5.3"
 
+# Android tests
+androidxTestRunner = "1.6.2"
+androidxJunit = "1.2.1"
+espressoCore = "3.6.1"
+
 [libraries]
-# Android App
-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activity-compose"}
-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core-ktx"}
-documentFile = { group = "androidx.documentfile", name = "documentfile", version.ref = "documentFile"}
-kxml2 = { module = "net.sf.kxml:kxml2", version.ref = "kxml2" }
-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle-runtime"}
-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle-runtime"}
+# AndroidX
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
+core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+document-file = { module = "androidx.documentfile:documentfile", version.ref = "documentFile" }
+lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycleRuntime" }
+lifecycle-runtime-ktx = { module = "androidx.lifecycle:lifecycle-runtime-ktx", version.ref = "lifecycleRuntime" }
+work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workRuntimeKtx" }
 
 # Compose
-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "compose" }
-ui-util = { group = "androidx.compose.ui", name = "ui-util", version.ref = "compose" }
-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics", version.ref = "compose" }
-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling", version.ref = "compose" }
-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview", version.ref = "compose" }
-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest", version.ref = "compose" }
-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4", version.ref = "compose" }
-material = { group = "androidx.compose.material", name = "material", version.ref = "compose" }
-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
-foundation-android = { group = "androidx.compose.foundation", name = "foundation-android", version.ref = "foundationAndroid" }
-graphics-shape = { group = "androidx.graphics", name = "graphics-shapes", version.ref = "graphicsShape" }
-compose-destinations = { group = "io.github.raamcosta.compose-destinations", name = "animations-core", version.ref = "compose-destinations" }
-compose-destinations-ksp = { group = "io.github.raamcosta.compose-destinations", name = "ksp", version.ref = "compose-destinations" }
-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigation-compose" }
-accompanist-pager-indicators = { group = "com.google.accompanist", name = "accompanist-pager-indicators", version.ref = "accompanist-pager" }
-accompanist-systemuicontroller = { group = "com.google.accompanist", name = "accompanist-systemuicontroller", version.ref = "accompanist-systemuicontroller" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+ui = { module = "androidx.compose.ui:ui" }
+ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
+ui-util = { module = "androidx.compose.ui:ui-util" }
+ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+foundation-android = { module = "androidx.compose.foundation:foundation-android" }
+material = { module = "androidx.compose.material:material" }
+material3 = { module = "androidx.compose.material3:material3" }
+material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
+graphics-shape = { module = "androidx.graphics:graphics-shapes", version.ref = "graphicsShape" }
+material-kolor = { module = "com.materialkolor:material-kolor", version.ref = "materialKolor" }
+accompanist-pager-indicators = { module = "com.google.accompanist:accompanist-pager-indicators", version.ref = "accompanistPager" }
+accompanist-systemuicontroller = { module = "com.google.accompanist:accompanist-systemuicontroller", version.ref = "accompanistSystemUiController" }
 
-# Tests
-zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
-ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
-junit = { group = "junit", name = "junit", version.ref = "junit" }
-robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
-kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
-androidx-test-core = { group = "androidx.test", name = "core-ktx", version.ref = "androidxTestCore" }
+# Navigation
+navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
+compose-destinations = { module = "io.github.raamcosta.compose-destinations:animations-core", version.ref = "composeDestinations" }
+compose-destinations-ksp = { module = "io.github.raamcosta.compose-destinations:ksp", version.ref = "composeDestinations" }
 
-# DI Hilt
-hilt = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
-hilt-compiler = { group = "com.google.dagger", name = "hilt-compiler", version.ref = "hilt" }
-hilt-navigation = { group = "androidx.hilt", name = "hilt-navigation-compose", version.ref = "hilt-navigation" }
-hilt-common = { group = "androidx.hilt", name = "hilt-common", version.ref = "hilt-common" }
-hilt-common-compiler = { group = "androidx.hilt", name = "hilt-compiler", version.ref = "hilt-common" }
-hilt-work = { group = "androidx.hilt", name = "hilt-work", version.ref = "hilt-work" }
+# Dependency injection
+hilt = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
+hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
+androidx-hilt-common = { module = "androidx.hilt:hilt-common", version.ref = "androidxHilt" }
+androidx-hilt-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "androidxHilt" }
+androidx-hilt-navigation = { module = "androidx.hilt:hilt-navigation-compose", version.ref = "androidxHilt" }
+androidx-hilt-work = { module = "androidx.hilt:hilt-work", version.ref = "androidxHilt" }
 
-# Database
-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+# Storage and serialization
+datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastorePreferences" }
+room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
+room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serializationJson" }
 
-# DataStore
-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore-preferences" }
-
-
-# WorkManager
-workRuntimeKtx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workRuntimeKtx" }
-
-# Kotlin
-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serialization-json" }
-
-# Other
+# Licenses and sharing
+about-libraries = { module = "com.mikepenz:aboutlibraries-compose-m3", version.ref = "aboutLibraries" }
 qrcodegen = { module = "io.nayuki:qrcodegen", version.ref = "qrcodegen" }
-aboutLibraries = { group = "com.mikepenz", name = "aboutlibraries-compose", version.ref = "aboutLibraries" }
-materialKolor = { group = "com.materialkolor", name = "material-kolor", version.ref = "materialKolor" }
+
+# JVM tests
+junit = { module = "junit:junit", version.ref = "junit" }
+mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutinesTest" }
+androidx-test-core = { module = "androidx.test:core-ktx", version.ref = "androidxTestCore" }
+kxml2 = { module = "net.sf.kxml:kxml2", version.ref = "kxml2" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
+
+# Android tests
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
+androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxJunit" }
+espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "espressoCore" }
+room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
+ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
 androidLibrary = { id = "com.android.library", version.ref = "agp" }
-kotlinAndroid = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
-hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
-aboutLibraries = { id = "com.mikepenz.aboutlibraries.plugin", version.ref = "aboutLibraries" }
-ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+aboutLibraries = { id = "com.mikepenz.aboutlibraries.plugin.android", version.ref = "aboutLibraries" }

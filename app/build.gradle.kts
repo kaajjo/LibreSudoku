@@ -1,16 +1,15 @@
 plugins {
     alias(libs.plugins.androidApplication)
-    alias(libs.plugins.kotlinAndroid)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.aboutLibraries)
-    alias(libs.plugins.hilt)
-    alias(libs.plugins.serialization)
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.aboutLibraries)
 }
 
 android {
     namespace = "com.kaajjo.libresudoku"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.kaajjo.libresudoku"
@@ -22,10 +21,6 @@ android {
 
         vectorDrawables {
             useSupportLibrary = true
-        }
-
-        ksp {
-            arg("room.schemaLocation", "${projectDir}/schemas")
         }
     }
 
@@ -46,22 +41,20 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         compose = true
         buildConfig = true
     }
-    sourceSets.getByName("androidTest").assets.srcDir("$projectDir/schemas")
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.14"
-    }
+    sourceSets.getByName("androidTest").assets.directories.add("schemas")
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+}
+
+ksp {
+    arg("room.schemaLocation", "${projectDir}/schemas")
 }
 
 // HintGuideTest formats both catalogs directly on the JVM
@@ -71,65 +64,73 @@ tasks.withType<Test>().configureEach {
 
 aboutLibraries {
     // Remove the "generated" timestamp to allow for reproducible builds
-    excludeFields = arrayOf("generated")
+    export {
+        excludeFields.add("generated")
+    }
 }
 
 dependencies {
-    implementation(libs.core.ktx)
-    implementation(libs.lifecycle.runtime.ktx)
-    implementation(libs.lifecycle.runtime.compose)
+    // AndroidX
     implementation(libs.activity.compose)
+    implementation(libs.appcompat)
+    implementation(libs.core.ktx)
+    implementation(libs.document.file)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.runtime.ktx)
+    implementation(libs.work.runtime.ktx)
+
+    // Compose
+    implementation(platform(libs.compose.bom))
+    implementation(project(":Color-Picker"))
     implementation(libs.ui)
-    implementation(libs.ui.util)
     implementation(libs.ui.graphics)
+    implementation(libs.ui.util)
     implementation(libs.ui.tooling.preview)
+    debugImplementation(libs.ui.tooling)
     implementation(libs.material3)
     implementation(libs.material.icons.extended)
-    implementation(project(":Color-Picker"))
-    debugImplementation(libs.ui.tooling)
-    debugImplementation(libs.ui.test.manifest)
+    implementation(libs.graphics.shape)
+    implementation(libs.material.kolor)
+    implementation(libs.accompanist.pager.indicators)
+    implementation(libs.accompanist.systemuicontroller)
+
+    // Navigation
+    implementation(libs.navigation.compose)
+    implementation(libs.compose.destinations)
+    ksp(libs.compose.destinations.ksp)
+
+    // Dependency injection
+    implementation(libs.hilt)
+    ksp(libs.hilt.compiler)
+    implementation(libs.androidx.hilt.common)
+    ksp(libs.androidx.hilt.compiler)
+    implementation(libs.androidx.hilt.navigation)
+    implementation(libs.androidx.hilt.work)
+
+    // Storage and serialization
+    implementation(libs.datastore.preferences)
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
+    implementation(libs.serialization.json)
+
+    // Licenses and sharing
+    implementation(libs.about.libraries)
+    implementation(libs.qrcodegen)
+
+    // JVM tests
     testImplementation(libs.junit)
-    testImplementation(libs.zxing.core)
-    testImplementation(libs.kxml2)
+    testImplementation(libs.mockk)
     testImplementation(libs.robolectric)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.test.core)
-    testImplementation("io.mockk:mockk:1.13.13")
-    androidTestImplementation("androidx.room:room-testing:2.6.1")
-    androidTestImplementation(libs.ext.junit)
+    testImplementation(libs.kxml2)
+    testImplementation(libs.zxing.core)
+
+    // Android tests
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.room.testing)
     androidTestImplementation(libs.ui.test.junit4)
-    androidTestImplementation("androidx.test:runner:1.6.2")
-    implementation(libs.graphics.shape)
-    implementation(libs.qrcodegen)
-
-    implementation(libs.accompanist.systemuicontroller)
-    implementation(libs.accompanist.pager.indicators)
-
-    implementation(libs.hilt)
-    implementation(libs.hilt.navigation)
-    ksp(libs.hilt.compiler)
-
-    implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
-
-    implementation(libs.datastore.preferences)
-
-    implementation(libs.appcompat)
-
-    implementation(libs.aboutLibraries)
-
-    implementation(libs.compose.destinations)
-    ksp(libs.compose.destinations.ksp)
-    implementation(libs.navigation.compose)
-
-    implementation(libs.serialization.json)
-    implementation(libs.documentFile)
-    implementation(libs.workRuntimeKtx)
-    implementation(libs.hilt.work)
-    implementation(libs.hilt.common)
-    ksp(libs.hilt.common.compiler)
-    ksp(libs.hilt.work)
-    implementation(libs.materialKolor)
-
+    debugImplementation(libs.ui.test.manifest)
 }

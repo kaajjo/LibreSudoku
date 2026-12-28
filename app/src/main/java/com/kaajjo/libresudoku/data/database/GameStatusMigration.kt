@@ -42,7 +42,7 @@ internal val MIGRATION_7_8 = object : Migration(7, 8) {
                 val finishedAt = cursor.longOrNull("record_date").takeIf { isWin } ?: game.finishedAt
                 db.execSQL(
                     "INSERT INTO saved_game_new VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    arrayOf(
+                    arrayOf<Any?>(
                         game.uid, game.currentBoard, game.notes, timer, converter.fromStatus(game.status),
                         game.mistakes, game.startOrder, game.streakInterrupted,
                         game.lastPlayed, game.startedAt, finishedAt, isWin && recordTime == null

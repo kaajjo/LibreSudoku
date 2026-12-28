@@ -1,12 +1,11 @@
 plugins {
     alias(libs.plugins.androidLibrary)
-    alias(libs.plugins.kotlinAndroid)
     alias(libs.plugins.compose.compiler)
 }
 
 android {
     namespace = "com.kaajjo.color_picker"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 26
@@ -31,19 +30,21 @@ android {
     buildFeatures {
         compose = true
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 }
 
 dependencies {
-
+    // AndroidX
     implementation(libs.core.ktx)
     implementation(libs.appcompat)
+
+    // Compose
+    implementation(platform(libs.compose.bom))
     implementation(libs.material)
     implementation(libs.ui)
     implementation(libs.foundation.android)
+
+    // Tests
     testImplementation(libs.junit)
-    androidTestImplementation(libs.ext.junit)
+    androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.espresso.core)
 }

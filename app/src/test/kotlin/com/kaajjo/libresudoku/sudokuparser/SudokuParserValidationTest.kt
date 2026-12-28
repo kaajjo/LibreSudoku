@@ -60,7 +60,7 @@ class SudokuParserValidationTest(
     companion object {
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
-        fun cases() = listOf(
+        fun cases(): List<Array<Any>> = listOf(
             arrayOf(GameType.Default6x6, "123456", "789ABCDEF"),
             arrayOf(GameType.Default9x9, "123456789", "ABCDEF"),
             arrayOf(GameType.Default12x12, "123456789ABC", "DEF")

@@ -1,5 +1,6 @@
 package com.kaajjo.libresudoku.ui.more.about
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -13,13 +14,13 @@ import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.softScrollEdge
 import com.kaajjo.libresudoku.ui.components.transparentTopBarColors
-import com.mikepenz.aboutlibraries.ui.compose.LibrariesContainer
-import com.mikepenz.aboutlibraries.ui.compose.LibraryDefaults
+import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
+import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 
 @Destination(style = AnimatedNavigation::class)
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AboutLibrariesScreen(
     navigator: DestinationsNavigator
@@ -46,17 +47,12 @@ fun AboutLibrariesScreen(
     ) { innerPadding ->
         val state = rememberLazyListState()
         LibrariesContainer(
+            libraries = produceLibraries(R.raw.aboutlibraries).value,
             lazyListState = state,
             contentPadding = PaddingValues(top = innerPadding.calculateTopPadding()),
             modifier = Modifier
                 .fillMaxSize()
-                .softScrollEdge(state, innerPadding),
-            colors = LibraryDefaults.libraryColors(
-                backgroundColor = MaterialTheme.colorScheme.background,
-                contentColor = MaterialTheme.colorScheme.onBackground,
-                badgeBackgroundColor = MaterialTheme.colorScheme.primary,
-                badgeContentColor = MaterialTheme.colorScheme.onPrimary
-            )
+                .softScrollEdge(state, innerPadding)
         )
     }
 }
