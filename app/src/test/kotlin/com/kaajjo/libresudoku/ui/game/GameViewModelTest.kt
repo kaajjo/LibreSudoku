@@ -459,6 +459,20 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `resuming after manual pause restores the digit first highlight`() = runGameTest {
+        stubSettings(GameSettings(inputMethod = 1))
+        val viewModel = loadedGame()
+        viewModel.sendEvent(GameUiEvent.NumberTapped(6))
+        assertEquals(6, viewModel.uiState.value.currCell.value)
+
+        viewModel.sendEvent(GameUiEvent.TogglePause)
+        assertEquals(0, viewModel.uiState.value.currCell.value)
+
+        viewModel.sendEvent(GameUiEvent.TogglePause)
+        assertEquals(6, viewModel.uiState.value.currCell.value)
+    }
+
+    @Test
     fun `manual pause survives background and foreground transitions`() = runGameTest {
         val viewModel = loadedGame()
         viewModel.sendEvent(GameUiEvent.TogglePause)

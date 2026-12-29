@@ -235,8 +235,12 @@ class GameViewModel @Inject constructor(
         if (!state.settings.timerEnabled) return
         cancelAdvancedHint()
         playRequested = !state.gamePlaying
-        if (playRequested) startTimer() else pauseTimer()
-        _uiState.update { it.copy(currCell = Cell(-1, -1)) }
+        if (playRequested) {
+            startTimer()
+        } else {
+            pauseTimer()
+            _uiState.update { it.copy(currCell = Cell(-1, -1)) }
+        }
     }
 
     private fun finishFirstGameOnboarding() {
@@ -641,7 +645,14 @@ class GameViewModel @Inject constructor(
             state.settings.firstGame || state.restartDialog || state.giveUpDialog ||
             state.boardToShare != null || timerJob?.isActive == true) return
         startedAt = timeSource.markNow()
-        _uiState.update { it.copy(gamePlaying = true) }
+        _uiState.update {
+            val cell = if (it.currCell.row == -1 && it.digitFirstNumber > 0) {
+                Cell(-1, -1, it.digitFirstNumber)
+            } else {
+                it.currCell
+            }
+            it.copy(gamePlaying = true, currCell = cell)
+        }
         timerJob = viewModelScope.launch {
             while (isActive) {
                 delay((1000L - currentDuration().inWholeMilliseconds % 1000L).milliseconds)
