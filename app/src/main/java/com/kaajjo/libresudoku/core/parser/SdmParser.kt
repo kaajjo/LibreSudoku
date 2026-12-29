@@ -13,13 +13,12 @@ class SdmParser : FileImportParser {
         content.removePrefix("\uFEFF").lineSequence().mapNotNull(::parseClassicBoard).toList()
     )
 
-    fun boardsToSdm(boards: List<SudokuBoard>): String {
-        val stringBuilder = StringBuilder()
-        boards.forEach { game ->
-            stringBuilder.append(game.initialBoard + "\n")
-        }
-        // Remove the extra \n that was added in the loop above
-        stringBuilder.delete(stringBuilder.length - 1, stringBuilder.length)
-        return stringBuilder.toString()
-    }
+    /**
+     * Exports one puzzle per line
+     *
+     * @param boards puzzles in export order
+     * @return SDM text or an empty string for an empty folder
+     */
+    fun boardsToSdm(boards: List<SudokuBoard>): String =
+        boards.joinToString("\n") { it.initialBoard }
 }

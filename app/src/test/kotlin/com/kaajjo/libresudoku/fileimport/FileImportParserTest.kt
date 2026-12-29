@@ -54,6 +54,14 @@ class FileImportParserTest {
         assertEquals(FileImportResult.Failure, readPuzzleFile("".byteInputStream()))
     }
 
+    /**
+     * Covers a folder emptied while the document picker is open
+     */
+    @Test
+    fun sdmExportsEmptyFolderAsEmptyString() {
+        assertEquals("", SdmParser().boardsToSdm(emptyList()))
+    }
+
     @Test
     fun sdmAcceptsDotsWhitespaceBomAndBothLineEndings() {
         val content = "\uFEFF  ${puzzle.replace('0', '.')}  \r\n\n$puzzle\n"

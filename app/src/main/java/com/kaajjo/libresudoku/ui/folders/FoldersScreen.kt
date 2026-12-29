@@ -62,6 +62,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -131,6 +132,7 @@ fun FoldersScreen(
     var helpDialog by rememberSaveable { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val folders by viewModel.folders.collectAsStateWithLifecycle(initialValue = emptyList())
     val gamesToImport by viewModel.sudokuListToImport.collectAsStateWithLifecycle()
 
     Scaffold(
@@ -227,7 +229,6 @@ fun FoldersScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { paddingValues ->
         Column(Modifier.fillMaxWidth()) {
-            val folders by viewModel.folders.collectAsStateWithLifecycle(initialValue = emptyList())
             val lastGames by viewModel.lastSavedGames.collectAsStateWithLifecycle(initialValue = emptyList())
 
             if (folders.isNotEmpty() && gamesToImport.isEmpty()) {
@@ -419,6 +420,9 @@ fun FoldersScreen(
 
     if (folderActionBottomSheet) {
         ModalBottomSheet(onDismissRequest = { folderActionBottomSheet = false }) {
+            val canExport = folders.any {
+                it.folder.uid == viewModel.selectedFolder?.uid && it.puzzleCount > 0
+            }
             val actions = listOf(
                 Pair(Icons.Rounded.Edit, stringResource(R.string.edit_name)),
                 Pair(Icons.Rounded.Share, stringResource(R.string.export)),
@@ -444,11 +448,13 @@ fun FoldersScreen(
                 modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp)
             ) {
                 actions.forEachIndexed { index, action ->
+                    val enabled = index != 1 || canExport
                     Row(
                         modifier = Modifier
+                            .alpha(if (enabled) 1f else 0.38f)
                             .clip(MaterialTheme.shapes.small)
                             .fillMaxWidth()
-                            .clickable {
+                            .clickable(enabled = enabled) {
                                 when (index) {
                                     0 -> renameFolderDialog = true
                                     1 -> {
