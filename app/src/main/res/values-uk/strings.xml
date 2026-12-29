@@ -274,4 +274,14 @@
     <string name="pref_date_format_custom_summ">Введіть шаблон дати відповідно до формату Java DateTimeFormatter</string>
     <string name="pref_date_format_custom_textfield_label">Шаблон</string>
     <string name="theme_blue">Синій</string>
+    <string name="type_killer_9x9">Кілер 9х9</string>
+    <string name="type_killer_6x6">Кілер 6х6</string>
+    <string name="type_killer_12x12">Кілер 12х12</string>
+    <string name="libraries_licenses">Ліцензії</string>
+    <string name="action_create_backup">Створити резервну копію</string>
+    <string name="create_backup_description">Створити файл резервної копії</string>
+    <string name="action_restore">Відновити</string>
+    <string name="restore_description">Відновити резервну копію з файлу</string>
+    <string name="restoring_backup">Відновлення</string>
+    <string name="backup_restore_settings">Відновити налаштування</string>
 </resources>

@@ -98,7 +98,7 @@
     <string name="delete_record_dialog">Haluatko poistaa ennätyksen #%1$d? Tätä ei voi perua</string>
     <string name="statistics_difficulty_filter_all">Kaikki</string>
     <string name="best_time">Paras aika</string>
-    <string name="win_rate_percentage">%1$d%%</string>
+    <string name="win_rate_percentage">%1$d %%</string>
     <string name="tip_card_win_streak_summ">Voittoputki katkeaa jos häviät (saavutat enimmäisvirhemäärän), luovutat tai aloitat uuden pelin viimeistelemättä edellistä, joten ole varovainen</string>
     <string name="tip_card_records_list_title">Luettelo ennätyksistä</string>
     <string name="tip_card_records_list_summ">Tämä luettelo sisältää enintään viisi parasta ennätystäsi. Voit poistaa ennätyksen, josta et pidä painamalla sitä pitkään</string>
@@ -110,7 +110,7 @@
     <string name="saved_game_current">Nykyinen</string>
     <string name="saved_game_initial">Alkuperäinen</string>
     <string name="history_item_id">Pelin tunnus: %1$d</string>
-    <string name="saved_game_progress_percentage">Edistyminen %1$d%%</string>
+    <string name="saved_game_progress_percentage">Edistyminen %1$d %%</string>
     <string name="saved_game_difficulty">Vaikeustaso: %1$s</string>
     <string name="saved_game_type">Tyyppi: %1$s</string>
     <string name="saved_game_time">Aika: %1$s</string>

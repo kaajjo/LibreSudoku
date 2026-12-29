@@ -45,7 +45,7 @@
     <string name="action_show_mine_sudoku">Ascundeți soluția</string>
     <string name="onboard_title">Bine ați venit</string>
     <string name="intro_what_is_sudoku">Un sudoku clasic arată în felul următor</string>
-    <string name="intro_rules">Scopul jocului este de a umple toate celulele cu numere de la 1 la 9, pentru ca valorile să nu se repete în nicio coloană, rând sau casetă mai mică (3x3)</string>
+    <string name="intro_rules">Scopul jocului este de a umple toate celulele cu numere de la 1 la 9, pentru ca valorile să nu se repete în nici-o coloană, rând sau casetă mai mică (3x3)</string>
     <string name="action_start">Start</string>
     <string name="toolbar_undo_description">Anulare. Doar anulare</string>
     <string name="first_game_dialog_got_it">Am înțeles</string>
@@ -234,7 +234,7 @@
     <string name="saved_game_time">Timp: %1$s</string>
     <string name="saved_game_completed">Jocul a fost completat</string>
     <string name="learn_app_toolbar_notes_menu">Puteți apăsa și ține pe butonul Notițe pentru a deschide meniul de Notițe, unde puteți șterge sau calcula notițe și schimba vizibilitatea lor</string>
-    <string name="sudoku_rules_mistakes_explanation">Prima greșeală sunt două 2 în a șasea casetă. Vă amintiți regula potrivit căreia nu pot exista valori duble într-o cutie? A doua greșeală este numărul 6 din rândul 2, coloana 8 (R2C8), deoarece există deja un 6 în acea coloană în R5C8</string>
+    <string name="sudoku_rules_mistakes_explanation">Prima greșeală sunt două 2 în a șasea casetă. Vă amintiți regula potrivit căreia nu pot exista valori duble într-o cutie? A doua greșeală este numărul 6 din rândul 2, coloana 8 (R2C8), deoarece există deja un 6 în acea coloană (R5C8)</string>
     <string name="naked_pairs_explanation">Există două celule care au aceleași două semne de creion. În acest moment, nu putem spune care dintre ele este 2 și care este 3.
 \nDar din moment ce regulile Sudoku ne spun că fiecare căsuță poate avea doar un 2 și doar un 3, putem presupune că una dintre ele este 2 și cealaltă este 3</string>
     <string name="learn_basic_5">Aceeași logică se aplică rândurilor și coloanelor. Uitați-vă la primul rând. Numărul 4 din R7C3 blochează a treia coloană din rândul nostru. Numărul 4 din R3C5 blochează două coloane simultan (4 și 6), deoarece nu pot exista alte patru în aceeași căsuță. R6C7 blochează coloana 7</string>

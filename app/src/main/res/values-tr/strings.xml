@@ -186,7 +186,7 @@
     <string name="dialog_yes">Evet</string>
     <string name="action_show_notes">Notları göster</string>
     <string name="action_clear_notes">Notları temizle</string>
-    <string name="intro_rules">Oyunun amacı, tüm hücreleri 1\'den 9\'a kadar sayılarla doldurmaktır. Böylece değerler herhangi bir sütunda, satırda veya daha küçük kutuda (3x3) tekrar etmez</string>
+    <string name="intro_rules">Oyunun amacı, tüm hücreleri 1\'den 9\'a kadar sayılarla doldurmaktır, böylece değerler herhangi bir sütunda, satırda veya daha küçük kutuda (3x3) tekrar etmez</string>
     <string name="toolbar_hint_description">Seçili hücreye doğru değeri ekler. Ayarlardan devre dışı bırakılabilir</string>
     <string name="game_completed_text">Oyunu tamamladınız. Kalabilir veya ana menüye dönebilirsiniz</string>
     <string name="dialog_generating">Oluşturuluyor…</string>
@@ -199,7 +199,7 @@
     <string name="saved_game_completed">Oyun tamamlandı</string>
     <string name="saved_game_difficulty">Zorluk: %1$s</string>
     <string name="learn_app_toolbar_notes_menu">Notları temizleyebileceğiniz veya hesaplayabileceğiniz ve görünürlüklerini değiştirebileceğiniz Notlar menüsünü açmak için Notlar düğmesini basılı tutabilirsiniz</string>
-    <string name="sudoku_rules_mistakes_explanation">İlk hata, altıncı kutudaki iki 2\'dir. Bir kutuda aynı değerden iki tane olamaz kuralını hatırlıyor musunuz? İkinci hata 2. satır 8. sütundaki (R2C8) 6 sayısıdır çünkü R5C8\'de o sütunda zaten 6 var</string>
+    <string name="sudoku_rules_mistakes_explanation">İlk hata, altıncı kutudaki ikinci 2\'dir. Bir kutuda aynı değerden iki tane olamaz kuralını hatırlıyor musunuz? İkinci hata 2. satır 8. sütundaki (R2C8) 6 sayısıdır çünkü R5C8\'de o sütunda zaten 6 var</string>
     <string name="multiple_solution_text">Bu bulmacanın birden fazla çözümü vardır. Doğru sudoku bulmacasının tek bir benzersiz çözümü olmalıdır</string>
     <string name="learn_hidden_pairs_2">Bu iki hücrenin yalnızca bu iki sayıyı içereceği ve diğerlerini içermeyeceği sonucuna varabilirsiniz. Böylece bu hücrelerden gereksiz işaretleri kaldırabilirsiniz. Çıplak çiftlerde olduğu gibi, bu işlem sütun ve satırlarda da aynı şekilde çalışır</string>
     <string name="last_played_section_title">Yakın zamanda oynanmış oyunlar</string>
@@ -352,4 +352,8 @@
     <string name="export_empty_cell">Boş hücre</string>
     <string name="hint_wrong_value_title">Yanlış değer</string>
     <string name="label_beta">Beta</string>
+    <string name="font_size_automatic">Otomatik</string>
+    <string name="hint_full_house_group_title">Son boş hücre</string>
+    <string name="hint_naked_single_title">Açık tekli</string>
+    <string name="hint_hidden_single_title">Gizli tekli</string>
 </resources>

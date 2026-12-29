@@ -327,4 +327,9 @@
         <item quantity="many">Ostatnie %1$d gier</item>
         <item quantity="other">Ostatnie %1$d gier</item>
     </plurals>
+    <string name="type_killer_9x9">Zabójca 9x9</string>
+    <string name="type_killer_6x6">Zabójca 6x6</string>
+    <string name="type_killer_12x12">Zabójca 12x12</string>
+    <string name="about_github_source_code">Zobacz źródło na GitHubie</string>
+    <string name="libraries_licenses">Licencje</string>
 </resources>

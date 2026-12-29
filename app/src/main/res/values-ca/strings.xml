@@ -20,7 +20,7 @@
     <string name="theme_yellow">Groc</string>
     <string name="theme_lavender">Lavanda</string>
     <string name="theme_black_and_white">Blanc i negre</string>
-    <string name="dialog_new_game_text">Teniu un joc inacabat, de veritat en voleu començar un de nou\?</string>
+    <string name="dialog_new_game_text">Teniu un joc inacabat, confirmeu que en voleu començar un de nou?</string>
     <string name="difficulty_easy">Fàcil</string>
     <string name="about_title">Quant a</string>
     <string name="difficulty_moderate">Moderat</string>

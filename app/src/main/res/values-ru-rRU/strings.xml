@@ -235,7 +235,7 @@
     <string name="create_folder_name">Название папки</string>
     <string name="folder_import">Импортировать</string>
     <string name="dialog_delete_folder_text">Удалить папку «%1$s» и неначатые головоломки? Начатые партии останутся в истории, рекорды сохранятся.</string>
-    <string name="help">Помощь</string>
+    <string name="help">Справка</string>
     <string name="folders_help">Здесь можно управлять папками и импортировать судоку из файла.</string>
     <string name="folder_import_supported_types">Поддерживаются данные типы файлов:
 \n.sdm (или .txt с такой же структурой)
