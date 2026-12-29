@@ -3,15 +3,11 @@ package com.kaajjo.libresudoku.ui.game.history
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import com.kaajjo.libresudoku.R
-import com.kaajjo.libresudoku.core.generator.rating.CageStep
-import com.kaajjo.libresudoku.core.generator.rating.ForcingChain
-import com.kaajjo.libresudoku.core.generator.rating.LogicalStep
 import com.kaajjo.libresudoku.core.generator.rating.Technique
-import com.kaajjo.libresudoku.core.hint.SmartHint
+import com.kaajjo.libresudoku.core.history.HistoryTechnique
 import com.kaajjo.libresudoku.core.history.HistoryTree
 import com.kaajjo.libresudoku.core.history.MoveKind
 import com.kaajjo.libresudoku.core.history.MoveNode
-import com.kaajjo.libresudoku.core.history.Position
 import com.kaajjo.libresudoku.ui.components.board.digitLabel
 
 /**
@@ -22,25 +18,6 @@ import com.kaajjo.libresudoku.ui.components.board.digitLabel
  */
 internal fun Resources.moveTitle(id: Int) = if (id == 0) getString(R.string.move_history_start)
     else getString(R.string.move_history_move, id)
-
-internal val MoveNode.isHint get() =
-    kind == MoveKind.REVEAL || kind == MoveKind.CORRECTION || kind == MoveKind.DEDUCTION
-
-private const val CAGE = "CAGE"
-private const val CAGE_PAIR = "CAGE_PAIR"
-private const val FORCING_CHAIN = "FORCING_CHAIN"
-
-/**
- * Identifies the technique using the position before the hint was applied
- *
- * @param before position shown in the hint walkthrough
- * @return language-independent technique key for storage
- */
-internal fun SmartHint.Deduction.historyTechnique(before: Position): String = when (val proof = step) {
-    is LogicalStep -> proof.technique.name
-    is ForcingChain -> FORCING_CHAIN
-    is CageStep -> if (placement != null && proof.cells.count { before.value(it) == 0 } == 2) CAGE_PAIR else CAGE
-}
 
 /**
  * Describes the action that produced a position, including any applied hint
@@ -83,12 +60,12 @@ internal fun Resources.describeMove(tree: HistoryTree, node: MoveNode): String {
 }
 
 @StringRes
-private fun techniqueTitle(key: String?): Int {
-    if (key == CAGE) return R.string.hint_cage
-    if (key == CAGE_PAIR) return R.string.hint_cage_pair
-    if (key == FORCING_CHAIN) return R.string.hint_forcing
-    return when (Technique.entries.find { it.name == key }) {
-        null -> R.string.hint_title
+private fun techniqueTitle(technique: HistoryTechnique?): Int = when (technique) {
+    null, is HistoryTechnique.Unknown -> R.string.hint_title
+    HistoryTechnique.Cage -> R.string.hint_cage
+    HistoryTechnique.CagePair -> R.string.hint_cage_pair
+    HistoryTechnique.Forcing -> R.string.hint_forcing
+    is HistoryTechnique.Logical -> when (technique.technique) {
         Technique.SINGLE -> R.string.hint_naked_single_title
         Technique.FULL_HOUSE -> R.string.hint_full_house_group_title
         Technique.HIDDEN_SINGLE_ROW, Technique.HIDDEN_SINGLE_COLUMN,

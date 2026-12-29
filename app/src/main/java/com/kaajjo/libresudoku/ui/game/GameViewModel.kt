@@ -13,6 +13,7 @@ import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.hint.SmartHintEngine
 import com.kaajjo.libresudoku.core.hint.inspectCage
 import com.kaajjo.libresudoku.core.history.GameHistory
+import com.kaajjo.libresudoku.core.history.HistoryTechnique
 import com.kaajjo.libresudoku.core.history.HistoryUpdate
 import com.kaajjo.libresudoku.core.history.MoveKind
 import com.kaajjo.libresudoku.core.history.Position
@@ -22,13 +23,12 @@ import com.kaajjo.libresudoku.core.utils.SudokuUtils
 import com.kaajjo.libresudoku.core.utils.toFormattedString
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
+import com.kaajjo.libresudoku.domain.model.GameSnapshot
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
-import com.kaajjo.libresudoku.domain.model.GameSnapshot
 import com.kaajjo.libresudoku.domain.usecase.SaveGameUseCase
 import com.kaajjo.libresudoku.navArgs
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
-import com.kaajjo.libresudoku.ui.game.history.historyTechnique
 import com.kaajjo.libresudoku.ui.game.models.GameSettings
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import com.kaajjo.libresudoku.ui.game.models.GameUiSideEffect
@@ -37,6 +37,13 @@ import com.kaajjo.libresudoku.ui.game.models.HintSession
 import com.kaajjo.libresudoku.ui.util.PuzzleError
 import com.kaajjo.libresudoku.ui.util.uniqueSolutionOrElse
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+import kotlin.time.toKotlinDuration
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -55,13 +62,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
-import kotlin.time.toKotlinDuration
 
 @HiltViewModel
 class GameViewModel @Inject constructor(
@@ -584,7 +584,7 @@ class GameViewModel @Inject constructor(
     private fun countRemainingUses(board: List<List<Cell>>) =
         (1..board.size).map { board.size - sudokuUtils.countNumberInBoard(board, it) }
 
-    private fun rememberMove(kind: MoveKind = MoveKind.INPUT, technique: String? = null) {
+    private fun rememberMove(kind: MoveKind = MoveKind.INPUT, technique: HistoryTechnique? = null) {
         history.record(Position.capture(state.gameBoard, state.notes), kind, technique)
     }
 
@@ -769,7 +769,7 @@ class GameViewModel @Inject constructor(
                 rememberMove(MoveKind.CORRECTION)
             }
             is SmartHint.Deduction -> {
-                val technique = hint.historyTechnique(history.current.position)
+                val technique = HistoryTechnique.from(hint, history.current.position)
                 if (hint.placement != null) applyValue(hint.placement)
                 else _uiState.update { it.copy(notes = hint.updateNotes(it.notes)) }
                 rememberMove(MoveKind.DEDUCTION, technique)

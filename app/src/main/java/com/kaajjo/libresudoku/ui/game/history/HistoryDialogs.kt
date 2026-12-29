@@ -80,7 +80,7 @@ internal fun MoveList(tree: HistoryTree, selected: Int, onDismiss: () -> Unit, o
                 MoveFilter.ALL -> true
                 MoveFilter.BRANCHES -> tree.children[move.id]?.size != 1
                 MoveFilter.BOOKMARKS -> move.bookmark != null
-                MoveFilter.HINTS -> move.isHint
+                MoveFilter.HINTS -> move.kind.isHint
             }
         }
     }
@@ -112,7 +112,7 @@ internal fun MoveList(tree: HistoryTree, selected: Int, onDismiss: () -> Unit, o
                             leadingContent = {
                                 when {
                                     node.bookmark != null -> Icon(Icons.Rounded.Bookmark, null)
-                                    node.isHint -> Icon(Icons.Rounded.Lightbulb, null)
+                                    node.kind.isHint -> Icon(Icons.Rounded.Lightbulb, null)
                                     else -> Text("#${node.id}", color = MaterialTheme.colorScheme.primary)
                                 }
                             },

@@ -155,7 +155,7 @@ internal fun HistoryCanvas(
                 if (chosen || point == pinnedPoint) {
                     drawCircle(color, radius * 1.85f, at, style = Stroke(radius * 0.24f))
                 }
-                drawMarker(at, radius, color, node.bookmark != null, node.isHint, current, colors.surfaceContainerLow)
+                drawMarker(at, radius, color, node.bookmark != null, node.kind.isHint, current, colors.surfaceContainerLow)
 
                 val margin = radius * 2.65f
                 val lastLane = point.column == layout.columns - 1f
@@ -172,7 +172,7 @@ internal fun HistoryCanvas(
                     node.bookmark != null -> node.bookmark
                     current -> resources.getString(R.string.move_history_current)
                     point.id == 0 -> resources.moveTitle(0)
-                    camera.scale >= 0.95f || node.isHint -> resources.describeMove(tree, node)
+                    camera.scale >= 0.95f || node.kind.isHint -> resources.describeMove(tree, node)
                     else -> resources.moveTitle(point.id)
                 }
                 val text = measurer.measure(

@@ -9,6 +9,7 @@ import com.kaajjo.libresudoku.core.GameStatus
 import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.history.GameHistory
+import com.kaajjo.libresudoku.core.history.HistoryTechnique
 import com.kaajjo.libresudoku.core.history.MoveKind
 import com.kaajjo.libresudoku.core.history.Position
 import com.kaajjo.libresudoku.core.utils.SudokuParser
@@ -83,11 +84,12 @@ class SavedGameLifecycleTest {
         val clues = SudokuParser().parseBoard(board.initialBoard, board.type)
         val start = Position.capture(clues, emptyList())
         val history = GameHistory(start)
-        history.record(Position.capture(clues, listOf(Note(1, 2, 6))), MoveKind.DEDUCTION, "CAGE")
+        history.record(Position.capture(clues, listOf(Note(1, 2, 6))), MoveKind.DEDUCTION, HistoryTechnique.Cage)
         history.bookmark(1, "Проверить 6")
         history.undo()
         games.save(snapshot(uid, 10).copy(hintsUsed = 1, notesTaken = 5, mistakesMade = 2), history.takeUpdate())
         val exported = json.encodeToString(repo.snapshot())
+        assertEquals("CAGE", decodeBackup(exported).savedGames.single().moves.last().technique)
         repo.clearHistory()
         repo.restore(decodeBackup(exported))
         val saved = games.get(uid)!!
@@ -98,7 +100,33 @@ class SavedGameLifecycleTest {
         assertEquals(0, restored.current.id)
         assertEquals(listOf(Note(1, 2, 6)), restored.redo()?.notes())
         assertEquals("Проверить 6", restored.current.bookmark)
-        assertEquals("CAGE", restored.current.technique)
+        assertEquals(HistoryTechnique.Cage, restored.current.technique)
+    }
+
+    /**
+     * Checks that renaming a bookmark preserves unfamiliar technique keys from a backup
+     */
+    @Test
+    fun editingAnImportedMoveKeepsItsOriginalTechnique() = runBlocking {
+        val uid = db.boardDao().insert(board)
+        val clues = SudokuParser().parseBoard(board.initialBoard, board.type)
+        val history = GameHistory(Position.capture(clues, emptyList()))
+        val mark = Note(1, 2, 6)
+        history.record(Position.capture(clues, listOf(mark)), MoveKind.DEDUCTION, HistoryTechnique.CagePair)
+        games.save(snapshot(uid, 10).copy(notes = "1,2,6;"), history.takeUpdate())
+        val repo = DatabaseRepositoryImpl(db)
+        val backup = json.encodeToString(repo.snapshot())
+        assertTrue("CAGE_PAIR" in backup)
+        repo.restore(decodeBackup(backup.replace("CAGE_PAIR", "FUTURE_RULE")))
+
+        val moves = games.moves(uid).map { it.toNode(clues) }
+        val restored = GameHistory.restore(moves.last().position, games.get(uid)!!.currentMove, moves)
+        assertEquals(HistoryTechnique.Unknown("FUTURE_RULE"), restored.current.technique)
+        restored.bookmark(restored.current.id, "Review")
+        games.save(games.get(uid)!!, restored.takeUpdate())
+        val edited = repo.snapshot().savedGames.single().moves.last()
+        assertEquals("Review", edited.bookmark)
+        assertEquals("FUTURE_RULE", edited.technique)
     }
 
     /**
@@ -136,14 +164,14 @@ class SavedGameLifecycleTest {
         history.bookmark(1, "Left")
         save()
         history.undo()
-        history.record(right, MoveKind.DEDUCTION, "CAGE")
+        history.record(right, MoveKind.DEDUCTION, HistoryTechnique.Cage)
         save()
         history.select(1)
         save()
         val rows = games.moves(uid).map { it.toNode(clues) }
         val restored = GameHistory.restore(left, games.get(uid)!!.currentMove, rows)
         assertEquals("Left", restored.current.bookmark)
-        assertEquals("CAGE", rows.last().technique)
+        assertEquals(HistoryTechnique.Cage, rows.last().technique)
         assertEquals(start, restored.undo())
         assertEquals(left, restored.redo())
         history.prune(2)

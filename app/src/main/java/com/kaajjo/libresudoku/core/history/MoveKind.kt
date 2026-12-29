@@ -37,5 +37,10 @@ enum class MoveKind {
     /**
      * Apply a logical placement or candidate elimination
      */
-    DEDUCTION
+    DEDUCTION;
+
+    /**
+     * Whether this action belongs in the list of applied hints
+     */
+    val isHint: Boolean get() = this == REVEAL || this == CORRECTION || this == DEDUCTION
 }

@@ -57,9 +57,9 @@ class GameHistory private constructor(
      *
      * @param position board and notes after the action
      * @param kind action that changed the position
-     * @param technique key of the applied deduction, if any
+     * @param technique technique used for the deduction, if any
      */
-    fun record(position: Position, kind: MoveKind = MoveKind.INPUT, technique: String? = null) {
+    fun record(position: Position, kind: MoveKind = MoveKind.INPUT, technique: HistoryTechnique? = null) {
         if (position == current.position) return
         val node = MoveNode(nextId++, currentId, position, kind, technique)
         put(current.copy(preferredChild = node.id))

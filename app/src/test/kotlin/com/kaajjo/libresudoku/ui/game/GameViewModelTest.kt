@@ -11,6 +11,7 @@ import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.hint.HintSettings
 import com.kaajjo.libresudoku.core.hint.SmartHint
 import com.kaajjo.libresudoku.core.history.HistoryUpdate
+import com.kaajjo.libresudoku.core.history.HistoryTechnique
 import com.kaajjo.libresudoku.core.history.MoveKind
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.database.model.RecordTimes
@@ -680,7 +681,7 @@ class GameViewModelTest {
         val tree = vm.uiState.value.history!!
         val move = tree.nodes.getValue(tree.currentId)
         assertEquals(7, move.position.value(3))
-        assertEquals("CAGE_PAIR", move.technique)
+        assertEquals(HistoryTechnique.CagePair, move.technique)
     }
 
     @Test

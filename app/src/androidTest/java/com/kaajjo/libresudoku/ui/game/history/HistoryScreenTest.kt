@@ -29,7 +29,9 @@ import com.kaajjo.libresudoku.LocalBoardColors
 import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.Note
+import com.kaajjo.libresudoku.core.generator.rating.Technique
 import com.kaajjo.libresudoku.core.history.GameHistory
+import com.kaajjo.libresudoku.core.history.HistoryTechnique
 import com.kaajjo.libresudoku.core.history.MoveKind
 import com.kaajjo.libresudoku.core.history.Position
 import com.kaajjo.libresudoku.core.utils.SudokuParser
@@ -66,7 +68,7 @@ class HistoryScreenTest {
         record(entry(6))
         record(entry(6, 1))
         select(1)
-        record(entry(7), MoveKind.DEDUCTION, "HIDDEN_SINGLE_ROW")
+        record(entry(7), MoveKind.DEDUCTION, HistoryTechnique.Logical(Technique.HIDDEN_SINGLE_ROW))
         record(entry(7, 6))
     }
     private var tree by mutableStateOf(history.snapshot())

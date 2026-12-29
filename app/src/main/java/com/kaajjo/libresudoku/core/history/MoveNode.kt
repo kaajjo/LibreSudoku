@@ -7,7 +7,7 @@ package com.kaajjo.libresudoku.core.history
  * @property parent preceding move, or null at the root
  * @property position board and notes after the action
  * @property kind source of the change
- * @property technique language-independent key for an applied deduction
+ * @property technique technique used for a deduction
  * @property preferredChild continuation used by redo, or null at a leaf
  * @property bookmark optional name given to this position by the player
  */
@@ -16,7 +16,7 @@ data class MoveNode(
     val parent: Int?,
     val position: Position,
     val kind: MoveKind,
-    val technique: String? = null,
+    val technique: HistoryTechnique? = null,
     val preferredChild: Int? = null,
     val bookmark: String? = null
 ) {

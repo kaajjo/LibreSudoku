@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import com.kaajjo.libresudoku.core.Cell
+import com.kaajjo.libresudoku.core.history.HistoryTechnique
 import com.kaajjo.libresudoku.core.history.MoveKind
 import com.kaajjo.libresudoku.core.history.MoveNode
 import com.kaajjo.libresudoku.core.history.Position
@@ -47,7 +48,8 @@ class GameMove(
      * @return node ready to insert into the move tree
      */
     fun toNode(clues: List<List<Cell>>) = MoveNode(
-        id, parent, Position.decode(position, clues), MoveKind.valueOf(kind), technique, preferredChild, bookmark
+        id, parent, Position.decode(position, clues), MoveKind.valueOf(kind),
+        technique?.let(HistoryTechnique::fromKey), preferredChild, bookmark
     )
 
     companion object {
@@ -60,7 +62,7 @@ class GameMove(
          */
         fun from(uid: Long, node: MoveNode) = GameMove(
             uid, node.id, node.parent, node.preferredChild, node.position.encode(),
-            node.kind.name, node.technique, node.bookmark
+            node.kind.name, node.technique?.key, node.bookmark
         )
     }
 }
