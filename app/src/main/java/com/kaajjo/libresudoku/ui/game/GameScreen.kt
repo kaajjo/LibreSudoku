@@ -85,10 +85,11 @@ import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
 import com.kaajjo.libresudoku.ui.game.components.ToolbarItem
 import com.kaajjo.libresudoku.ui.game.components.UndoRedoMenu
 import com.kaajjo.libresudoku.ui.game.hint.SmartHintScreen
-import com.kaajjo.libresudoku.ui.movehistory.HistoryScreen
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import com.kaajjo.libresudoku.ui.game.models.GameUiSideEffect
 import com.kaajjo.libresudoku.ui.game.models.GameUiState
+import com.kaajjo.libresudoku.ui.movehistory.HistoryActions
+import com.kaajjo.libresudoku.ui.movehistory.HistoryScreen
 import com.kaajjo.libresudoku.ui.onboarding.FirstGameDialog
 import com.kaajjo.libresudoku.ui.sharing.SharePuzzleSheet
 import com.kaajjo.libresudoku.ui.util.ReverseArrangement
@@ -186,7 +187,13 @@ private fun GameScreenContent(
             cages = uiState.cages,
             solution = uiState.solvedBoard.takeIf { uiState.status.isFinished || !uiState.settings.disableHints },
             onClose = { onEvent(GameUiEvent.CloseHistory) },
-            edit = onEvent.takeUnless { uiState.status.isFinished }
+            actions = if (uiState.status.isFinished) null else remember(onEvent) {
+                HistoryActions(
+                    onJump = { onEvent(GameUiEvent.JumpToMove(it)) },
+                    onBookmark = { id, name -> onEvent(GameUiEvent.BookmarkMove(id, name)) },
+                    onDelete = { onEvent(GameUiEvent.DeleteBranch(it)) }
+                )
+            }
         )
         return
     }

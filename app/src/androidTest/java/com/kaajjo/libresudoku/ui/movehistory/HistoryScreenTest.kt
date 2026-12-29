@@ -35,12 +35,12 @@ import com.kaajjo.libresudoku.core.history.HistoryTechnique
 import com.kaajjo.libresudoku.core.history.MoveKind
 import com.kaajjo.libresudoku.core.history.Position
 import com.kaajjo.libresudoku.core.utils.SudokuParser
-import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import com.kaajjo.libresudoku.ui.movehistory.graph.TreeCamera
 import com.kaajjo.libresudoku.ui.theme.BoardColors
 import com.kaajjo.libresudoku.ui.theme.LibreSudokuTheme
 import com.kaajjo.libresudoku.ui.theme.SudokuBoardColorsImpl
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -62,7 +62,7 @@ class HistoryScreenTest {
         "984761352132584769567932418249815673316427895875693124728356941653149287491278536",
         GameType.Default9x9
     )
-    private val events = mutableListOf<GameUiEvent>()
+    private val jumps = mutableListOf<Int>()
     private val history = GameHistory(Position.capture(puzzle, emptyList())).apply {
         record(Position.capture(puzzle, listOf(Note(0, 3, 7))))
         bookmark(1, "R1C4")
@@ -95,13 +95,17 @@ class HistoryScreenTest {
                         Box(bounds) {
                             HistoryScreen(
                                 tree, puzzle, emptyList(), answer, onClose = {},
-                                edit = if (readOnly) null else { event ->
-                                    events.add(event)
-                                    if (event is GameUiEvent.DeleteBranch) {
-                                        history.prune(event.id)
+                                actions = if (readOnly) null else HistoryActions(
+                                    onJump = { jumps.add(it) },
+                                    onBookmark = { id, name ->
+                                        history.bookmark(id, name)
+                                        tree = history.snapshot()
+                                    },
+                                    onDelete = {
+                                        history.prune(it)
                                         tree = history.snapshot()
                                     }
-                                }
+                                )
                             )
                         }
                     }
@@ -118,6 +122,7 @@ class HistoryScreenTest {
      */
     @Test
     fun compareBranchesAndJumpOnlyAfterConfirmation() {
+        val original = tree
         show()
         text(R.string.move_history_jump).assertIsNotEnabled()
         text(R.string.move_history_compare).performClick()
@@ -125,9 +130,12 @@ class HistoryScreenTest {
         text(R.string.move_history_move, 3).performClick()
         text(R.string.move_history_differences, 2).assertIsDisplayed()
         icon(R.string.move_history_compare_exit).performClick()
-        compose.runOnIdle { assertTrue(events.isEmpty()) }
+        compose.runOnIdle {
+            assertTrue(jumps.isEmpty())
+            assertSame(original, tree)
+        }
         text(R.string.move_history_jump).assertIsEnabled().performClick()
-        compose.runOnIdle { assertEquals(listOf(GameUiEvent.JumpToMove(3)), events) }
+        compose.runOnIdle { assertEquals(listOf(3), jumps) }
     }
 
     /**
@@ -145,8 +153,8 @@ class HistoryScreenTest {
         text(R.string.move_history_delete).performClick()
         text(R.string.action_delete).performClick()
         compose.runOnIdle {
-            assertEquals(GameUiEvent.BookmarkMove(4, compose.activity.getString(R.string.move_history_move, 4)), events.first())
-            assertEquals(GameUiEvent.DeleteBranch(2), events.last())
+            assertEquals(compose.activity.getString(R.string.move_history_move, 4), tree.nodes.getValue(4).bookmark)
+            assertTrue(jumps.isEmpty())
             assertEquals(setOf(0, 1, 4, 5), tree.nodes.keys)
         }
     }
@@ -156,6 +164,7 @@ class HistoryScreenTest {
      */
     @Test
     fun tappingANodePreviewsAndFindingTheFirstMistakeFollowsOnlyThatBranch() {
+        val original = tree
         show()
         icon(R.string.move_history_tree).performTouchInput {
             val camera = TreeCamera(tree, IntSize(width, height), density, compose.activity.lifecycleScope, tree.currentId)
@@ -165,7 +174,10 @@ class HistoryScreenTest {
         icon(R.string.more_title).performClick()
         text(R.string.move_history_first_error).performClick()
         text(R.string.move_history_move, 2).assertExists()
-        compose.runOnIdle { assertTrue(events.isEmpty()) }
+        compose.runOnIdle {
+            assertTrue(jumps.isEmpty())
+            assertSame(original, tree)
+        }
     }
 
     /**

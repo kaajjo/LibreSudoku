@@ -28,13 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -45,40 +41,14 @@ import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.history.HistoryTree
 import com.kaajjo.libresudoku.core.history.Position
-import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
+import com.kaajjo.libresudoku.ui.movehistory.HistoryScreenState.Overlay
 import com.kaajjo.libresudoku.ui.movehistory.components.BookmarkDialog
 import com.kaajjo.libresudoku.ui.movehistory.components.DeleteBranchDialog
 import com.kaajjo.libresudoku.ui.movehistory.components.HistoryInspector
 import com.kaajjo.libresudoku.ui.movehistory.components.MoveList
 import com.kaajjo.libresudoku.ui.movehistory.components.PositionDialog
 import com.kaajjo.libresudoku.ui.movehistory.graph.HistoryCanvas
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-/**
- * Overlays that leave the played position unchanged
- */
-private enum class HistoryDialog {
-    /**
-     * Browse moves by branch, bookmark or applied hint
-     */
-    LIST,
-
-    /**
-     * Name, rename or remove a bookmark
-     */
-    BOOKMARK,
-
-    /**
-     * Confirm deletion of an inactive branch
-     */
-    DELETE,
-
-    /**
-     * Inspect a larger board and individual cell changes
-     */
-    PREVIEW
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,47 +58,24 @@ internal fun HistoryScreen(
     cages: List<Cage>,
     solution: List<List<Cell>>?,
     onClose: () -> Unit,
-    edit: ((GameUiEvent) -> Unit)? = null
+    actions: HistoryActions? = null
 ) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
-    var selected by rememberSaveable { mutableIntStateOf(tree.currentId) }
-    var pinned by rememberSaveable { mutableStateOf<Int?>(null) }
-    var dialog by rememberSaveable { mutableStateOf<HistoryDialog?>(null) }
-    var menu by remember { mutableStateOf(false) }
-    var playing by remember { mutableStateOf(false) }
-    var zoomed by rememberSaveable { mutableIntStateOf(selected) }
+    val state = rememberSaveable(tree.currentId, saver = HistoryScreenState.Saver) {
+        HistoryScreenState(tree.currentId)
+    }
+    val selected = state.selectedId
     val node = tree.nodes.getValue(selected)
-    val reference = pinned?.let(tree.nodes::get)
+    val reference = state.pinnedId?.let(tree.nodes::get)
     val active = remember(tree) { tree.pathTo(tree.currentId).toSet() }
-    val canDelete = edit != null && selected !in active && reference == null
+    val canDelete = actions != null && selected !in active && reference == null
     val clues = remember(board) { board.map { row -> row.map { if (it.locked) it else it.copy(value = 0) } } }
 
-    fun select(id: Int) {
-        playing = false
-        selected = id
-    }
-
-    fun back() {
-        when {
-            playing -> playing = false
-            pinned != null -> pinned = null
-            else -> onClose()
-        }
-    }
-
-    BackHandler { back() }
-    LaunchedEffect(playing) {
-        if (!playing) return@LaunchedEffect
-        val path = if (node.preferredChild == null) tree.pathTo(selected)
-            else generateSequence(selected) { tree.nodes.getValue(it).preferredChild }.toList()
-        for (move in path) {
-            selected = move
-            delay(700)
-        }
-        playing = false
-    }
+    val back = { state.back(onClose) }
+    BackHandler(onBack = back)
+    LaunchedEffect(state, state.playing) { state.replay(tree) }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -136,33 +83,27 @@ internal fun HistoryScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.move_history_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = ::back) {
+                    IconButton(onClick = back) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.nav_back))
                     }
                 },
                 actions = {
-                    IconButton(onClick = {
-                        playing = false
-                        dialog = HistoryDialog.LIST
-                    }) {
+                    IconButton(onClick = { state.show(Overlay.LIST) }) {
                         Icon(Icons.AutoMirrored.Rounded.List, stringResource(R.string.move_history_list))
                     }
                     if (solution != null || canDelete) {
-                        IconButton(onClick = {
-                            playing = false
-                            menu = true
-                        }) {
+                        IconButton(onClick = { state.show(Overlay.MENU) }) {
                             Icon(Icons.Rounded.MoreVert, stringResource(R.string.more_title))
                         }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenu(expanded = state.overlay == Overlay.MENU, onDismissRequest = state::dismiss) {
                             if (solution != null) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.move_history_first_error)) },
                                     leadingIcon = { Icon(Icons.AutoMirrored.Rounded.ManageSearch, null) },
                                     onClick = {
-                                        menu = false
+                                        state.dismiss()
                                         val id = tree.firstMistake(selected, Position.capture(solution, emptyList()))
-                                        if (id != null) select(id)
+                                        if (id != null) state.select(id)
                                         val message = if (id == null) R.string.move_history_no_error
                                             else R.string.move_history_error_found
                                         scope.launch {
@@ -176,10 +117,7 @@ internal fun HistoryScreen(
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.move_history_delete)) },
                                     leadingIcon = { Icon(Icons.Rounded.DeleteOutline, null) },
-                                    onClick = {
-                                        menu = false
-                                        dialog = HistoryDialog.DELETE
-                                    }
+                                    onClick = { state.show(Overlay.DELETE) }
                                 )
                             }
                         }
@@ -193,34 +131,23 @@ internal fun HistoryScreen(
             val inspectorHeight = if (side) maxHeight else maxHeight * 0.56f
             val graph: @Composable (Modifier) -> Unit = { modifier ->
                 HistoryCanvas(
-                    tree, selected, pinned, ::select,
+                    tree, selected, state.pinnedId, state::select,
                     onLongPress = {
-                        select(it)
-                        zoomed = it
-                        dialog = if (edit == null || reference != null) HistoryDialog.PREVIEW else HistoryDialog.BOOKMARK
+                        state.select(it)
+                        state.show(if (actions == null || reference != null) Overlay.PREVIEW else Overlay.BOOKMARK)
                     },
                     modifier
                 )
             }
             val inspector: @Composable (Modifier) -> Unit = { modifier ->
                 HistoryInspector(
-                    tree, node, reference, clues, cages, playing, edit != null, inspectorHeight,
-                    onSelect = ::select,
-                    onPlay = { playing = !playing },
-                    onBookmark = {
-                        playing = false
-                        dialog = HistoryDialog.BOOKMARK
-                    },
-                    onCompare = {
-                        playing = false
-                        pinned = if (reference == null) selected else null
-                    },
-                    onPreview = {
-                        playing = false
-                        zoomed = it
-                        dialog = HistoryDialog.PREVIEW
-                    },
-                    onJump = { edit?.invoke(GameUiEvent.JumpToMove(selected)) },
+                    tree, node, reference, clues, cages, state.playing, actions != null, inspectorHeight,
+                    onSelect = state::select,
+                    onPlay = state::togglePlayback,
+                    onBookmark = { state.show(Overlay.BOOKMARK) },
+                    onCompare = state::toggleComparison,
+                    onPreview = { state.show(Overlay.PREVIEW, it) },
+                    onJump = { actions?.onJump?.invoke(selected) },
                     modifier = modifier
                 )
             }
@@ -239,23 +166,21 @@ internal fun HistoryScreen(
         }
     }
 
-    val dismiss = { dialog = null }
-    when (dialog) {
-        HistoryDialog.LIST -> MoveList(tree, selected, onDismiss = dismiss) {
-            select(it)
-            dismiss()
+    when (state.overlay) {
+        Overlay.LIST -> MoveList(tree, selected, onDismiss = state::dismiss) {
+            state.select(it)
+            state.dismiss()
         }
-        HistoryDialog.BOOKMARK -> BookmarkDialog(node, onDismiss = dismiss) { title ->
-            edit?.invoke(GameUiEvent.BookmarkMove(selected, title))
-            dismiss()
+        Overlay.BOOKMARK -> BookmarkDialog(node, onDismiss = state::dismiss) { title ->
+            actions?.onBookmark?.invoke(selected, title)
+            state.dismiss()
         }
-        HistoryDialog.DELETE -> DeleteBranchDialog(selected, onDismiss = dismiss) {
-            val id = selected
-            select(node.parent ?: tree.currentId)
-            edit?.invoke(GameUiEvent.DeleteBranch(id))
-            dismiss()
+        Overlay.DELETE -> DeleteBranchDialog(selected, onDismiss = state::dismiss) {
+            state.select(node.parent ?: tree.currentId)
+            state.dismiss()
+            actions?.onDelete?.invoke(selected)
         }
-        HistoryDialog.PREVIEW -> PositionDialog(tree, node, reference, zoomed, clues, cages, dismiss)
-        null -> Unit
+        Overlay.PREVIEW -> PositionDialog(tree, node, reference, state.zoomedId, clues, cages, state::dismiss)
+        Overlay.MENU, null -> Unit
     }
 }
