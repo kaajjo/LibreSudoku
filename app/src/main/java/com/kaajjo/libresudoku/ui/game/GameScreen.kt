@@ -85,7 +85,7 @@ import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
 import com.kaajjo.libresudoku.ui.game.components.ToolbarItem
 import com.kaajjo.libresudoku.ui.game.components.UndoRedoMenu
 import com.kaajjo.libresudoku.ui.game.hint.SmartHintScreen
-import com.kaajjo.libresudoku.ui.game.history.HistoryScreen
+import com.kaajjo.libresudoku.ui.movehistory.HistoryScreen
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
 import com.kaajjo.libresudoku.ui.game.models.GameUiSideEffect
 import com.kaajjo.libresudoku.ui.game.models.GameUiState

@@ -1,45 +1,8 @@
-package com.kaajjo.libresudoku.ui.game.history
+package com.kaajjo.libresudoku.ui.movehistory.graph
 
 import com.kaajjo.libresudoku.core.history.HistoryTree
 import com.kaajjo.libresudoku.core.history.MoveKind
 import com.kaajjo.libresudoku.core.history.MoveNode
-
-/**
- * Which moves can share a point at the current zoom level
- */
-internal enum class Detail {
-    /**
-     * Collapse linear runs between forks, bookmarks, endpoints and the active move
-     */
-    OVERVIEW,
-
-    /**
-     * Group consecutive manual edits that change only pencil marks
-     */
-    GROUP_NOTES,
-
-    /**
-     * Draw a separate point for every move
-     */
-    ALL
-}
-
-/**
- * One visible move or a collapsed run represented by its last move
- *
- * @property id last move ID in the run
- * @property parent ID of the preceding visible point, or null at the root
- * @property column horizontal lane, fractional for centred forks
- * @property row depth in the visible tree
- * @property count number of moves represented
- */
-internal data class TreePoint(
-    val id: Int,
-    val parent: Int?,
-    val column: Float,
-    val row: Int,
-    val count: Int
-)
 
 /**
  * Tree coordinates in lanes and rows, independent of pixel density and camera position
@@ -61,12 +24,12 @@ internal class TreeLayout private constructor(
          * @param detail rules for collapsing moves
          * @return layout with a lookup for every move, including hidden ones
          */
-        fun build(tree: HistoryTree, detail: Detail): TreeLayout {
+        fun build(tree: HistoryTree, detail: TreeDetail): TreeLayout {
             fun collapsible(node: MoveNode): Boolean {
-                if (detail == Detail.ALL || node.parent == null || node.id == tree.currentId ||
+                if (detail == TreeDetail.ALL || node.parent == null || node.id == tree.currentId ||
                     node.bookmark != null || tree.children[node.id]?.size != 1
                 ) return false
-                if (detail == Detail.OVERVIEW) return true
+                if (detail == TreeDetail.OVERVIEW) return true
                 if (node.kind != MoveKind.INPUT) return false
                 val before = tree.nodes.getValue(node.parent).position
                 return before.indices.all { before.value(it) == node.position.value(it) }

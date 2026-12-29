@@ -1,4 +1,4 @@
-package com.kaajjo.libresudoku.ui.game.history
+package com.kaajjo.libresudoku.ui.movehistory.graph
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.history.HistoryTree
+import com.kaajjo.libresudoku.ui.movehistory.describeMove
+import com.kaajjo.libresudoku.ui.movehistory.moveTitle
 
 @Composable
 internal fun HistoryCanvas(

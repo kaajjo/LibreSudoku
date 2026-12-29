@@ -1,4 +1,4 @@
-package com.kaajjo.libresudoku.ui.game.history
+package com.kaajjo.libresudoku.ui.movehistory.graph
 
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -32,9 +32,9 @@ internal class TreeCamera(
     private val scope: CoroutineScope,
     initial: Int
 ) {
-    private val overview by lazy { TreeLayout.build(tree, Detail.OVERVIEW) }
-    private val grouped by lazy { TreeLayout.build(tree, Detail.GROUP_NOTES) }
-    private val full by lazy { TreeLayout.build(tree, Detail.ALL) }
+    private val overview by lazy { TreeLayout.build(tree, TreeDetail.OVERVIEW) }
+    private val grouped by lazy { TreeLayout.build(tree, TreeDetail.GROUP_NOTES) }
+    private val full by lazy { TreeLayout.build(tree, TreeDetail.ALL) }
     private var motion: Job? = null
     private val centre = Offset(viewport.width / 2f, viewport.height / 2f)
     var scale by mutableFloatStateOf(1f)

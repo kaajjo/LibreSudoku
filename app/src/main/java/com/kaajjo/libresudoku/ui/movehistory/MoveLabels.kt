@@ -1,4 +1,4 @@
-package com.kaajjo.libresudoku.ui.game.history
+package com.kaajjo.libresudoku.ui.movehistory
 
 import android.content.res.Resources
 import androidx.annotation.StringRes

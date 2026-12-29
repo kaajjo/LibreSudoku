@@ -1,4 +1,4 @@
-package com.kaajjo.libresudoku.ui.game.history
+package com.kaajjo.libresudoku.ui.movehistory
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.List
-import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.automirrored.rounded.ManageSearch
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -46,6 +46,12 @@ import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.history.HistoryTree
 import com.kaajjo.libresudoku.core.history.Position
 import com.kaajjo.libresudoku.ui.game.models.GameUiEvent
+import com.kaajjo.libresudoku.ui.movehistory.components.BookmarkDialog
+import com.kaajjo.libresudoku.ui.movehistory.components.DeleteBranchDialog
+import com.kaajjo.libresudoku.ui.movehistory.components.HistoryInspector
+import com.kaajjo.libresudoku.ui.movehistory.components.MoveList
+import com.kaajjo.libresudoku.ui.movehistory.components.PositionDialog
+import com.kaajjo.libresudoku.ui.movehistory.graph.HistoryCanvas
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
