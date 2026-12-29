@@ -30,6 +30,16 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.math.pow
 
+/**
+ * Loads saved game details and opens finished games for read-only playback
+ *
+ * @param boardRepository original puzzle and solution
+ * @param savedGameRepository saved position and outcome
+ * @param loadGameHistory restores the move tree on demand
+ * @param folderRepository folder containing the puzzle
+ * @param appSettingsManager date formatting preferences
+ * @param savedStateHandle navigation arguments identifying the game
+ */
 @HiltViewModel
 class SavedGameViewModel
 @Inject constructor(
@@ -82,6 +92,9 @@ class SavedGameViewModel
     private val _gameProgressPercentage = MutableStateFlow(0)
     val gameProgressPercentage = _gameProgressPercentage.asStateFlow()
 
+    /**
+     * Reloads the puzzle, saved progress and folder shown on the details screen
+     */
     fun updateGameDetails() {
         viewModelScope.launch(Dispatchers.IO) {
             boardEntity = boardRepository.get(boardUid)
@@ -124,6 +137,9 @@ class SavedGameViewModel
         }
     }
 
+    /**
+     * Updates the percentage of occupied cells, including the original givens
+     */
     fun countProgressFilled() {
         viewModelScope.launch {
             var totalCells = 1

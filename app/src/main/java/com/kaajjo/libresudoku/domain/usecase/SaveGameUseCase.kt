@@ -10,6 +10,8 @@ import kotlin.time.toJavaDuration
 
 /**
  * Serializes a snapshot for persistence
+ *
+ * @param savedGameRepository stores the game and move changes together
  */
 class SaveGameUseCase @Inject constructor(
     private val savedGameRepository: SavedGameRepository

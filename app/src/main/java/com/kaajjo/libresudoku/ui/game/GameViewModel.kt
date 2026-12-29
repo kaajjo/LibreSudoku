@@ -64,6 +64,17 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlin.time.toKotlinDuration
 
+/**
+ * Handles game input and keeps the played position separate from history previews
+ *
+ * @param savedGameRepository saved progress and record times
+ * @param appSettingsManager gameplay preferences
+ * @param boardRepository puzzles and cached solutions
+ * @param savedStateHandle navigation arguments for this game
+ * @param loadGameHistory restores the move tree when opening a game
+ * @param saveGame persists each queued snapshot
+ * @param timeSource clock used to measure active play
+ */
 @HiltViewModel
 class GameViewModel @Inject constructor(
     private val savedGameRepository: SavedGameRepository,
@@ -142,6 +153,11 @@ class GameViewModel @Inject constructor(
         loadGame()
     }
 
+    /**
+     * Applies an event allowed by the current screen state and checks for progress to save
+     *
+     * @param event game, history or lifecycle action
+     */
     fun sendEvent(event: GameUiEvent) {
         if (!canHandleEvent(event)) return
 
