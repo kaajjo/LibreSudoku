@@ -14,7 +14,6 @@ import com.kaajjo.libresudoku.core.hint.SmartHintEngine
 import com.kaajjo.libresudoku.core.hint.inspectCage
 import com.kaajjo.libresudoku.core.history.GameHistory
 import com.kaajjo.libresudoku.core.history.HistoryTechnique
-import com.kaajjo.libresudoku.core.history.HistoryUpdate
 import com.kaajjo.libresudoku.core.history.MoveKind
 import com.kaajjo.libresudoku.core.history.Position
 import com.kaajjo.libresudoku.core.solver.SudokuSolver
@@ -26,6 +25,7 @@ import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.domain.model.GameSnapshot
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
+import com.kaajjo.libresudoku.domain.usecase.LoadGameHistoryUseCase
 import com.kaajjo.libresudoku.domain.usecase.SaveGameUseCase
 import com.kaajjo.libresudoku.navArgs
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
@@ -37,14 +37,8 @@ import com.kaajjo.libresudoku.ui.game.models.HintSession
 import com.kaajjo.libresudoku.ui.util.PuzzleError
 import com.kaajjo.libresudoku.ui.util.uniqueSolutionOrElse
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
-import kotlin.time.toKotlinDuration
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -62,6 +56,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+import kotlin.time.toKotlinDuration
 
 @HiltViewModel
 class GameViewModel @Inject constructor(
@@ -69,7 +70,8 @@ class GameViewModel @Inject constructor(
     private val appSettingsManager: AppSettingsManager,
     private val boardRepository: BoardRepository,
     savedStateHandle: SavedStateHandle,
-    private val saveGame: SaveGameUseCase,
+    private val loadGameHistory: LoadGameHistoryUseCase,
+    saveGame: SaveGameUseCase,
     private val timeSource: TimeSource
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(GameUiState())
@@ -97,31 +99,11 @@ class GameViewModel @Inject constructor(
     private var playRequested = true
     private var overrideInputMethodDF = false
 
-    private data class SaveRequest(
-        val snapshot: GameSnapshot,
-        val completed: CompletableDeferred<Unit> = CompletableDeferred()
-    )
-
-    private val saves = Channel<SaveRequest>(Channel.UNLIMITED)
+    private val saves = GameSaveQueue(viewModelScope, saveGame) {
+        produceSideEffect(GameUiSideEffect.SaveFailed)
+    }
 
     init {
-        viewModelScope.launch {
-            var pending: HistoryUpdate? = null
-            for (request in saves) {
-                val snapshot = request.snapshot
-                val changes = pending?.followedBy(snapshot.history) ?: snapshot.history
-                try {
-                    saveGame(snapshot.copy(history = changes))
-                    pending = null
-                } catch (e: Exception) {
-                    currentCoroutineContext().ensureActive()
-                    pending = changes
-                    produceSideEffect(GameUiSideEffect.SaveFailed)
-                } finally {
-                    request.completed.complete(Unit)
-                }
-            }
-        }
         viewModelScope.launch {
             combine(
                 appSettingsManager.firstGame.setting { copy(firstGame = it) },
@@ -418,8 +400,7 @@ class GameViewModel @Inject constructor(
                     cells.mapIndexed { col, cell -> cell.copy(locked = initial[row][col].locked) }
                 }
                 val notes = saved?.let { parser.parseNotes(it.notes) }.orEmpty()
-                val moves = if (saved?.currentMove != null) savedGameRepository.moves(entity.uid, initial) else emptyList()
-                history = GameHistory.restore(Position.capture(restoredBoard, notes), saved?.currentMove, moves)
+                history = loadGameHistory(saved, initial, restoredBoard, notes)
                 boardEntity = boardWithSolution
                 initialBoard = initial
                 accumulatedDuration = saved?.timer?.toKotlinDuration() ?: Duration.ZERO
@@ -707,7 +688,7 @@ class GameViewModel @Inject constructor(
         _uiState.update { it.copy(gamePlaying = false, timeText = accumulatedDuration.toFormattedString()) }
     }
 
-    private fun queueSave(): CompletableDeferred<Unit>? {
+    private fun queueSave(): Deferred<Unit>? {
         val entity = boardEntity ?: return null
         val current = state
         if (current.isLoading || current.loadError != null) return null
@@ -723,8 +704,7 @@ class GameViewModel @Inject constructor(
             status = current.status,
             history = history.takeUpdate()
         )
-        val request = SaveRequest(snapshot)
-        return if (saves.trySend(request).isSuccess) request.completed else null
+        return saves.enqueue(snapshot)
     }
 
     private fun getAdvancedHint() {

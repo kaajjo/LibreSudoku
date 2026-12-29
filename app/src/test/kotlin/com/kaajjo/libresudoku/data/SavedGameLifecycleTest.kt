@@ -20,6 +20,8 @@ import com.kaajjo.libresudoku.data.database.model.RecordTimes
 import com.kaajjo.libresudoku.data.database.model.SavedGame
 import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.database.repository.DatabaseRepositoryImpl
+import com.kaajjo.libresudoku.data.database.repository.SavedGameRepositoryImpl
+import com.kaajjo.libresudoku.domain.usecase.LoadGameHistoryUseCase
 import com.kaajjo.libresudoku.domain.usecase.WinStreak
 import com.kaajjo.libresudoku.domain.usecase.gameStatistics
 import com.kaajjo.libresudoku.domain.usecase.winStreak
@@ -47,6 +49,7 @@ class SavedGameLifecycleTest {
         ApplicationProvider.getApplicationContext(), AppDatabase::class.java
     ).build()
     private val games = db.savedGameDao()
+    private val loadHistory = LoadGameHistoryUseCase(SavedGameRepositoryImpl(games))
     private val now = ZonedDateTime.now().withNano(0)
     private val json = Json { encodeDefaults = true }
     private val board = SudokuBoard(
@@ -96,7 +99,7 @@ class SavedGameLifecycleTest {
         assertEquals(1, saved.hintsUsed)
         assertEquals(5, saved.notesTaken)
         assertEquals(2, saved.mistakesMade)
-        val restored = GameHistory.restore(start, saved.currentMove, games.moves(uid).map { it.toNode(clues) })
+        val restored = loadHistory(saved, clues, clues, emptyList())
         assertEquals(0, restored.current.id)
         assertEquals(listOf(Note(1, 2, 6)), restored.redo()?.notes())
         assertEquals("Проверить 6", restored.current.bookmark)
@@ -119,8 +122,7 @@ class SavedGameLifecycleTest {
         assertTrue("CAGE_PAIR" in backup)
         repo.restore(decodeBackup(backup.replace("CAGE_PAIR", "FUTURE_RULE")))
 
-        val moves = games.moves(uid).map { it.toNode(clues) }
-        val restored = GameHistory.restore(moves.last().position, games.get(uid)!!.currentMove, moves)
+        val restored = loadHistory(games.get(uid), clues, clues, listOf(mark))
         assertEquals(HistoryTechnique.Unknown("FUTURE_RULE"), restored.current.technique)
         restored.bookmark(restored.current.id, "Review")
         games.save(games.get(uid)!!, restored.takeUpdate())
@@ -168,10 +170,9 @@ class SavedGameLifecycleTest {
         save()
         history.select(1)
         save()
-        val rows = games.moves(uid).map { it.toNode(clues) }
-        val restored = GameHistory.restore(left, games.get(uid)!!.currentMove, rows)
+        val restored = loadHistory(games.get(uid), clues, clues, left.notes())
         assertEquals("Left", restored.current.bookmark)
-        assertEquals(HistoryTechnique.Cage, rows.last().technique)
+        assertEquals(HistoryTechnique.Cage, restored.snapshot().nodes.getValue(2).technique)
         assertEquals(start, restored.undo())
         assertEquals(left, restored.redo())
         history.prune(2)

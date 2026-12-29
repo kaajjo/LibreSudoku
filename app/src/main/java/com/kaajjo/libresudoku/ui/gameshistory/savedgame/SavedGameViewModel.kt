@@ -9,9 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.kaajjo.libresudoku.core.Cage
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.core.Note
-import com.kaajjo.libresudoku.core.history.GameHistory
 import com.kaajjo.libresudoku.core.history.HistoryTree
-import com.kaajjo.libresudoku.core.history.Position
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.data.database.model.Folder
 import com.kaajjo.libresudoku.data.database.model.SavedGame
@@ -20,6 +18,7 @@ import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.FolderRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
+import com.kaajjo.libresudoku.domain.usecase.LoadGameHistoryUseCase
 import com.kaajjo.libresudoku.navArgs
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +35,7 @@ class SavedGameViewModel
 @Inject constructor(
     private val boardRepository: BoardRepository,
     private val savedGameRepository: SavedGameRepository,
+    private val loadGameHistory: LoadGameHistoryUseCase,
     private val folderRepository: FolderRepository,
     appSettingsManager: AppSettingsManager,
     savedStateHandle: SavedStateHandle
@@ -65,9 +65,7 @@ class SavedGameViewModel
         val saved = savedGame ?: return
         if (!saved.status.isFinished || saved.currentMove == null || parsedCurrentBoard.isEmpty()) return
         viewModelScope.launch {
-            val moves = savedGameRepository.moves(boardUid, parsedInitialBoard)
-            val current = Position.capture(parsedCurrentBoard, notes)
-            history = GameHistory.restore(current, saved.currentMove, moves).snapshot()
+            history = loadGameHistory(saved, parsedInitialBoard, parsedCurrentBoard, notes).snapshot()
         }
     }
 

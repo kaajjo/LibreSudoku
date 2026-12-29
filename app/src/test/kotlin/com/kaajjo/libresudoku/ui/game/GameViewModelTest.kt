@@ -20,6 +20,7 @@ import com.kaajjo.libresudoku.data.database.model.SudokuBoard
 import com.kaajjo.libresudoku.data.datastore.AppSettingsManager
 import com.kaajjo.libresudoku.domain.repository.BoardRepository
 import com.kaajjo.libresudoku.domain.repository.SavedGameRepository
+import com.kaajjo.libresudoku.domain.usecase.LoadGameHistoryUseCase
 import com.kaajjo.libresudoku.domain.usecase.SaveGameUseCase
 import com.kaajjo.libresudoku.generation.NON_UNIQUE_6X6
 import com.kaajjo.libresudoku.generation.PUZZLE_6X6
@@ -1087,6 +1088,7 @@ class GameViewModelTest {
         timeSource: TimeSource = dispatcher.scheduler.timeSource
     ) = GameViewModel(
         savedGameRepository = savedGameRepository,
+        loadGameHistory = LoadGameHistoryUseCase(savedGameRepository),
         saveGame = SaveGameUseCase(savedGameRepository),
         appSettingsManager = appSettings,
         boardRepository = boardRepository,
