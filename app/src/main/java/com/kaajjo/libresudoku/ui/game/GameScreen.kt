@@ -18,6 +18,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +28,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.QrCode
 import androidx.compose.material3.AlertDialog
@@ -53,6 +56,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -76,6 +80,7 @@ import com.kaajjo.libresudoku.destinations.SettingsAdvancedHintScreenDestination
 import com.kaajjo.libresudoku.destinations.SettingsCategoriesScreenDestination
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.board.Board
+import com.kaajjo.libresudoku.ui.game.components.ControlToolbar
 import com.kaajjo.libresudoku.ui.game.components.DefaultGameKeyboard
 import com.kaajjo.libresudoku.ui.game.components.GameBoardLayout
 import com.kaajjo.libresudoku.ui.game.components.GameMenu
@@ -198,9 +203,13 @@ private fun GameScreenContent(
         label = "Game board scale"
     )
 
+    // The button that brings the app bar back is only available during the game
+    val appBarHidden = settings.showAppBarToggle && settings.hideAppBar && !uiState.isLoading &&
+        uiState.loadError == null && !uiState.status.isFinished
+
     Scaffold(
         topBar = {
-            TopAppBar(
+            if (!appBarHidden) TopAppBar(
                 title = { },
                 navigationIcon = {
                     IconButton(onClick = { onEvent(GameUiEvent.NavigateBack) }) {
@@ -312,11 +321,13 @@ private fun GameScreenContent(
         GameBoardLayout(
             boardSize = uiState.size,
             modifier = Modifier.padding(scaffoldPaddings),
+            panelPosition = settings.controlPanelPosition,
+            panelScale = settings.controlPanelScale / 100f,
+            showHeader = !settings.hideGameInfo,
             header = {
                 AnimatedVisibility(visible = !uiState.status.isFinished) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         TopBoardSection(stringResource(uiState.gameDifficulty.resName))
@@ -375,14 +386,14 @@ private fun GameScreenContent(
                     cages = uiState.cages
                 )
             },
-            panel = {
+            panel = { beside ->
                 AnimatedContent(
                     targetState = !uiState.status.isFinished,
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     label = "Game controls"
                 ) { playing ->
                     if (playing) {
-                        GameControls(uiState, onEvent)
+                        GameControls(uiState, onEvent, beside)
                     } else {
                         AfterGameStats(
                             modifier = Modifier.fillMaxWidth(),
@@ -447,7 +458,8 @@ private fun GameScreenContent(
 }
 
 @Composable
-private fun GameControls(uiState: GameUiState, onEvent: (GameUiEvent) -> Unit) {
+private fun GameControls(uiState: GameUiState, onEvent: (GameUiEvent) -> Unit, beside: Boolean) {
+    val scale = uiState.settings.controlPanelScale / 100f
     Column(
         verticalArrangement = if (uiState.settings.funKeyboardOverNum) ReverseArrangement else Arrangement.Top
     ) {
@@ -456,12 +468,11 @@ private fun GameControls(uiState: GameUiState, onEvent: (GameUiEvent) -> Unit) {
             remainingUses = uiState.remainingUsesList.takeIf { uiState.settings.remainingUse },
             onClick = { onEvent(GameUiEvent.NumberTapped(it)) },
             onLongClick = { onEvent(GameUiEvent.NumberTapped(it, longTap = true)) },
-            selected = uiState.digitFirstNumber
+            selected = uiState.digitFirstNumber,
+            scale = scale,
+            allowGrid = beside
         )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(vertical = 8.dp)
-        ) {
+        ControlToolbar(beside) {
             Box(modifier = Modifier.weight(1f)) {
                 UndoRedoMenu(
                     expanded = uiState.showUndoRedoMenu,
@@ -470,6 +481,7 @@ private fun GameControls(uiState: GameUiState, onEvent: (GameUiEvent) -> Unit) {
                 )
                 ToolbarItem(
                     painter = painterResource(R.drawable.ic_round_undo_24),
+                    scale = scale,
                     onClick = { onEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Undo)) },
                     onLongClick = { onEvent(GameUiEvent.SetUndoRedoMenuVisible(true)) }
                 )
@@ -478,6 +490,7 @@ private fun GameControls(uiState: GameUiState, onEvent: (GameUiEvent) -> Unit) {
                 ToolbarItem(
                     modifier = Modifier.weight(1f),
                     painter = painterResource(R.drawable.ic_lightbulb_stars_24),
+                    scale = scale,
                     description = stringResource(
                         if (uiState.settings.advancedHintEnabled) R.string.hint_title else R.string.hint_reveal
                     ),
@@ -499,6 +512,7 @@ private fun GameControls(uiState: GameUiState, onEvent: (GameUiEvent) -> Unit) {
                 ToolbarItem(
                     painter = painterResource(R.drawable.ic_round_edit_24),
                     toggled = uiState.notesToggled,
+                    scale = scale,
                     onClick = { onEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Note)) },
                     onLongClick = { onEvent(GameUiEvent.SetNotesMenuVisible(true)) }
                 )
@@ -507,9 +521,21 @@ private fun GameControls(uiState: GameUiState, onEvent: (GameUiEvent) -> Unit) {
                 modifier = Modifier.weight(1f),
                 painter = painterResource(R.drawable.ic_eraser_24),
                 toggled = uiState.eraseButtonToggled,
+                scale = scale,
                 onClick = { onEvent(GameUiEvent.ToolbarClicked(ToolBarItem.Remove)) },
                 onLongClick = { onEvent(GameUiEvent.ToggleEraseMode) }
             )
+            if (uiState.settings.showAppBarToggle) {
+                ToolbarItem(
+                    modifier = Modifier.weight(1f),
+                    painter = rememberVectorPainter(
+                        if (uiState.settings.hideAppBar) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen
+                    ),
+                    description = stringResource(R.string.game_toggle_app_bar),
+                    scale = scale,
+                    onClick = { onEvent(GameUiEvent.ToggleAppBar) }
+                )
+            }
         }
     }
 }

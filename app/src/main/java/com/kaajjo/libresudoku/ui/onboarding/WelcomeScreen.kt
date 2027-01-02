@@ -59,6 +59,7 @@ import com.kaajjo.libresudoku.destinations.HomeScreenDestination
 import com.kaajjo.libresudoku.destinations.SettingsCategoriesScreenDestination
 import com.kaajjo.libresudoku.destinations.SettingsLanguageScreenDestination
 import com.kaajjo.libresudoku.ui.components.board.Board
+import com.kaajjo.libresudoku.ui.components.board.limitBoardHeight
 import com.kaajjo.libresudoku.ui.util.getCurrentLocaleString
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
@@ -109,6 +110,7 @@ fun WelcomeScreen(
                 ) {
                     Text(stringResource(R.string.intro_rules))
                     Board(
+                        modifier = Modifier.limitBoardHeight(),
                         board = viewModel.previewBoard,
                         size = 9,
                         selectedCell = viewModel.selectedCell,

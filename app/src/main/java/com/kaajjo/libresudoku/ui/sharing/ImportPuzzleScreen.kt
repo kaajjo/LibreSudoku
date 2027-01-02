@@ -53,6 +53,7 @@ import com.kaajjo.libresudoku.destinations.ImportPuzzleScreenDestination
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.NewGameConfirmation
 import com.kaajjo.libresudoku.ui.components.board.Board
+import com.kaajjo.libresudoku.ui.components.board.limitBoardHeight
 import com.kaajjo.libresudoku.ui.components.scrollUnderTopBar
 import com.kaajjo.libresudoku.ui.components.transparentTopBarColors
 import com.kaajjo.libresudoku.ui.sharing.models.FolderDialog
@@ -182,6 +183,7 @@ private fun ImportPreview(uiState: ImportPuzzleUiState, onEvent: (ImportPuzzleUi
     val preview = uiState.preview ?: return
     PuzzleDetails(preview.board)
     Board(
+        modifier = Modifier.limitBoardHeight(),
         board = preview.cells,
         cages = preview.cages,
         selectedCell = Cell(-1, -1),

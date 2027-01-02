@@ -40,6 +40,7 @@ import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.PreferenceRow
 import com.kaajjo.libresudoku.ui.components.PreferenceRowSwitch
 import com.kaajjo.libresudoku.ui.components.board.Board
+import com.kaajjo.libresudoku.ui.components.board.limitBoardHeight
 import com.kaajjo.libresudoku.ui.components.board.rememberSelectedCell
 import com.kaajjo.libresudoku.ui.components.board.LocalBoardSettings
 import com.kaajjo.libresudoku.ui.components.collapsing_topappbar.CollapsingTitle
@@ -207,7 +208,7 @@ private fun BoardPreviewTheme(
     )
     var selectedCell by rememberSelectedCell(gameType)
     Board(
-        modifier = modifier,
+        modifier = modifier.limitBoardHeight(),
         board = previewBoard,
         size = gameType.size,
         selectedCell = selectedCell,

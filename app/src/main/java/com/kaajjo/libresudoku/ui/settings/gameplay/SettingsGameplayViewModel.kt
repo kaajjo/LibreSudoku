@@ -50,4 +50,32 @@ class SettingsGameplayViewModel @Inject constructor(
             settings.setFunKeyboardOverNum(enabled)
         }
     }
+
+    val controlPanelPosition = settings.controlPanelPosition
+    fun updateControlPanelPosition(value: Int) {
+        viewModelScope.launch(Dispatchers.IO) {
+            settings.setControlPanelPosition(value)
+        }
+    }
+
+    val controlPanelScale = settings.controlPanelScale
+    fun updateControlPanelScale(value: Int) {
+        viewModelScope.launch(Dispatchers.IO) {
+            settings.setControlPanelScale(value)
+        }
+    }
+
+    val hideGameInfo = settings.hideGameInfo
+    fun updateHideGameInfo(enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            settings.setHideGameInfo(enabled)
+        }
+    }
+
+    val showAppBarToggle = settings.showAppBarToggle
+    fun updateShowAppBarToggle(enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            settings.setShowAppBarToggle(enabled)
+        }
+    }
 }

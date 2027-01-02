@@ -75,6 +75,24 @@ class AppSettingsManager(context: Context) {
     // place function keyboard (undo, erase etc.) above the numbers keyboard
     private val funKeyboardOverNumKey = booleanPreferencesKey("fun_keyboard_over_numbers")
 
+    // position of the keyboards relative to the board (0 - automatic, 1 - below, 2 - beside)
+    private val controlPanelPositionKey = intPreferencesKey("control_panel_position")
+
+    // size of the keyboards in percent
+    private val controlPanelScaleKey = intPreferencesKey("control_panel_scale")
+
+    // hide the difficulty, mistakes and timer row
+    private val hideGameInfoKey = booleanPreferencesKey("hide_game_info_row")
+
+    // show a button that hides the app bar during a game
+    private val showAppBarToggleKey = booleanPreferencesKey("show_app_bar_toggle")
+
+    // whether the app bar was hidden with that button
+    private val hideAppBarKey = booleanPreferencesKey("hide_top_bar_in_game")
+
+    // hide the system status bar
+    private val fullScreenKey = booleanPreferencesKey("full_screen")
+
     // custom date format
     private val dateFormatKey = stringPreferencesKey("date_format")
 
@@ -253,6 +271,67 @@ class AppSettingsManager(context: Context) {
 
     val funKeyboardOverNumbers = dataStore.data.map { prefs ->
         prefs[funKeyboardOverNumKey] ?: PreferencesConstants.DEFAULT_FUN_KEYBOARD_OVER_NUM
+    }
+
+    suspend fun setControlPanelPosition(value: Int) {
+        dataStore.edit { settings ->
+            settings[controlPanelPositionKey] = value
+        }
+    }
+
+    val controlPanelPosition = dataStore.data.map { prefs ->
+        prefs[controlPanelPositionKey] ?: PreferencesConstants.DEFAULT_CONTROL_PANEL_POSITION
+    }
+
+    suspend fun setControlPanelScale(value: Int) {
+        dataStore.edit { settings ->
+            settings[controlPanelScaleKey] = value
+        }
+    }
+
+    val controlPanelScale = dataStore.data.map { prefs ->
+        (prefs[controlPanelScaleKey] ?: PreferencesConstants.DEFAULT_CONTROL_PANEL_SCALE)
+            .coerceIn(PreferencesConstants.CONTROL_PANEL_SCALES.first(), PreferencesConstants.CONTROL_PANEL_SCALES.last())
+    }
+
+    suspend fun setHideGameInfo(enabled: Boolean) {
+        dataStore.edit { settings ->
+            settings[hideGameInfoKey] = enabled
+        }
+    }
+
+    val hideGameInfo = dataStore.data.map { prefs ->
+        prefs[hideGameInfoKey] ?: PreferencesConstants.DEFAULT_HIDE_GAME_INFO
+    }
+
+    suspend fun setShowAppBarToggle(enabled: Boolean) {
+        dataStore.edit { settings ->
+            settings[showAppBarToggleKey] = enabled
+        }
+    }
+
+    val showAppBarToggle = dataStore.data.map { prefs ->
+        prefs[showAppBarToggleKey] ?: PreferencesConstants.DEFAULT_SHOW_APP_BAR_TOGGLE
+    }
+
+    suspend fun setHideAppBar(enabled: Boolean) {
+        dataStore.edit { settings ->
+            settings[hideAppBarKey] = enabled
+        }
+    }
+
+    val hideAppBar = dataStore.data.map { prefs ->
+        prefs[hideAppBarKey] ?: PreferencesConstants.DEFAULT_HIDE_APP_BAR
+    }
+
+    suspend fun setFullScreen(enabled: Boolean) {
+        dataStore.edit { settings ->
+            settings[fullScreenKey] = enabled
+        }
+    }
+
+    val fullScreen = dataStore.data.map { prefs ->
+        prefs[fullScreenKey] ?: PreferencesConstants.DEFAULT_FULL_SCREEN
     }
 
     suspend fun setDateFormat(format: String) {

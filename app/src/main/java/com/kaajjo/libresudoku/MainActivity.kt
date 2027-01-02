@@ -6,7 +6,11 @@ import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -24,6 +28,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.util.Consumer
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -82,6 +88,13 @@ class MainActivity : AppCompatActivity() {
             val firstLaunch by mainViewModel.firstLaunch.collectAsStateWithLifecycle(null)
             val colorSeed by mainViewModel.colorSeed.collectAsStateWithLifecycle(initialValue = Color.Red)
             val paletteStyle by mainViewModel.paletteStyle.collectAsStateWithLifecycle(initialValue = PaletteStyle.TonalSpot)
+            val fullScreen by mainViewModel.fullScreen.collectAsStateWithLifecycle(PreferencesConstants.DEFAULT_FULL_SCREEN)
+            LaunchedEffect(fullScreen) {
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                if (fullScreen) controller.hide(WindowInsetsCompat.Type.statusBars())
+                else controller.show(WindowInsetsCompat.Type.statusBars())
+            }
 
             LibreSudokuTheme(
                 darkTheme = when (darkTheme) {
@@ -180,7 +193,9 @@ class MainActivity : AppCompatActivity() {
                             navGraph = NavGraphs.root,
                             navController = navController,
                             startRoute = NavGraphs.root.startRoute,
-                            modifier = Modifier.padding(paddingValues)
+                            modifier = Modifier
+                                .padding(paddingValues)
+                                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                         )
                     }
                 }
@@ -199,6 +214,7 @@ class MainActivityViewModel
     val darkTheme = themeSettingsManager.darkTheme
     val amoledBlack = themeSettingsManager.amoledBlack
     val firstLaunch = appSettingsManager.firstLaunch
+    val fullScreen = appSettingsManager.fullScreen
     val monetSudokuBoard = themeSettingsManager.monetSudokuBoard
     val boardSettings = combine(
         appSettingsManager.fontSize,

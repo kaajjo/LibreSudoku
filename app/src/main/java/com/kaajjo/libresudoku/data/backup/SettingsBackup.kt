@@ -24,6 +24,12 @@ data class SettingsBackup(
     val fontSize: Int = PreferencesConstants.DEFAULT_FONT_SIZE_FACTOR,
     val keepScreenOn: Boolean = PreferencesConstants.DEFAULT_KEEP_SCREEN_ON,
     val funKeyboardOverNum: Boolean = PreferencesConstants.DEFAULT_FUN_KEYBOARD_OVER_NUM,
+    val controlPanelPosition: Int = PreferencesConstants.DEFAULT_CONTROL_PANEL_POSITION,
+    val controlPanelScale: Int = PreferencesConstants.DEFAULT_CONTROL_PANEL_SCALE,
+    val hideGameInfo: Boolean = PreferencesConstants.DEFAULT_HIDE_GAME_INFO,
+    val showAppBarToggle: Boolean = PreferencesConstants.DEFAULT_SHOW_APP_BAR_TOGGLE,
+    val hideAppBar: Boolean = PreferencesConstants.DEFAULT_HIDE_APP_BAR,
+    val fullScreen: Boolean = PreferencesConstants.DEFAULT_FULL_SCREEN,
     val dateFormat: String = "",
     val saveSelectedGameDifficulty: Boolean = PreferencesConstants.DEFAULT_SAVE_LAST_SELECTED_DIFF_TYPE,
     val autoBackupInterval: Long = PreferencesConstants.DEFAULT_AUTOBACKUP_INTERVAL,
@@ -52,6 +58,12 @@ data class SettingsBackup(
         settings.setFontSize(fontSize)
         settings.setKeepScreenOn(keepScreenOn)
         settings.setFunKeyboardOverNum(funKeyboardOverNum)
+        settings.setControlPanelPosition(controlPanelPosition)
+        settings.setControlPanelScale(controlPanelScale)
+        settings.setHideGameInfo(hideGameInfo)
+        settings.setShowAppBarToggle(showAppBarToggle)
+        settings.setHideAppBar(hideAppBar)
+        settings.setFullScreen(fullScreen)
         settings.setDateFormat(dateFormat)
         settings.setSaveSelectedGameDifficultyType(saveSelectedGameDifficulty)
         settings.setAutoBackupInterval(autoBackupInterval)
@@ -87,6 +99,12 @@ data class SettingsBackup(
                 fontSize = settings.fontSize.first(),
                 keepScreenOn = settings.keepScreenOn.first(),
                 funKeyboardOverNum = settings.funKeyboardOverNumbers.first(),
+                controlPanelPosition = settings.controlPanelPosition.first(),
+                controlPanelScale = settings.controlPanelScale.first(),
+                hideGameInfo = settings.hideGameInfo.first(),
+                showAppBarToggle = settings.showAppBarToggle.first(),
+                hideAppBar = settings.hideAppBar.first(),
+                fullScreen = settings.fullScreen.first(),
                 dateFormat = settings.dateFormat.first(),
                 saveSelectedGameDifficulty = settings.saveSelectedGameDifficultyType.first(),
                 autoBackupInterval = settings.autoBackupInterval.first(),

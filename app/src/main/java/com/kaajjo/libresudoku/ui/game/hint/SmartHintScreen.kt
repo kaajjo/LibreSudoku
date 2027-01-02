@@ -167,6 +167,9 @@ internal fun SmartHintScreen(
         GameBoardLayout(
             boardSize = state.size,
             modifier = Modifier.padding(padding),
+            panelPosition = state.settings.controlPanelPosition,
+            // Explanations need at least the default space
+            panelScale = (state.settings.controlPanelScale / 100f).coerceAtLeast(1f),
             header = {
                 if (frame != null) {
                     Box(Modifier.padding(horizontal = 4.dp)) {

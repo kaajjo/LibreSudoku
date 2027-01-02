@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Folder
@@ -72,6 +74,7 @@ import com.kaajjo.libresudoku.destinations.GameScreenDestination
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.EmptyScreen
 import com.kaajjo.libresudoku.ui.components.board.Board
+import com.kaajjo.libresudoku.ui.components.board.limitBoardHeight
 import com.kaajjo.libresudoku.ui.game.messageRes
 import com.kaajjo.libresudoku.ui.sharing.SharePuzzleSheet
 import com.ramcosta.composedestinations.annotation.Destination
@@ -164,6 +167,7 @@ fun SavedGameScreen(
                 modifier = Modifier
                     .padding(innerPadding)
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
             ) {
                 val pagerState = rememberPagerState(pageCount = { 2 })
                 val pages = listOf(
@@ -204,6 +208,7 @@ fun SavedGameScreen(
                     )
                 }
                 val boardModifier = Modifier
+                    .limitBoardHeight()
                     .padding(10.dp)
                     .scale(boardScale.value)
                 Column {
