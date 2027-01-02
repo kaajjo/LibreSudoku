@@ -592,4 +592,17 @@
     <string name="hint_naked_detail">Only one number fits the cell</string>
     <string name="hint_hidden_detail">A number has only one possible position</string>
     <string name="hint_none">Enable a technique above or choose a higher level</string>
+    <string name="pref_control_panel_position">Control panel position</string>
+    <string name="pref_control_panel_position_auto">Automatic</string>
+    <string name="pref_control_panel_position_below">Below the board</string>
+    <string name="pref_control_panel_position_beside">Beside the board</string>
+    <string name="pref_control_panel_scale">Control panel size</string>
+    <string name="pref_control_panel_scale_value" translatable="false">%1$d%%</string>
+    <string name="pref_hide_game_info">Hide game info</string>
+    <string name="pref_hide_game_info_summ">Hides the difficulty, mistakes and timer to make room for the board</string>
+    <string name="pref_show_app_bar_toggle">App bar button</string>
+    <string name="pref_show_app_bar_toggle_summ">Adds a button to the function panel that shows or hides the app bar</string>
+    <string name="game_toggle_app_bar">Show or hide the app bar</string>
+    <string name="pref_full_screen">Full screen</string>
+    <string name="pref_full_screen_summ">Hides the status bar. Swipe down from the top edge to show it</string>
 </resources>

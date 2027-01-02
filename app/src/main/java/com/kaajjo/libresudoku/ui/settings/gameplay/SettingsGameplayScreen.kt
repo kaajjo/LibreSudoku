@@ -2,10 +2,14 @@ package com.kaajjo.libresudoku.ui.settings.gameplay
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ViewSidebar
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.FormatSize
 import androidx.compose.material.icons.outlined.HistoryToggleOff
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.SmartButton
 import androidx.compose.material.icons.outlined.SwitchAccessShortcut
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.Composable
@@ -36,6 +40,8 @@ fun SettingsGameplayScreen(
     navigator: DestinationsNavigator
 ) {
     var inputMethodDialog by rememberSaveable { mutableStateOf(false) }
+    var panelPositionDialog by rememberSaveable { mutableStateOf(false) }
+    var panelScaleDialog by rememberSaveable { mutableStateOf(false) }
 
     val inputMethod by viewModel.inputMethod.collectAsStateWithLifecycle(initialValue = PreferencesConstants.DEFAULT_INPUT_METHOD)
     val mistakesLimit by viewModel.mistakesLimit.collectAsStateWithLifecycle(initialValue = PreferencesConstants.DEFAULT_MISTAKES_LIMIT)
@@ -44,6 +50,23 @@ fun SettingsGameplayScreen(
     val resetTimer by viewModel.canResetTimer.collectAsStateWithLifecycle(initialValue = PreferencesConstants.DEFAULT_GAME_RESET_TIMER)
     val funKeyboardOverNum by viewModel.funKeyboardOverNum.collectAsStateWithLifecycle(
         initialValue = PreferencesConstants.DEFAULT_FUN_KEYBOARD_OVER_NUM
+    )
+    val controlPanelPosition by viewModel.controlPanelPosition.collectAsStateWithLifecycle(
+        initialValue = PreferencesConstants.DEFAULT_CONTROL_PANEL_POSITION
+    )
+    val controlPanelScale by viewModel.controlPanelScale.collectAsStateWithLifecycle(
+        initialValue = PreferencesConstants.DEFAULT_CONTROL_PANEL_SCALE
+    )
+    val hideGameInfo by viewModel.hideGameInfo.collectAsStateWithLifecycle(
+        initialValue = PreferencesConstants.DEFAULT_HIDE_GAME_INFO
+    )
+    val showAppBarToggle by viewModel.showAppBarToggle.collectAsStateWithLifecycle(
+        initialValue = PreferencesConstants.DEFAULT_SHOW_APP_BAR_TOGGLE
+    )
+    val panelPositions = listOf(
+        stringResource(R.string.pref_control_panel_position_auto),
+        stringResource(R.string.pref_control_panel_position_below),
+        stringResource(R.string.pref_control_panel_position_beside)
     )
 
     SettingsScaffoldLazyColumn(
@@ -117,6 +140,44 @@ fun SettingsGameplayScreen(
                     painter = rememberVectorPainter(Icons.Outlined.SwitchAccessShortcut)
                 )
             }
+
+            item {
+                PreferenceRow(
+                    title = stringResource(R.string.pref_control_panel_position),
+                    subtitle = panelPositions.getOrNull(controlPanelPosition) ?: panelPositions.first(),
+                    onClick = { panelPositionDialog = true },
+                    painter = rememberVectorPainter(Icons.AutoMirrored.Outlined.ViewSidebar)
+                )
+            }
+
+            item {
+                PreferenceRow(
+                    title = stringResource(R.string.pref_control_panel_scale),
+                    subtitle = stringResource(R.string.pref_control_panel_scale_value, controlPanelScale),
+                    onClick = { panelScaleDialog = true },
+                    painter = rememberVectorPainter(Icons.Outlined.FormatSize)
+                )
+            }
+
+            item {
+                PreferenceRowSwitch(
+                    title = stringResource(R.string.pref_hide_game_info),
+                    subtitle = stringResource(R.string.pref_hide_game_info_summ),
+                    checked = hideGameInfo,
+                    onClick = { viewModel.updateHideGameInfo(!hideGameInfo) },
+                    painter = rememberVectorPainter(Icons.Outlined.Info)
+                )
+            }
+
+            item {
+                PreferenceRowSwitch(
+                    title = stringResource(R.string.pref_show_app_bar_toggle),
+                    subtitle = stringResource(R.string.pref_show_app_bar_toggle_summ),
+                    checked = showAppBarToggle,
+                    onClick = { viewModel.updateShowAppBarToggle(!showAppBarToggle) },
+                    painter = rememberVectorPainter(Icons.Outlined.SmartButton)
+                )
+            }
         }
 
         if (inputMethodDialog) {
@@ -131,6 +192,27 @@ fun SettingsGameplayScreen(
                     viewModel.updateInputMethod(index)
                 },
                 onDismiss = { inputMethodDialog = false }
+            )
+        }
+
+        if (panelPositionDialog) {
+            SelectionDialog(
+                title = stringResource(R.string.pref_control_panel_position),
+                selections = panelPositions,
+                selected = controlPanelPosition,
+                onSelect = viewModel::updateControlPanelPosition,
+                onDismiss = { panelPositionDialog = false }
+            )
+        }
+
+        if (panelScaleDialog) {
+            val scales = PreferencesConstants.CONTROL_PANEL_SCALES
+            SelectionDialog(
+                title = stringResource(R.string.pref_control_panel_scale),
+                selections = scales.map { stringResource(R.string.pref_control_panel_scale_value, it) },
+                selected = scales.indexOf(controlPanelScale),
+                onSelect = { index -> viewModel.updateControlPanelScale(scales[index]) },
+                onDismiss = { panelScaleDialog = false }
             )
         }
     }

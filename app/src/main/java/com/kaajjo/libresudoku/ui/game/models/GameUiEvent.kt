@@ -165,6 +165,11 @@ sealed interface GameUiEvent {
     data object OpenHintSettings : GameUiEvent
 
     /**
+     * Shows or hides the app bar and remembers the choice
+     */
+    data object ToggleAppBar : GameUiEvent
+
+    /**
      * Requests copying the player's current board as a Sudoku string
      */
     data object ExportBoard : GameUiEvent

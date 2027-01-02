@@ -23,6 +23,7 @@ import com.kaajjo.libresudoku.R
 import com.kaajjo.libresudoku.core.Cell
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.board.Board
+import com.kaajjo.libresudoku.ui.components.board.limitBoardHeight
 import com.kaajjo.libresudoku.ui.components.board.rememberSelectedCell
 import com.kaajjo.libresudoku.ui.learn.components.TutorialBase
 import com.ramcosta.composedestinations.annotation.Destination
@@ -156,6 +157,7 @@ fun LearnSudokuRules(
             Text(stringResource(R.string.intro_what_is_sudoku))
             Text(stringResource(R.string.intro_rules))
             Board(
+                modifier = Modifier.limitBoardHeight(),
                 board = previewBoard,
                 size = 9,
                 selectedCell = selectedCell,
@@ -178,6 +180,7 @@ fun LearnSudokuRules(
                 mutableStateOf(previewBoard.map { cells -> cells.map { cell -> cell.copy() } })
             }
             Board(
+                modifier = Modifier.limitBoardHeight(),
                 board = errorBoard.also {
                     it[1][7].apply {
                         value = 6

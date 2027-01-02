@@ -80,6 +80,8 @@ class CreateSudokuViewModel @Inject constructor(
         )
 
     val funKeyboardOverNum = appSettingsManager.funKeyboardOverNumbers
+    val controlPanelPosition = appSettingsManager.controlPanelPosition
+    val controlPanelScale = appSettingsManager.controlPanelScale
 
     private val _saveState = MutableStateFlow<EditorSaveState>(EditorSaveState.Idle)
     internal val saveState = _saveState.asStateFlow()

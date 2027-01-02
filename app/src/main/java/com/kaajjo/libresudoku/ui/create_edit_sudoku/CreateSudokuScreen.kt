@@ -4,12 +4,15 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.filled.MoreVert
@@ -52,7 +55,9 @@ import com.kaajjo.libresudoku.core.GameType
 import com.kaajjo.libresudoku.core.PreferencesConstants
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.board.Board
+import com.kaajjo.libresudoku.ui.game.components.ControlToolbar
 import com.kaajjo.libresudoku.ui.game.components.DefaultGameKeyboard
+import com.kaajjo.libresudoku.ui.game.components.GameBoardLayout
 import com.kaajjo.libresudoku.ui.game.components.ToolBarItem
 import com.kaajjo.libresudoku.ui.game.components.ToolbarItem
 import com.kaajjo.libresudoku.ui.util.ReverseArrangement
@@ -124,184 +129,196 @@ fun CreateSudokuScreen(
             )
         }
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(paddingValues)
-                .padding(horizontal = 12.dp)
-        ) {
-            val highlightIdentical by viewModel.highlightIdentical.collectAsState(initial = PreferencesConstants.DEFAULT_HIGHLIGHT_IDENTICAL)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row {
-                    Box {
-                        var difficultyMenu by remember { mutableStateOf(false) }
-                        val dropDownIconRotation by animateFloatAsState(if (difficultyMenu) 180f else 0f)
-                        TextButton(
-                            enabled = !isSaving,
-                            onClick = { difficultyMenu = !difficultyMenu }
-                        ) {
-                            Text(stringResource(viewModel.gameDifficulty.resName))
-                            Icon(
-                                modifier = Modifier.rotate(dropDownIconRotation),
-                                imageVector = Icons.Rounded.ArrowDropDown,
-                                contentDescription = null
-                            )
-                        }
-                        DifficultyMenu(
-                            expanded = difficultyMenu,
-                            onDismissRequest = { difficultyMenu = false },
-                            onClick = {
-                                viewModel.changeGameDifficulty(it)
-                            }
-                        )
-                    }
-                    // allow changing a game type only when creating a new sudoku
-                    if (viewModel.gameUid == -1L) {
+        val highlightIdentical by viewModel.highlightIdentical.collectAsState(initial = PreferencesConstants.DEFAULT_HIGHLIGHT_IDENTICAL)
+        val funKeyboardOverNum by viewModel.funKeyboardOverNum.collectAsStateWithLifecycle(
+            initialValue = PreferencesConstants.DEFAULT_FUN_KEYBOARD_OVER_NUM
+        )
+        val panelPosition by viewModel.controlPanelPosition.collectAsStateWithLifecycle(
+            initialValue = PreferencesConstants.DEFAULT_CONTROL_PANEL_POSITION
+        )
+        val panelScale by viewModel.controlPanelScale.collectAsStateWithLifecycle(
+            initialValue = PreferencesConstants.DEFAULT_CONTROL_PANEL_SCALE
+        )
+        val scale = panelScale / 100f
+
+        GameBoardLayout(
+            boardSize = viewModel.gameType.size,
+            modifier = Modifier.padding(paddingValues),
+            panelPosition = panelPosition,
+            panelScale = scale,
+            header = {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row {
                         Box {
-                            var gameTypeMenuExpanded by remember { mutableStateOf(false) }
-                            val dropDownIconRotation by animateFloatAsState(if (gameTypeMenuExpanded) 180f else 0f)
+                            var difficultyMenu by remember { mutableStateOf(false) }
+                            val dropDownIconRotation by animateFloatAsState(if (difficultyMenu) 180f else 0f)
                             TextButton(
                                 enabled = !isSaving,
-                                onClick = { gameTypeMenuExpanded = !gameTypeMenuExpanded }
+                                onClick = { difficultyMenu = !difficultyMenu }
                             ) {
-                                Text(stringResource(viewModel.gameType.resName))
+                                Text(stringResource(viewModel.gameDifficulty.resName))
                                 Icon(
                                     modifier = Modifier.rotate(dropDownIconRotation),
                                     imageVector = Icons.Rounded.ArrowDropDown,
                                     contentDescription = null
                                 )
                             }
-                            GameTypeMenu(
-                                expanded = gameTypeMenuExpanded,
-                                onDismissRequest = { gameTypeMenuExpanded = false },
+                            DifficultyMenu(
+                                expanded = difficultyMenu,
+                                onDismissRequest = { difficultyMenu = false },
                                 onClick = {
-                                    viewModel.changeGameType(it)
+                                    viewModel.changeGameDifficulty(it)
                                 }
                             )
                         }
-                    }
-                }
-                FilledTonalButton(
-                    enabled = !isSaving && viewModel.gameBoard.any { row -> row.any { it.value != 0 } },
-                    onClick = viewModel::saveGame
-                ) {
-                    if (isSaving) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                    } else {
-                        Text(stringResource(R.string.action_save))
-                    }
-                }
-            }
-
-            Board(
-                modifier = Modifier.padding(vertical = 12.dp),
-                size = viewModel.gameType.size,
-                board = viewModel.gameBoard,
-                selectedCell = viewModel.currCell,
-                onClick = { cell ->
-                    viewModel.processInput(cell = cell)
-                },
-                identicalNumbersHighlight = highlightIdentical
-            )
-
-            val funKeyboardOverNum by viewModel.funKeyboardOverNum.collectAsStateWithLifecycle(
-                initialValue = PreferencesConstants.DEFAULT_FUN_KEYBOARD_OVER_NUM
-            )
-
-            Column(
-                verticalArrangement = if (funKeyboardOverNum) ReverseArrangement else Arrangement.Top
-            ) {
-                DefaultGameKeyboard(
-                    size = viewModel.gameType.size,
-                    remainingUses = null,
-                    onClick = {
-                        viewModel.processInputKeyboard(number = it)
-                    },
-                    onLongClick = {
-                        viewModel.processInputKeyboard(
-                            number = it,
-                            longTap = true
-                        )
-                    },
-                    selected = viewModel.digitFirstNumber
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(vertical = 8.dp)
-                ) {
-                    ToolbarItem(
-                        modifier = Modifier.weight(0.5f),
-                        painter = painterResource(R.drawable.ic_round_undo_24),
-                        onClick = { viewModel.toolbarClick(ToolBarItem.Undo) }
-                    )
-
-                    ToolbarItem(
-                        modifier = Modifier.weight(0.5f),
-                        painter = rememberVectorPainter(Icons.AutoMirrored.Rounded.Redo),
-                        onClick = { viewModel.toolbarClick(ToolBarItem.Redo) }
-                    )
-
-                    ToolbarItem(
-                        modifier = Modifier.weight(1f),
-                        painter = painterResource(R.drawable.ic_eraser_24),
-                        onClick = {
-                            viewModel.toolbarClick(ToolBarItem.Remove)
-                        }
-                    )
-                }
-            }
-
-            if (importStringDialog) {
-                ImportStringSudokuDialog(
-                    textValue = viewModel.importStringValue,
-                    onTextChange = {
-                        viewModel.importStringValue = it
-                        viewModel.importTextFieldError = false
-                    },
-                    isError = viewModel.importTextFieldError,
-                    onConfirm = {
-                        viewModel.setFromString(viewModel.importStringValue.trim()).also {
-                            viewModel.importTextFieldError = !it
-                            if (it) {
-                                importStringDialog = false
-                                viewModel.importStringValue = ""
+                        // allow changing a game type only when creating a new sudoku
+                        if (viewModel.gameUid == -1L) {
+                            Box {
+                                var gameTypeMenuExpanded by remember { mutableStateOf(false) }
+                                val dropDownIconRotation by animateFloatAsState(if (gameTypeMenuExpanded) 180f else 0f)
+                                TextButton(
+                                    enabled = !isSaving,
+                                    onClick = { gameTypeMenuExpanded = !gameTypeMenuExpanded }
+                                ) {
+                                    Text(stringResource(viewModel.gameType.resName))
+                                    Icon(
+                                        modifier = Modifier.rotate(dropDownIconRotation),
+                                        imageVector = Icons.Rounded.ArrowDropDown,
+                                        contentDescription = null
+                                    )
+                                }
+                                GameTypeMenu(
+                                    expanded = gameTypeMenuExpanded,
+                                    onDismissRequest = { gameTypeMenuExpanded = false },
+                                    onClick = {
+                                        viewModel.changeGameType(it)
+                                    }
+                                )
                             }
                         }
-                    },
-                    onDismiss = { importStringDialog = false }
-                )
-            }
-
-            (saveState as? EditorSaveState.Failed)?.error?.let { error ->
-                AlertDialog(
-                    onDismissRequest = viewModel::dismissSaveError,
-                    title = if (error.canRetry) null else {
-                        { Text(stringResource(R.string.create_incorrect_puzzle)) }
-                    },
-                    text = { Text(stringResource(error.message)) },
-                    confirmButton = {
-                        if (error.canRetry) {
-                            TextButton(onClick = viewModel::saveGame) {
-                                Text(stringResource(R.string.action_retry))
-                            }
+                    }
+                    FilledTonalButton(
+                        enabled = !isSaving && viewModel.gameBoard.any { row -> row.any { it.value != 0 } },
+                        onClick = viewModel::saveGame
+                    ) {
+                        if (isSaving) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         } else {
-                            TextButton(onClick = viewModel::dismissSaveError) {
-                                Text(stringResource(R.string.dialog_ok))
-                            }
-                        }
-                    },
-                    dismissButton = {
-                        if (error.canRetry) {
-                            TextButton(onClick = viewModel::dismissSaveError) {
-                                Text(stringResource(R.string.action_cancel))
-                            }
+                            Text(stringResource(R.string.action_save))
                         }
                     }
+                }
+            },
+            board = {
+                Board(
+                    size = viewModel.gameType.size,
+                    board = viewModel.gameBoard,
+                    selectedCell = viewModel.currCell,
+                    onClick = { cell ->
+                        viewModel.processInput(cell = cell)
+                    },
+                    identicalNumbersHighlight = highlightIdentical
                 )
+            },
+            panel = { beside ->
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = if (funKeyboardOverNum) ReverseArrangement else Arrangement.Top
+                ) {
+                    DefaultGameKeyboard(
+                        size = viewModel.gameType.size,
+                        remainingUses = null,
+                        onClick = {
+                            viewModel.processInputKeyboard(number = it)
+                        },
+                        onLongClick = {
+                            viewModel.processInputKeyboard(
+                                number = it,
+                                longTap = true
+                            )
+                        },
+                        selected = viewModel.digitFirstNumber,
+                        scale = scale,
+                        allowGrid = beside
+                    )
+                    ControlToolbar(beside) {
+                        ToolbarItem(
+                            modifier = Modifier.weight(0.5f),
+                            painter = painterResource(R.drawable.ic_round_undo_24),
+                            scale = scale,
+                            onClick = { viewModel.toolbarClick(ToolBarItem.Undo) }
+                        )
+
+                        ToolbarItem(
+                            modifier = Modifier.weight(0.5f),
+                            painter = rememberVectorPainter(Icons.AutoMirrored.Rounded.Redo),
+                            scale = scale,
+                            onClick = { viewModel.toolbarClick(ToolBarItem.Redo) }
+                        )
+
+                        ToolbarItem(
+                            modifier = Modifier.weight(1f),
+                            painter = painterResource(R.drawable.ic_eraser_24),
+                            scale = scale,
+                            onClick = {
+                                viewModel.toolbarClick(ToolBarItem.Remove)
+                            }
+                        )
+                    }
+                }
             }
+        )
+
+        if (importStringDialog) {
+            ImportStringSudokuDialog(
+                textValue = viewModel.importStringValue,
+                onTextChange = {
+                    viewModel.importStringValue = it
+                    viewModel.importTextFieldError = false
+                },
+                isError = viewModel.importTextFieldError,
+                onConfirm = {
+                    viewModel.setFromString(viewModel.importStringValue.trim()).also {
+                        viewModel.importTextFieldError = !it
+                        if (it) {
+                            importStringDialog = false
+                            viewModel.importStringValue = ""
+                        }
+                    }
+                },
+                onDismiss = { importStringDialog = false }
+            )
+        }
+
+        (saveState as? EditorSaveState.Failed)?.error?.let { error ->
+            AlertDialog(
+                onDismissRequest = viewModel::dismissSaveError,
+                title = if (error.canRetry) null else {
+                    { Text(stringResource(R.string.create_incorrect_puzzle)) }
+                },
+                text = { Text(stringResource(error.message)) },
+                confirmButton = {
+                    if (error.canRetry) {
+                        TextButton(onClick = viewModel::saveGame) {
+                            Text(stringResource(R.string.action_retry))
+                        }
+                    } else {
+                        TextButton(onClick = viewModel::dismissSaveError) {
+                            Text(stringResource(R.string.dialog_ok))
+                        }
+                    }
+                },
+                dismissButton = {
+                    if (error.canRetry) {
+                        TextButton(onClick = viewModel::dismissSaveError) {
+                            Text(stringResource(R.string.action_cancel))
+                        }
+                    }
+                }
+            )
         }
     }
 }

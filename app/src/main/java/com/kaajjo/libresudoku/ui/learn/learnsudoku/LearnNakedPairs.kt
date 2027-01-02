@@ -20,6 +20,7 @@ import com.kaajjo.libresudoku.core.Note
 import com.kaajjo.libresudoku.core.utils.SudokuParser
 import com.kaajjo.libresudoku.ui.components.AnimatedNavigation
 import com.kaajjo.libresudoku.ui.components.board.Board
+import com.kaajjo.libresudoku.ui.components.board.limitBoardHeight
 import com.kaajjo.libresudoku.ui.learn.components.TutorialBase
 import com.kaajjo.libresudoku.ui.learn.components.TutorialBottomContent
 import com.ramcosta.composedestinations.annotation.Destination
@@ -131,6 +132,7 @@ fun LearnNakedPairs(
             modifier = Modifier.padding(horizontal = 12.dp)
         ) {
             Board(
+                modifier = Modifier.limitBoardHeight(),
                 board = board,
                 notes = notes,
                 cellsToHighlight = if (step < stepsCell.size) stepsCell[step] else null,

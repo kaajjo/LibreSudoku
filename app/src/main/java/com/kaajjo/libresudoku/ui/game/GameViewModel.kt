@@ -128,7 +128,12 @@ class GameViewModel @Inject constructor(
                 appSettingsManager.resetTimerEnabled.setting { copy(resetTimerOnRestart = it) },
                 appSettingsManager.hintsDisabled.setting { copy(disableHints = it) },
                 appSettingsManager.inputMethod.setting { copy(inputMethod = it) },
-                appSettingsManager.advancedHintEnabled.setting { copy(advancedHintEnabled = it) }
+                appSettingsManager.advancedHintEnabled.setting { copy(advancedHintEnabled = it) },
+                appSettingsManager.controlPanelPosition.setting { copy(controlPanelPosition = it) },
+                appSettingsManager.controlPanelScale.setting { copy(controlPanelScale = it) },
+                appSettingsManager.hideGameInfo.setting { copy(hideGameInfo = it) },
+                appSettingsManager.showAppBarToggle.setting { copy(showAppBarToggle = it) },
+                appSettingsManager.hideAppBar.setting { copy(hideAppBar = it) }
             ) { mutations ->
                 mutations.fold(GameSettings()) { settings, mutate -> mutate(settings) }
             }.collect { settings ->
@@ -191,6 +196,9 @@ class GameViewModel @Inject constructor(
             GameUiEvent.ToggleRenderNotes -> toggleRenderNotes()
             GameUiEvent.ComputeNotes -> computeNotes()
             GameUiEvent.ClearNotes -> clearNotes()
+            GameUiEvent.ToggleAppBar -> viewModelScope.launch {
+                appSettingsManager.setHideAppBar(!state.settings.hideAppBar)
+            }
             GameUiEvent.ExportBoard -> exportBoard()
             is GameUiEvent.SetShareSheetVisible -> setShareSheetVisible(event.visible)
         }

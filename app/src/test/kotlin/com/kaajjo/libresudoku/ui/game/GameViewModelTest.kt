@@ -990,6 +990,11 @@ class GameViewModelTest {
         every { appSettings.hintsDisabled } returns flowOf(settings.disableHints)
         every { appSettings.inputMethod } returns flowOf(settings.inputMethod)
         every { appSettings.advancedHintEnabled } returns flowOf(settings.advancedHintEnabled)
+        every { appSettings.controlPanelPosition } returns flowOf(settings.controlPanelPosition)
+        every { appSettings.controlPanelScale } returns flowOf(settings.controlPanelScale)
+        every { appSettings.hideGameInfo } returns flowOf(settings.hideGameInfo)
+        every { appSettings.showAppBarToggle } returns flowOf(settings.showAppBarToggle)
+        every { appSettings.hideAppBar } returns flowOf(settings.hideAppBar)
         every { appSettings.advancedHintSettings } returns flowOf(HintSettings())
     }
 
